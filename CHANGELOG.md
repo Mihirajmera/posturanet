@@ -4,6 +4,8 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-11-28
+
 ### Added (GitLab, FR-27a)
 - `posturanet verify` on GitLab: pass `group/project!12` or the merge-request URL with `delivery.provider: gitlab`. A regression opens the revert as a merge request.
 - `contract check --gitlab-status` sets a commit status (`failed` for BLOCK and UNKNOWN) and `--gitlab-comment <MR>` keeps one result note on the merge request. The GitLab CI job adds the note when a `GITLAB_TOKEN` variable is set.
