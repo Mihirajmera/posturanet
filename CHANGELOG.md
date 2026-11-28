@@ -4,6 +4,12 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Added (GitLab, FR-27a)
+- `posturanet verify` on GitLab: pass `group/project!12` or the merge-request URL with `delivery.provider: gitlab`. A regression opens the revert as a merge request.
+- `contract check --gitlab-status` sets a commit status (`failed` for BLOCK and UNKNOWN) and `--gitlab-comment <MR>` keeps one result note on the merge request. The GitLab CI job adds the note when a `GITLAB_TOKEN` variable is set.
+- `posturanet connect gitlab --write` writes the CI job to `.gitlab/posturanet-check.gitlab-ci.yml`.
+- `server.json` for the MCP Registry (`io.github.Mihirajmera/posturanet`), and the `mcp-name` line PyPI needs to prove ownership.
+
 ### Added (docs)
 - `integrations/gitlab/posturanet-check.gitlab-ci.yml`: the contract check on GitLab merge requests (plan with a read-only OIDC role, or offline `--source`).
 - `CODE_OF_CONDUCT.md`.

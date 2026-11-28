@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from posturanet.deliver.github import GitHub
+from posturanet.deliver.gitlab import GitLab
 from posturanet.gate import GateResult
 
 CHECK_NAME = "PosturaNet contract"
@@ -93,7 +94,7 @@ def payload(result: GateResult, head_sha: str) -> dict[str, Any]:
     }
 
 
-def publish(gh: GitHub, result: GateResult, head_sha: str) -> str:
+def publish(gh: GitHub | GitLab, result: GateResult, head_sha: str) -> str:
     data = gh.create_check_run(payload(result, head_sha))
     return str(data.get("html_url", ""))
 
@@ -119,7 +120,9 @@ def comment_body(result: GateResult, check_url: str | None = None) -> str:
     return "\n".join(lines)
 
 
-def comment(gh: GitHub, result: GateResult, pr: int, check_url: str | None = None) -> str | None:
+def comment(
+    gh: GitHub | GitLab, result: GateResult, pr: int, check_url: str | None = None
+) -> str | None:
     """One sticky comment per PR. A PASS only edits an existing comment, so green PRs stay quiet."""
     body = comment_body(result, check_url)
     return gh.upsert_comment(pr, COMMENT_MARKER, body, create=result.status != "PASS")

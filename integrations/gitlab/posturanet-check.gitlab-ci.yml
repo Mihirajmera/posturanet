@@ -3,8 +3,9 @@
 # contract. BLOCK (exit 5) fails the pipeline; UNKNOWN (exit 3) passes with a warning, so it
 # is never shown as a clean green. Make it required with "Pipelines must succeed".
 #
-# The GitHub check run and PR comment are GitHub only: on GitLab the result is the job log
-# and its exit code.
+# `posturanet connect gitlab --write` puts this file at .gitlab/posturanet-check.gitlab-ci.yml;
+# add `include: [{local: .gitlab/posturanet-check.gitlab-ci.yml}]` to your .gitlab-ci.yml.
+# With a GITLAB_TOKEN CI/CD variable (api scope), the job also keeps one result note on the MR.
 
 posturanet-contract:
   image: python:3.12-slim
@@ -36,11 +37,11 @@ posturanet-contract:
     - terraform init -input=false
     - terraform plan -lock=false -input=false -out tfplan
     - terraform show -json tfplan > plan.json
-    - posturanet contract check --plan plan.json
+    - posturanet contract check --plan plan.json ${GITLAB_TOKEN:+--gitlab-comment "$CI_MERGE_REQUEST_IID"}
 
   # Option B (offline): no terraform, no AWS. Replace id_tokens, variables, before_script and
   # script above with:
   # before_script:
   #   - pip install -q "posturanet==0.5.4"
   # script:
-  #   - posturanet contract check --source
+  #   - posturanet contract check --source ${GITLAB_TOKEN:+--gitlab-comment "$CI_MERGE_REQUEST_IID"}

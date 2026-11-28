@@ -28,6 +28,7 @@ from posturanet.cfn import template as cfn_template
 from posturanet.configfix.catalog import Change
 from posturanet.configfix.validate import get_path
 from posturanet.deliver.github import GitHub
+from posturanet.deliver.gitlab import DEFAULT_URL, GitLab
 from posturanet.deliver.idempotency import spec_in
 from posturanet.errors import StageStop
 from posturanet.evidence.flowlogs import FlowRecord
@@ -73,7 +74,7 @@ def _utcnow() -> datetime:
 
 @dataclass
 class VerifyContext:
-    github: GitHub | None = None
+    github: GitHub | GitLab | None = None
     clock: Callable[[], datetime] = _utcnow
     aws: ClientFactory | None = None
     rejects: RejectSource | None = None
@@ -121,12 +122,18 @@ def run_verify(
 
 
 def parse_pr_ref(pr_ref: str, default_repo: str | None) -> tuple[str, int]:
-    """`https://github.com/o/r/pull/12`, `o/r#12` or `12` -> ("o/r", 12)."""
+    """`https://github.com/o/r/pull/12`, `o/r#12` or `12` -> ("o/r", 12). GitLab:
+    `https://gitlab.com/g/sub/p/-/merge_requests/12` or `g/sub/p!12` -> ("g/sub/p", 12)."""
     ref = pr_ref.strip().rstrip("/")
-    if "/pull/" in ref:
+    if "/-/merge_requests/" in ref:
+        left, _, num = ref.partition("/-/merge_requests/")
+        repo, number = left.split("://", 1)[-1].partition("/")[2], num.split("/")[0]
+    elif "/pull/" in ref:
         left, _, num = ref.partition("/pull/")
         parts = left.split("/")
         repo, number = "/".join(parts[-2:]), num.split("/")[0]
+    elif "!" in ref:
+        repo, _, number = ref.partition("!")
     elif "#" in ref:
         repo, _, number = ref.partition("#")
     else:
@@ -135,15 +142,23 @@ def parse_pr_ref(pr_ref: str, default_repo: str | None) -> tuple[str, int]:
         raise StageStop(
             "pr",
             f"can't read a pull request from {pr_ref!r}",
-            ["pass the PR URL, owner/repo#number, or a number with delivery.github.repo set"],
+            [
+                "pass the PR URL, owner/repo#number (GitLab: group/project!number), or a number "
+                "with delivery.github.repo (or delivery.gitlab.project) set"
+            ],
         )
     return repo, int(number)
 
 
 def _run(pr_ref: str, repo: Path, config: Config, ctx: VerifyContext, record: RunRecord) -> None:
-    default_repo = config.delivery.github.repo or ctx.env.get("GITHUB_REPOSITORY")
+    gitlab = config.delivery.provider == "gitlab"
+    default_repo = (
+        (config.delivery.gitlab.project or ctx.env.get("CI_PROJECT_PATH"))
+        if gitlab
+        else (config.delivery.github.repo or ctx.env.get("GITHUB_REPOSITORY"))
+    )
     slug, number = parse_pr_ref(pr_ref, default_repo)
-    gh = ctx.github or _github(slug, ctx)
+    gh = ctx.github or (_gitlab(slug, config, ctx) if gitlab else _github(slug, ctx))
 
     # --- pr
     pr = gh.get_pr(number)
@@ -154,7 +169,7 @@ def _run(pr_ref: str, repo: Path, config: Config, ctx: VerifyContext, record: Ru
             f"#{number} has no PosturaNet verify spec",
             ["only fix PRs opened by PosturaNet 0.2 or later can be verified"],
         )
-    pr_label = f"{slug}#{number}"
+    pr_label = f"{slug}{'!' if gitlab else '#'}{number}"
     outcome = Outcome(
         state=OutcomeState.OPENED,
         pr=pr_label,
@@ -325,7 +340,7 @@ def _watch_iam(
     record: RunRecord,
     outcome: Outcome,
     spec: VerifySpec,
-    gh: GitHub,
+    gh: GitHub | GitLab,
     pr: dict[str, object],
     config: Config,
     ctx: VerifyContext,
@@ -490,7 +505,7 @@ def _revert(
     record: RunRecord,
     outcome: Outcome,
     spec: VerifySpec,
-    gh: GitHub,
+    gh: GitHub | GitLab,
     pr: dict[str, object],
     config: Config,
     ctx: VerifyContext,
@@ -506,7 +521,7 @@ def _revert(
         )
         record.next_steps = ["re-run with --open-pr to open the revert PR"]
         return
-    result = open_revert(gh, dict(pr), spec, outcome.regressions, base=config.delivery.github.base)
+    result = open_revert(gh, dict(pr), spec, outcome.regressions, base=_base(config))
     outcome.revert_pr = result.url
     record.pr_url = result.url
     done = {"opened": "revert PR opened", "updated": "revert PR updated"}
@@ -618,6 +633,23 @@ def _logs_source(config: Config, ctx: VerifyContext) -> RejectSource | None:
     if ctx.aws is None or not group:
         return None
     return LogsInsightsRejects(ctx.aws("ec2"), ctx.aws("logs"), group)
+
+
+def _base(config: Config) -> str:
+    d = config.delivery
+    return d.gitlab.base if d.provider == "gitlab" else d.github.base
+
+
+def _gitlab(slug: str, config: Config, ctx: VerifyContext) -> GitLab:
+    token = ctx.env.get("GITLAB_TOKEN")
+    if not token:
+        raise StageStop(
+            "pr",
+            "GITLAB_TOKEN is not set; can't read the merge request",
+            ["set GITLAB_TOKEN (api scope; Developer role to open a revert merge request)"],
+        )
+    url = config.delivery.gitlab.url or ctx.env.get("CI_SERVER_URL") or DEFAULT_URL
+    return GitLab(token, slug, url)
 
 
 def _github(slug: str, ctx: VerifyContext) -> GitHub:

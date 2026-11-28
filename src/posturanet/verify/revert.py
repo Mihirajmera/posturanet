@@ -12,6 +12,7 @@ from typing import Any
 
 from posturanet import __version__
 from posturanet.deliver.github import Delivery, GitHub, PullRequest, push_pr
+from posturanet.deliver.gitlab import GitLab
 from posturanet.deliver.idempotency import markers
 from posturanet.errors import StageStop
 from posturanet.models import VerifySpec
@@ -24,7 +25,7 @@ def _norm(text: str | None) -> str | None:
 
 
 def open_revert(
-    gh: GitHub, pr: dict[str, Any], spec: VerifySpec, regressions: list[str], *, base: str
+    gh: GitHub | GitLab, pr: dict[str, Any], spec: VerifySpec, regressions: list[str], *, base: str
 ) -> Delivery:
     number = int(pr["number"])
     merge_sha = str(pr.get("merge_commit_sha") or "")
