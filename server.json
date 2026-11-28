@@ -8,19 +8,19 @@
     "url": "https://github.com/Mihirajmera/posturanet",
     "source": "github"
   },
-  "version": "0.5.4",
+  "version": "0.5.5",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "posturanet",
-      "version": "0.5.4",
+      "version": "0.5.5",
       "runtimeHint": "uvx",
       "runtimeArguments": [
         {
           "type": "named",
           "name": "--from",
-          "value": "posturanet[mcp]==0.5.4",
+          "value": "posturanet[mcp]==0.5.5",
           "description": "The MCP server needs the mcp extra"
         }
       ],

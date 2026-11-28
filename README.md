@@ -8,7 +8,7 @@ PosturaNet is a source-available remediation agent for AWS, with Terraform, Clou
 
 It also checks every security group, S3 and IAM policy change, written by a person or an AI agent, against those contracts before it merges: a `PosturaNet contract` check on PRs, a step in any CI, a Claude Code plugin, and MCP setups for Cursor, Codex, Copilot, Gemini, Windsurf, Cline, Kiro, Continue, Zed and Goose.
 
-> Status: early access. 0.5.4 is on PyPI: plans that delete data are blocked unless a human allows them, the post-merge watch is sized from the evidence, GitLab merge requests, and an SBOM with signed provenance on every release.
+> Status: early access. 0.5.5 is on PyPI: GitLab end to end (fix merge requests, the contract check as a commit status and MR note, post-merge verify and revert), plans that delete data are blocked unless a human allows them, and an SBOM with signed provenance on every release.
 >
 > 88 controls: security groups, S3 public access and IAM least privilege from usage evidence, plus 74 settings controls. Findings from Security Hub, Prowler, Checkov, Trivy, or Wiz, Orca and Prisma Cloud JSON.
 
