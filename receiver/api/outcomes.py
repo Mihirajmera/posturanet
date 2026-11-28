@@ -26,6 +26,8 @@ OUTCOMES = {"held", "reverted"}
 VERSION = re.compile(r"[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}([.+-]?[A-Za-z0-9.]{1,16})?")
 MAX_BODY = 1024
 MAX_DAYS = 3660
+MAX_KEYS = 5000  # control|fix_type|outcome keys: Security Hub has ~500 controls
+MAX_VERSIONS = 500
 
 COUNTS = "posturanet:outcomes:v1"  # "<control>|<fix_type>|<outcome>" -> count
 DAYS = "posturanet:outcome_days:v1"  # same key -> sum of evidence_days
@@ -60,8 +62,24 @@ def parse(body: bytes) -> dict[str, Any] | str:
     return doc
 
 
-def record(doc: dict[str, Any], redis: Redis) -> None:
+def record(doc: dict[str, Any], redis: Redis) -> bool:
+    """Count the record. False, and nothing stored, when it would add a key past the caps, so
+    made-up controls or versions can't grow storage without bound."""
     key = f"{doc['control']}|{doc['fix_type']}|{doc['outcome']}"
+    has_key, n_keys, has_version, n_versions = (
+        int(r.get("result") or 0)
+        for r in redis(
+            [
+                ["HEXISTS", COUNTS, key],
+                ["HLEN", COUNTS],
+                ["HEXISTS", VERSIONS, doc["agent_version"]],
+                ["HLEN", VERSIONS],
+            ]
+        )
+    )
+    # shortcut: check-then-write isn't atomic, so concurrent posts can pass a cap by a few keys
+    if (not has_key and n_keys >= MAX_KEYS) or (not has_version and n_versions >= MAX_VERSIONS):
+        return False
     redis(
         [
             ["HINCRBY", COUNTS, key, "1"],
@@ -69,6 +87,7 @@ def record(doc: dict[str, Any], redis: Redis) -> None:
             ["HINCRBY", VERSIONS, doc["agent_version"], "1"],
         ]
     )
+    return True
 
 
 def _pairs(flat: Any) -> dict[str, int]:
@@ -154,9 +173,12 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 (the name Vercel's Python r
             self._send(400, {"error": doc})
             return
         try:
-            record(doc, upstash())
+            stored = record(doc, upstash())
         except Exception:  # noqa: BLE001 (the client is best-effort; never echo internals)
             self._send(503, {"error": "not stored"})
+            return
+        if not stored:
+            self._send(507, {"error": "receiver full"})
             return
         self._send(204)
 

@@ -4,6 +4,27 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-11-28
+
+### Added (GitLab, FR-27a)
+- `posturanet verify` on GitLab: pass `group/project!12` or the merge-request URL with `delivery.provider: gitlab`. A regression opens the revert as a merge request.
+- `contract check --gitlab-status` sets a commit status (`failed` for BLOCK and UNKNOWN) and `--gitlab-comment <MR>` keeps one result note on the merge request. The GitLab CI job adds the note when a `GITLAB_TOKEN` variable is set.
+- `posturanet connect gitlab --write` writes the CI job to `.gitlab/posturanet-check.gitlab-ci.yml`.
+- `server.json` for the MCP Registry (`io.github.Mihirajmera/posturanet`), and the `mcp-name` line PyPI needs to prove ownership.
+
+### Added (docs)
+- `integrations/gitlab/posturanet-check.gitlab-ci.yml`: the contract check on GitLab merge requests (plan with a read-only OIDC role, or offline `--source`).
+- `CODE_OF_CONDUCT.md`.
+
+### Fixed
+- The outcome-share receiver caps what it stores: a post that would add a key past 5,000 counter keys or 500 agent versions gets 507 and stores nothing, so made-up controls can't fill the store.
+
+### Added (repo)
+- `.github/dependabot.yml`: weekly update PRs for the Python dependencies and the GitHub Actions the workflows use, against `test`.
+
+### Fixed (docs)
+- A broken link to the change-set preview design in the architecture doc, and a line in `bench/README.md` that said no AI agent contender exists (the harness does; no results are published yet).
+
 ## [0.5.4] - 2026-11-27
 
 ### Added (docs)

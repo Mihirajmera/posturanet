@@ -1,12 +1,14 @@
 # PosturaNet
 
+<!-- mcp-name: io.github.Mihirajmera/posturanet -->
+
 **Fixes cloud security issues without breaking prod.**
 
 PosturaNet is a source-available remediation agent for AWS, with Terraform, CloudFormation (and SAM), CDK and Pulumi. It takes a security finding, locates the owning code and team, learns what actually uses the resource from flow logs and CloudTrail, records that as a *behavior contract*, and opens a pull request with the smallest fix that keeps every observed behavior working. It runs in your CI with a read-only role and never changes production.
 
 It also checks every security group, S3 and IAM policy change, written by a person or an AI agent, against those contracts before it merges: a `PosturaNet contract` check on PRs, a step in any CI, a Claude Code plugin, and MCP setups for Cursor, Codex, Copilot, Gemini, Windsurf, Cline, Kiro, Continue, Zed and Goose.
 
-> Status: early access. 0.5.4 is on PyPI: plans that delete data are blocked unless a human allows them, the post-merge watch is sized from the evidence, GitLab merge requests, and an SBOM with signed provenance on every release.
+> Status: early access. 0.5.5 is on PyPI: GitLab end to end (fix merge requests, the contract check as a commit status and MR note, post-merge verify and revert), plans that delete data are blocked unless a human allows them, and an SBOM with signed provenance on every release.
 >
 > 88 controls: security groups, S3 public access and IAM least privilege from usage evidence, plus 74 settings controls. Findings from Security Hub, Prowler, Checkov, Trivy, or Wiz, Orca and Prisma Cloud JSON.
 
@@ -69,7 +71,7 @@ posturanet fix findings/EC2.13-sg-0a91f3c2.json --repo infra/ --open-pr  # open 
 ```
 If anything is missing (no evidence, an unclear owner, a check that fails), PosturaNet stops, says why and what to do next, and opens no PR.
 
-On GitLab, set `delivery.provider: gitlab` and `GITLAB_TOKEN`: the fix opens as a merge request instead (gitlab.com or self-managed). `verify` and the contract-check status are GitHub only for now.
+On GitLab, set `delivery.provider: gitlab` and `GITLAB_TOKEN`: the fix opens as a merge request instead (gitlab.com or self-managed), `verify` reads the merge request and opens a revert MR on a regression, and `contract check --gitlab-comment <MR>` keeps one result note on it (`posturanet connect gitlab` sets up the CI job).
 
 **A security group with SSH open to the internet.** PosturaNet reads 89 days of flow logs, keeps the four sources that really connect, drops a one-off scanner, flags the outside partner for review, and proposes the smallest change:
 
