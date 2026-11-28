@@ -20,6 +20,10 @@ it keeps:
   many were reverted, and the mean evidence days. That is the "which fixes break production"
   dataset.
 
+Storage is capped: after 5,000 `control | fix_type | outcome` keys or 500 agent versions, a
+post that would add a new one gets 507 and nothing is stored (known keys still count), so
+made-up controls can't fill the store.
+
 Known limit: the endpoint takes anonymous posts, so someone could inflate the counts. Counts
 are a signal, not proof; nothing in PosturaNet acts on them automatically.
 

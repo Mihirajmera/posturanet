@@ -14,6 +14,12 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 - `integrations/gitlab/posturanet-check.gitlab-ci.yml`: the contract check on GitLab merge requests (plan with a read-only OIDC role, or offline `--source`).
 - `CODE_OF_CONDUCT.md`.
 
+### Fixed
+- The outcome-share receiver caps what it stores: a post that would add a key past 5,000 counter keys or 500 agent versions gets 507 and stores nothing, so made-up controls can't fill the store.
+
+### Added (repo)
+- `.github/dependabot.yml`: weekly update PRs for the Python dependencies and the GitHub Actions the workflows use, against `test`.
+
 ### Fixed (docs)
 - A broken link to the change-set preview design in the architecture doc, and a line in `bench/README.md` that said no AI agent contender exists (the harness does; no results are published yet).
 
