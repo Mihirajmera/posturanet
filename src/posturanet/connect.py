@@ -93,6 +93,11 @@ TARGETS: tuple[Target, ...] = (
         "posturanet connect github --write --repo .",
         "or in any CI: posturanet contract check --plan plan.json   (exit 5 on BLOCK)",
     ), (("github/posturanet-check.yml", ".github/workflows/posturanet-check.yml"),)),
+    Target("gitlab", "ci", "a PosturaNet contract check on every merge request", (
+        "posturanet connect gitlab --write --repo .",
+        "then in .gitlab-ci.yml: include: [{local: .gitlab/posturanet-check.gitlab-ci.yml}]",
+        "optional: a GITLAB_TOKEN CI/CD variable (api scope) keeps one result note on each MR",
+    ), (("gitlab/posturanet-check.gitlab-ci.yml", ".gitlab/posturanet-check.gitlab-ci.yml"),)),
 )  # fmt: skip
 BY_NAME = {t.name: t for t in TARGETS}
 

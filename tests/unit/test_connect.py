@@ -44,6 +44,9 @@ def test_cli(tmp_path: Path) -> None:
     )
     wrote = runner.invoke(app, ["connect", "github", "--write", "--repo", str(tmp_path), "--ascii"])
     assert wrote.exit_code == 0 and (tmp_path / ".github/workflows/posturanet-check.yml").is_file()
+    gl = runner.invoke(app, ["connect", "gitlab", "--write", "--repo", str(tmp_path), "--ascii"])
+    job = tmp_path / ".gitlab/posturanet-check.gitlab-ci.yml"
+    assert gl.exit_code == 0 and "contract check" in job.read_text(encoding="utf-8")
 
 
 def test_help_has_examples() -> None:

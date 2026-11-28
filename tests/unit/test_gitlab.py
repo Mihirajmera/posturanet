@@ -162,3 +162,87 @@ def test_forge_selection_from_config() -> None:
     assert _base(config) == "trunk"
     with pytest.raises(StageStop, match="GITLAB_TOKEN"):
         _forge(config, Context(env={}))
+
+
+def _routed(routes: dict[str, Any], seen: list[tuple[str, str, Any]]) -> GitLab:
+    def handle(req: httpx.Request) -> httpx.Response:
+        path = unquote(req.url.raw_path.decode().split("?")[0]).removeprefix(
+            "/api/v4/projects/team/infra"
+        )
+        body = json.loads(req.content) if req.content else None
+        seen.append((req.method, path, body))
+        key = f"{req.method} {path}"
+        return httpx.Response(200, json=routes[key]) if key in routes else httpx.Response(404)
+
+    client = httpx.Client(base_url="https://gl/api/v4", transport=httpx.MockTransport(handle))
+    return GitLab("t0k", "team/infra", client=client)
+
+
+def test_verify_reads_merged_mr_in_github_shape() -> None:
+    seen: list[tuple[str, str, Any]] = []
+    gl = _routed(
+        {
+            "GET /merge_requests/7": {
+                "iid": 7,
+                "web_url": "https://gl/team/infra/-/merge_requests/7",
+                "description": "body",
+                "source_branch": "posturanet/x",
+                "state": "merged",
+                "merged_at": "2026-11-20T10:00:00Z",
+                "merge_commit_sha": None,
+                "squash_commit_sha": "sq1",
+            },
+            "GET /merge_requests/7/diffs": [
+                {"new_path": "a.tf", "new_file": False},
+                {"new_path": "b.yaml", "new_file": True},
+                {"new_path": "c.tf", "renamed_file": True},
+            ],
+            "GET /repository/commits/sq1": {"parent_ids": ["p0", "p1"]},
+        },
+        seen,
+    )
+    pr = gl.get_pr(7)
+    assert (pr["state"], pr["merged_at"], pr["merge_commit_sha"]) == (
+        "closed",
+        "2026-11-20T10:00:00Z",
+        "sq1",
+    )
+    assert [f["status"] for f in gl.pr_files(7)] == ["modified", "added", "renamed"]
+    assert gl.first_parent("sq1") == "p0"
+
+
+def test_contract_status_and_sticky_note() -> None:
+    seen: list[tuple[str, str, Any]] = []
+    gl = _routed(
+        {
+            "POST /statuses/abc": {},
+            "GET /merge_requests/3/notes": [{"id": 9, "body": "<!-- m -->old"}],
+            "PUT /merge_requests/3/notes/9": {"id": 9},
+        },
+        seen,
+    )
+    payload = {"head_sha": "abc", "name": "PosturaNet contract", "conclusion": "neutral",
+               "output": {"title": "needs review"}}  # fmt: skip
+    gl.create_check_run(payload)
+    assert seen[-1][2]["state"] == "failed"  # UNKNOWN is never green
+    assert gl.upsert_comment(3, "<!-- m -->", "<!-- m -->new", create=False) == "!3#note_9"
+    assert seen[-1][:2] == ("PUT", "/merge_requests/3/notes/9")
+
+
+def test_verify_parses_gitlab_refs() -> None:
+    from posturanet.verify import parse_pr_ref
+
+    url = "https://gitlab.example/grp/sub/infra/-/merge_requests/12"
+    assert parse_pr_ref(url, None) == ("grp/sub/infra", 12)
+    assert parse_pr_ref("grp/infra!4", None) == ("grp/infra", 4)
+    assert parse_pr_ref("5", "grp/infra") == ("grp/infra", 5)
+    assert parse_pr_ref("o/r#2", None) == ("o/r", 2)
+
+
+def test_verify_on_gitlab_needs_gitlab_token(tmp_path: Any) -> None:
+    from posturanet.models.config import Config
+    from posturanet.verify import VerifyContext, run_verify
+
+    config = Config.model_validate({"delivery": {"provider": "gitlab"}})
+    record = run_verify("grp/infra!4", tmp_path, config, VerifyContext(env={}))
+    assert "GITLAB_TOKEN" in (record.why or "")

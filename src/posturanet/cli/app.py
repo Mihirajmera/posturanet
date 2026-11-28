@@ -32,6 +32,8 @@ from posturanet.output.symbols import to_ascii
 from posturanet.pipeline import Context, Mode, run_fix
 
 if TYPE_CHECKING:
+    from posturanet.deliver.github import GitHub
+    from posturanet.deliver.gitlab import GitLab
     from posturanet.gate import GateResult
     from posturanet.ingest import Entry, FindingsFile
     from posturanet.models.exceptions import AcceptedRisk
@@ -425,6 +427,25 @@ def _contract_build_all(
 _GATE_EXIT = {"PASS": 0, "BLOCK": 5, "UNKNOWN": 3}
 
 
+def _gitlab_env(flag: str) -> GitLab:
+    from posturanet.deliver.gitlab import DEFAULT_URL, GitLab
+
+    token = os.environ.get("GITLAB_TOKEN")
+    project = os.environ.get("CI_PROJECT_PATH")
+    if not token or not project:
+        raise UsageError(f"{flag} needs GITLAB_TOKEN and CI_PROJECT_PATH (set in GitLab CI)")
+    return GitLab(token, project, os.environ.get("CI_SERVER_URL") or DEFAULT_URL)
+
+
+def _publish_status(result: GateResult, sha: str | None) -> None:
+    from posturanet.deliver.checks import publish
+
+    head = sha or os.environ.get("CI_COMMIT_SHA")
+    if not head:
+        raise UsageError("--gitlab-status needs --sha (or CI_COMMIT_SHA)")
+    publish(_gitlab_env("--gitlab-status"), result, head)
+
+
 def _publish_check(result: GateResult, sha: str | None) -> str:
     from posturanet.deliver.checks import publish
     from posturanet.deliver.github import GitHub
@@ -439,19 +460,28 @@ def _publish_check(result: GateResult, sha: str | None) -> str:
     return publish(GitHub(token, repo_slug), result, head)
 
 
-def _comment(result: GateResult, pr: int, check_url: str | None) -> str | None:
+def _comment(
+    result: GateResult, pr: int, check_url: str | None, *, gitlab: bool = False
+) -> str | None:
     """The PR comment is a courtesy: if it can't be written (fork PR, missing permission), warn
     and keep the check's own result and exit code."""
     from posturanet.deliver.checks import comment
     from posturanet.deliver.github import GitHub
 
-    token = os.environ.get("GITHUB_TOKEN")
-    repo_slug = os.environ.get("GITHUB_REPOSITORY")
-    if not token or not repo_slug:
-        typer.echo("warning: --github-comment needs GITHUB_TOKEN and GITHUB_REPOSITORY", err=True)
+    try:
+        if gitlab:
+            forge: GitHub | GitLab = _gitlab_env("--gitlab-comment")
+        else:
+            token = os.environ.get("GITHUB_TOKEN")
+            repo_slug = os.environ.get("GITHUB_REPOSITORY")
+            if not token or not repo_slug:
+                raise UsageError("--github-comment needs GITHUB_TOKEN and GITHUB_REPOSITORY")
+            forge = GitHub(token, repo_slug)
+    except UsageError as exc:
+        typer.echo(f"warning: {exc}", err=True)
         return None
     try:
-        return comment(GitHub(token, repo_slug), result, pr, check_url)
+        return comment(forge, result, pr, check_url)
     except StageStop as exc:
         typer.echo(f"warning: PR comment not written: {exc.reason}", err=True)
         return None
@@ -492,6 +522,21 @@ def contract_check(
             help="Also keep one comment on this PR up to date (needs pull-requests:write).",
         ),
     ] = None,
+    gitlab_status: Annotated[
+        bool,
+        typer.Option(
+            "--gitlab-status",
+            help="Set the result as a GitLab commit status (BLOCK and UNKNOWN are failed).",
+        ),
+    ] = False,
+    gitlab_comment: Annotated[
+        int | None,
+        typer.Option(
+            "--gitlab-comment",
+            metavar="MR",
+            help="Also keep one note on this GitLab merge request up to date.",
+        ),
+    ] = None,
     repo: RepoOpt = Path("."),
     output_format: FormatOpt = OutputFormat.TEXT,
     ascii_mode: AsciiOpt = False,
@@ -516,9 +561,13 @@ def contract_check(
         else:
             result = check_source(repo, config, files or None)
         check_url = _publish_check(result, sha) if github_check else None
+        if gitlab_status:
+            _publish_status(result, sha)
     except PosturaNetError as exc:
         raise _fail(exc) from exc
     comment_url = _comment(result, github_comment, check_url) if github_comment else None
+    if gitlab_comment:
+        comment_url = _comment(result, gitlab_comment, None, gitlab=True) or comment_url
 
     if output_format is OutputFormat.JSON:
         doc = result.to_dict()
@@ -910,7 +959,12 @@ def _finding_row(r: _Row, many: bool) -> dict[str, object]:
     ("posturanet verify owner/repo#123 --repo infra/ --open-pr", "also open a revert PR if it regressed"),  # noqa: E501 (copyable example)
 ))  # fmt: skip
 def verify(
-    pr: Annotated[str, typer.Argument(help="Fix PR: URL, owner/repo#123, or a number.")],
+    pr: Annotated[
+        str,
+        typer.Argument(
+            help="Fix PR: URL, owner/repo#123 (GitLab: group/project!123), or a number."
+        ),
+    ],
     open_pr: Annotated[
         bool, typer.Option("--open-pr", help="Open a revert PR if the fix regressed.")
     ] = False,

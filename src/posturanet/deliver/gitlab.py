@@ -6,7 +6,8 @@ gitlab.com or self-managed). Merge requests come back in GitHub's shape (`number
 unchanged. Writes only to `posturanet/...` branches and the MR itself; never merges, approves
 or pushes to the base branch.
 
-Not on GitLab yet: `verify`, the contract-check status and the sticky comment (GitHub only).
+`verify` reads the merge request and, on a regression, opens the revert MR. The contract check
+is a commit status (`failed` for BLOCK and UNKNOWN) and one sticky MR note.
 """
 
 from __future__ import annotations
@@ -61,20 +62,84 @@ class GitLab:
             "body": mr.get("description") or "",
             "head": {"ref": mr["source_branch"]},
             "labels": [{"name": name} for name in mr.get("labels", [])],
+            # GitHub's shape for verify: a merged PR is "closed" with merged_at set
+            "state": "open" if mr.get("state") == "opened" else "closed",
+            "merged_at": mr.get("merged_at"),
+            # shortcut: a fast-forward merge has neither, so verify can't revert it; stops instead
+            "merge_commit_sha": mr.get("merge_commit_sha") or mr.get("squash_commit_sha"),
         }
 
-    def open_prs(self) -> list[dict[str, Any]]:
+    def _pages(self, path: str, what: str) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
         page = 1
         while True:
-            data = self._ok(
-                self._req("GET", f"/merge_requests?state=opened&per_page=100&page={page}"),
-                "list merge requests",
-            )
-            out += [self._as_pr(mr) for mr in data]
+            sep = "&" if "?" in path else "?"
+            data = self._ok(self._req("GET", f"{path}{sep}per_page=100&page={page}"), what)
+            out += data
             if len(data) < 100:
                 return out
             page += 1
+
+    def get_pr(self, number: int) -> dict[str, Any]:
+        mr = self._ok(
+            self._req("GET", f"/merge_requests/{number}"), f"read merge request !{number}"
+        )
+        return self._as_pr(mr)
+
+    def pr_files(self, number: int) -> list[dict[str, Any]]:
+        diffs = self._pages(f"/merge_requests/{number}/diffs", f"list files of !{number}")
+        return [
+            {
+                "filename": d["new_path"],
+                "status": "renamed"
+                if d.get("renamed_file")
+                else "added"
+                if d.get("new_file")
+                else "removed"
+                if d.get("deleted_file")
+                else "modified",
+            }
+            for d in diffs
+        ]
+
+    def first_parent(self, sha: str) -> str:
+        data = self._ok(self._req("GET", f"/repository/commits/{sha}"), f"read commit {sha[:8]}")
+        return str(data["parent_ids"][0])
+
+    def create_check_run(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """The contract check as a commit status. UNKNOWN is `failed` too: never shown green."""
+        state = "success" if payload.get("conclusion") == "success" else "failed"
+        self._ok(
+            self._req(
+                "POST",
+                f"/statuses/{payload['head_sha']}",
+                json={
+                    "state": state,
+                    "name": payload["name"],
+                    "description": str(payload["output"]["title"])[:255],
+                },
+            ),
+            "set the commit status",
+        )
+        return {"html_url": ""}
+
+    def upsert_comment(self, number: int, marker: str, body: str, *, create: bool) -> str | None:
+        """Edit the MR note starting with `marker`, or post one if `create`. Returns its URL."""
+        path = f"/merge_requests/{number}/notes"
+        notes = self._pages(f"{path}?sort=asc", f"list notes on !{number}")
+        mine = next((n for n in notes if str(n.get("body", "")).startswith(marker)), None)
+        if mine is not None:
+            resp = self._req("PUT", f"{path}/{mine['id']}", json={"body": body})
+        elif create:
+            resp = self._req("POST", path, json={"body": body})
+        else:
+            return None
+        note = self._ok(resp, "comment on the merge request")
+        return f"!{number}#note_{note['id']}"
+
+    def open_prs(self) -> list[dict[str, Any]]:
+        mrs = self._pages("/merge_requests?state=opened", "list merge requests")
+        return [self._as_pr(mr) for mr in mrs]
 
     def ref_sha(self, branch: str) -> str:
         data = self._ok(self._req("GET", f"/repository/branches/{_q(branch)}"), f"read {branch}")
