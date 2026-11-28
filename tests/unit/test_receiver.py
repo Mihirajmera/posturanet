@@ -45,6 +45,10 @@ class FakeRedis:
                 h = self.h.setdefault(cmd[1], {})
                 h[cmd[2]] = h.get(cmd[2], 0) + int(cmd[3])
                 out.append({"result": h[cmd[2]]})
+            elif cmd[0] == "HEXISTS":
+                out.append({"result": int(cmd[2] in self.h.get(cmd[1], {}))})
+            elif cmd[0] == "HLEN":
+                out.append({"result": len(self.h.get(cmd[1], {}))})
             elif cmd[0] == "HGETALL":
                 flat: list[Any] = []
                 for k, v in self.h.get(cmd[1], {}).items():
@@ -100,6 +104,19 @@ def test_counts_and_summary() -> None:
     assert s["agent_versions"] == {"0.5.1": 4}
     # only counters are stored: no record, no time, no client address
     assert set(redis.h) == {rx.COUNTS, rx.DAYS, rx.VERSIONS}
+
+
+def test_caps_new_keys_but_keeps_counting_known_ones(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(rx, "MAX_KEYS", 2)
+    monkeypatch.setattr(rx, "MAX_VERSIONS", 1)
+    redis = FakeRedis()
+    assert rx.record(GOOD, redis)
+    assert rx.record({**GOOD, "control": "RDS.13"}, redis)
+    assert not rx.record({**GOOD, "control": "ZZZ.9999"}, redis)  # a third key
+    assert not rx.record({**GOOD, "agent_version": "9.9.9"}, redis)  # a second version
+    assert rx.record(GOOD, redis)  # known keys still count
+    assert redis.h[rx.COUNTS] == {"EC2.19|sg_ingress|held": 2, "RDS.13|sg_ingress|held": 1}
+    assert redis.h[rx.VERSIONS] == {"0.5.1": 3}
 
 
 @pytest.fixture
