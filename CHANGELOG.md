@@ -9,6 +9,7 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 - `docs/multi-account.md`: a GitHub Actions matrix that runs PosturaNet once per AWS account in an Organization.
 
 ### Changed (docs and CI)
+- Scope: the cross-repo closure report (team view, R10) is in scope as a file generated in CI, not a dashboard (AGENTS.md §1.4, PRD R10).
 - PRD §9 tiers are now Community, Founding, Team and Enterprise (Business folded into Enterprise); README states the pricing unit; security and conduct reports go to founder@posturanet.com.
 - Security questionnaire: the license service, subprocessors outside the data path, single sign-on, roles and audit log, and support.
 - CI runs on macOS and Windows as well as Linux (NFR-8), adds Python 3.13, runs weekly, and CodeQL scans every PR.
