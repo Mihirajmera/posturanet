@@ -6,6 +6,8 @@ on:
   push:
     branches: [main, test]
   workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1" # weekly, so a broken dependency shows up between releases
 
 permissions:
   contents: read
@@ -16,13 +18,20 @@ concurrency:
 
 jobs:
   test:
-    name: test (py${{ matrix.python }})
-    runs-on: ubuntu-latest
+    name: test (${{ matrix.os }}, py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.12"]
+        os: [ubuntu-latest]
+        python: ["3.11", "3.12", "3.13"]
+        include: # NFR-8: Linux, macOS and Windows
+          - { os: macos-latest, python: "3.12" }
+          - { os: windows-latest, python: "3.12" }
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -40,6 +49,7 @@ jobs:
       - run: mypy src && mypy --strict receiver/api/outcomes.py
       - run: pytest -q
       - run: shellcheck action/entrypoint.sh
+        if: runner.os == 'Linux'
       - name: Offline smoke run
         run: |
           posturanet fix tests/fixtures/findings/sg_ssh_open.json --dry-run \

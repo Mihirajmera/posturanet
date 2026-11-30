@@ -7,6 +7,7 @@ to the base branch.
 from __future__ import annotations
 
 import base64
+import os
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -23,6 +24,12 @@ if TYPE_CHECKING:
 API = "https://api.github.com"
 
 
+def api_base() -> str:
+    """GitHub Actions sets GITHUB_API_URL, including on GitHub Enterprise Server
+    (`https://HOST/api/v3`), so fix PRs and check runs go to the customer's own server."""
+    return os.environ.get("GITHUB_API_URL") or API
+
+
 @dataclass
 class Delivery:
     url: str
@@ -34,7 +41,7 @@ class Delivery:
 class GitHub:
     def __init__(self, token: str, repo: str, client: httpx.Client | None = None) -> None:
         self.repo = repo
-        self.http = client or httpx.Client(base_url=API, timeout=30.0)
+        self.http = client or httpx.Client(base_url=api_base(), timeout=30.0)
         self.headers = {
             "Authorization": f"Bearer {token}",
             "Accept": "application/vnd.github+json",
