@@ -188,3 +188,14 @@ def test_finding_text_cannot_inject_into_the_body(
     assert key_in(text) == p.idempotency_key
     assert "<!-- posturanet:key=000" not in text
     assert "@octocat" not in text and "](https://e.vil)" not in text
+
+
+def test_github_api_base_follows_actions_env_for_enterprise_server(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from posturanet.deliver.github import GitHub
+
+    monkeypatch.delenv("GITHUB_API_URL", raising=False)
+    assert str(GitHub("t", "o/r").http.base_url).rstrip("/") == "https://api.github.com"
+    monkeypatch.setenv("GITHUB_API_URL", "https://ghe.example.com/api/v3")
+    assert str(GitHub("t", "o/r").http.base_url).rstrip("/") == "https://ghe.example.com/api/v3"

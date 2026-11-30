@@ -16,8 +16,8 @@ share, which sends five fields and nothing that identifies you.
 |---|---|
 | What is it? | A remediation agent: security finding in, reviewed fix PR out, for AWS with Terraform, CloudFormation (and SAM), CDK and Pulumi. |
 | Hosting model | Self-hosted only. A Python package (`pip install posturanet`), a GitHub Action, a Claude Code plugin and an MCP server, all running on infrastructure you control. There is no PosturaNet SaaS that holds your data. |
-| Where does it run? | Your CI runner (GitHub Actions, GitLab CI, any runner with Python 3.11+) or a developer machine. |
-| Does the vendor operate any infrastructure in the data path? | No. The only vendor-run endpoint is the optional outcome-share receiver (section 3), which is off by default. |
+| Where does it run? | Your CI runner (GitHub Actions on GitHub.com or GitHub Enterprise Server, GitLab CI on gitlab.com or self-managed, any runner with Python 3.11+) or a developer machine. |
+| Does the vendor operate any infrastructure in the data path? | No. Two vendor-run endpoints exist, and neither receives your findings, code, state, logs or account details: the optional outcome-share receiver (section 3), off by default; and, for paid plans only, the license service (license.posturanet.com), which `posturanet license refresh` sends the license key to and which serves the `posturanet-pro` package. Keys are checked offline, so a paid run works without reaching it until the key expires. |
 | License | Core: FSL-1.1-ALv2 (source available; each version becomes Apache 2.0 after two years). Paid features: the separate `posturanet-pro` package, unlocked by a signed license key that is checked offline. |
 | Source code access | The core is public: you can read and build every line that runs in your environment. |
 
@@ -73,7 +73,7 @@ share, which sends five fields and nothing that identifies you.
 | SBOM | Each GitHub release carries a CycloneDX SBOM (`posturanet-<version>.cdx.json`) and a signed build-provenance attestation; `gh attestation verify` checks it. See SECURITY.md, "Verifying a release". |
 | Dependencies | Declared in `pyproject.toml`; every third-party GitHub Action is pinned to a commit SHA. |
 | Code review | Changes land through pull requests with CI (lint, type checks, the full test suite, including the no-mutating-AWS-calls test). |
-| Static analysis | `ruff` and `mypy --strict` on every change. |
+| Static analysis | `ruff` and `mypy --strict` on every change; CodeQL on every PR and weekly. CI runs on Linux, macOS and Windows. |
 
 ## 7. Vulnerability management and incidents
 
@@ -89,7 +89,9 @@ share, which sends five fields and nothing that identifies you.
 | Question | Answer |
 |---|---|
 | SOC 2 / ISO 27001 | Not yet. PosturaNet is an early-stage company. Because the product is self-hosted and holds no customer data, most controls those reports cover (vendor-side data storage, access to customer environments) don't apply; the controls that do (release integrity, vulnerability handling) are described above and can be checked in the source. |
-| Subprocessors | None in the data path. The opt-in outcome receiver is hosted on Vercel and stores only the counters above. |
+| Subprocessors | None in the data path. Outside it: Vercel hosts the website, the license service and the opt-in outcome receiver; Upstash stores the receiver's counters; Stripe handles payment for paid plans; an email provider delivers license keys and our replies; Formspree receives the website's trial form. None of them receives data about your cloud or code. |
+| Single sign-on, roles, audit log | There is no PosturaNet console to sign in to. Access is your source control's and AWS's: who can merge a fix PR is your branch protection, who can change a contract is CODEOWNERS on `posturanet/contracts/`, and what PosturaNet can read is the IAM role you create. The audit trail is the run record of each run, the evidence files in your repo (signed on paid plans) and git history. |
+| Support | Email the founder (see [SECURITY.md](../SECURITY.md) for the address); security reports get a reply within 3 business days. Paid plans: business-hours email support. A written SLA is available on Enterprise agreements on request. |
 | Vendor access to your environment | None. PosturaNet staff never receive credentials or access to your AWS accounts or repositories. |
 | Insurance, financials | Ask us directly. |
 
