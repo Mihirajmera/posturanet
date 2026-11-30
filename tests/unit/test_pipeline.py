@@ -12,7 +12,7 @@ from posturanet.contracts import load_contract, write_contract
 from posturanet.deliver import GitHub
 from posturanet.evidence import FileSource
 from posturanet.models import StageStatus
-from posturanet.models.config import load_config
+from posturanet.models.config import FreezeWindow, load_config
 from posturanet.pipeline import Context, run_fix, run_fix_full
 
 CONTRACT = "posturanet/contracts/module.bastion.aws_security_group.this.yaml"
@@ -70,6 +70,42 @@ def test_open_pr(tmp_repo: Path, flows_path: Path, sg_finding_path: Path) -> Non
     again = run_fix(str(sg_finding_path), tmp_repo, config, ctx)
     assert "PR already open" in again.stages[-1].summary
     assert len(fake.writes) == writes and len(fake.prs) == 1
+
+
+def test_freeze_window_stops_before_any_pr(
+    tmp_repo: Path, flows_path: Path, sg_finding_path: Path
+) -> None:
+    config, _ = load_config(tmp_repo)
+    now = datetime.now(UTC)
+    config.delivery.freeze_windows = [
+        FreezeWindow(
+            start=now - timedelta(hours=1), end=now + timedelta(hours=1), reason="year-end"
+        )
+    ]
+    tf_path = "modules/bastion/main.tf"
+    fake = FakeGitHub({tf_path: (tmp_repo / tf_path).read_text(encoding="utf-8")})
+    ctx = _ctx(flows_path, mode="open-pr", github=GitHub("t", "acme/infra", fake.client()))
+    record = run_fix(str(sg_finding_path), tmp_repo, config, ctx)
+    assert record.result == "STOPPED" and record.exit_code == 3
+    assert "change freeze until" in str(record.result_detail) + str(record.why)
+    assert fake.prs == [] and fake.writes == []
+
+    config.delivery.freeze_windows[0].end = now - timedelta(minutes=1)  # freeze over
+    config.delivery.freeze_windows[0].start = now - timedelta(hours=2)
+    again = run_fix(str(sg_finding_path), tmp_repo, config, ctx)
+    assert again.result == "OPENED", (again.result_detail, again.why, again.stages)
+
+
+@pytest.mark.parametrize(
+    "window",
+    [
+        {"start": "2026-12-20T00:00:00", "end": "2026-12-21T00:00:00Z"},  # no time zone
+        {"start": "2026-12-21T00:00:00Z", "end": "2026-12-20T00:00:00Z"},  # ends before it starts
+    ],
+)
+def test_freeze_window_config_is_checked(window: dict[str, str]) -> None:
+    with pytest.raises(ValueError):
+        FreezeWindow(**window)  # type: ignore[arg-type]
 
 
 def test_no_evidence_is_unknown(tmp_repo: Path, sg_finding_path: Path, tmp_path: Path) -> None:

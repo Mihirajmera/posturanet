@@ -5,6 +5,7 @@ Unknown keys are errors, not ignored (FR-46).
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -124,12 +125,29 @@ class GitlabConfig(_Strict):
     base: str = "main"
 
 
+class FreezeWindow(_Strict):
+    """No fix PRs are opened or updated from `start` up to `end` (FR-26). UTC ISO-8601."""
+
+    start: datetime
+    end: datetime
+    reason: str = ""
+
+    @model_validator(mode="after")
+    def _check(self) -> FreezeWindow:
+        if self.start.tzinfo is None or self.end.tzinfo is None:
+            raise ValueError("freeze window times need a time zone, e.g. 2026-12-20T00:00:00Z")
+        if self.end <= self.start:
+            raise ValueError("freeze window end must be after start")
+        return self
+
+
 class DeliveryConfig(_Strict):
     provider: Literal["github", "gitlab"] = "github"
     github: GithubConfig = Field(default_factory=GithubConfig)
     gitlab: GitlabConfig = Field(default_factory=GitlabConfig)
     labels: list[str] = Field(default_factory=lambda: ["posturanet", "security"])
     max_open_prs: int = Field(default=5, ge=1)
+    freeze_windows: list[FreezeWindow] = Field(default_factory=list)
 
 
 class DetectorConfig(_Strict):

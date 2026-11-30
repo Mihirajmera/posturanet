@@ -203,7 +203,7 @@ Vendors now generate fix PRs (Wiz, Gomboc, Cloudgeni and others). Their public m
 - **FR-23** Plan scope: changes only to the target, no undeclared destroy or replace.
 - **FR-24** Contract invariants hold on the planned configuration (Z3).
 - **FR-25** Re-check the source finding against the planned configuration.
-- **FR-26** Customer guardrails: allowed paths, PR rate limit, freeze windows.
+- **FR-26** Customer guardrails: allowed paths, PR rate limit, freeze windows. A run with `--open-pr` inside a `delivery.freeze_windows` entry stops before it writes anything, with the window's end and reason; revert PRs from `verify` are not held, because they restore what worked.
 
 ### Delivery
 - **FR-27** Create a branch and PR with the body defined in the design system (evidence table, safety contract, validation, residual risk, unknowns, reviewer checklist, revert notes).

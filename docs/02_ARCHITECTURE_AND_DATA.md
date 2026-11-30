@@ -169,6 +169,10 @@ delivery:
   github: { repo: acme/infra, base: main }
   gitlab: { project: acme/infra, url: https://gitlab.com, base: main }
   max_open_prs: 5
+  freeze_windows:              # FR-26: no fix PRs opened or updated inside a window (UTC)
+    - start: "2026-12-20T00:00:00Z"
+      end: "2027-01-04T00:00:00Z"
+      reason: year-end change freeze
   labels: [posturanet, security]
 detectors:                         # FR-4d: vendor rule id -> control; PosturaNet ships no table
   wiz:    { rules: { "<wiz rule id>": EC2.19 } }
@@ -185,7 +189,7 @@ outcome_share:                      # opt-in (FR-45a); off by default
 ```
 Validated by `models/config.py`. An unknown key is an error, not ignored; `tests/unit/test_docs_config.py` validates this example.
 
-Not built yet, so not accepted: multi-account and multi-region lists, freeze windows, an `llm` section, and a license heartbeat. The license key comes from `POSTURANET_LICENSE` or `~/.posturanet/license` and is checked offline; nothing is sent.
+Not built yet, so not accepted: multi-account and multi-region lists, an `llm` section, and a license heartbeat. The license key comes from `POSTURANET_LICENSE` or `~/.posturanet/license` and is checked offline; nothing is sent.
 
 ## 6. Data models
 
