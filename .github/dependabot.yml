@@ -7,6 +7,13 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     labels: [dependencies]
+  - package-ecosystem: pip # the Action's hash-pinned lock; regenerate it rather than merge blindly
+    directory: /action
+    target-branch: test
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels: [dependencies]
   - package-ecosystem: github-actions
     directory: /
     target-branch: test
