@@ -5,7 +5,7 @@ we treat security reports as the top priority.
 
 ## Reporting a vulnerability
 
-Email **founderposturanet@gmail.com** with "security" in the subject. Please don't open a public
+Email **founder@posturanet.com** with "security" in the subject. Please don't open a public
 issue. Include the version (`posturanet --version`), what you ran, and what happened. Use
 synthetic data: never send real findings, account ids, Terraform state or logs.
 

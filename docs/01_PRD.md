@@ -140,7 +140,7 @@ Vendors now generate fix PRs (Wiz, Gomboc, Cloudgeni and others). Their public m
 - AC1: After apply, PosturaNet re-checks the finding and watches for regression signals for the tier's window.
 - AC2: On a regression, it opens a revert PR within one run and marks the outcome REGRESSED.
 
-**US-6. Audit evidence** (Gia, Business plan)
+**US-6. Audit evidence** (Gia, Team plan)
 - AC1: Only CONFIRMED outcomes produce evidence records.
 - AC2: `posturanet evidence export --period 2026Q4 --framework soc2` writes OSCAL assessment-results JSON plus a readable summary.
 - AC3: Records are hash-chained and signed, and tampering is detected by `posturanet evidence verify`.
@@ -267,25 +267,24 @@ Shipped in `posturanet-pro`, which adds these commands through the `posturanet.p
 
 ## 9. Tiers and feature gating
 
-| Capability | Community | Team | Business | Enterprise |
+| Capability | Community | Founding | Team | Enterprise |
 |---|---|---|---|---|
-| AWS accounts | 1 | 5 | 25 | Unlimited |
+| Scope sold | Any number of accounts, one per run | One AWS Organization, up to 25 accounts | One AWS Organization, up to 25 accounts (+ per account beyond) | Several Organizations or 100+ accounts |
 | fix / contract build / PR / verify (basic) | ✓ | ✓ | ✓ | ✓ |
-| Contracts per account | 25 resources | Unlimited | Unlimited | Unlimited |
-| Event triggers (FR-39 dispatch) | — | ✓ | ✓ | ✓ |
 | Contract check: CLI, CI, PR check run (per repo), agent hooks | ✓ | ✓ | ✓ | ✓ |
+| Event triggers (FR-39 dispatch) | — | ✓ | ✓ | ✓ |
 | Org-wide contract gate (one config, all repos) | — | ✓ | ✓ | ✓ |
 | Living contracts (R11; `posturanet-pro`, `living` flag) | — | ✓ | ✓ | ✓ |
-| Monitoring window (not enforced: every tier gets the evidence-sized window, FR-32) | 24h | 72h | 7d | Custom |
 | Slack | — | ✓ | ✓ | ✓ |
 | Signed OSCAL evidence (`evidence verify` needs no key) | — | ✓ | ✓ | ✓ |
-| Policy packs, auto-merge for low-risk fixes (planned) | — | — | ✓ | ✓ |
-| Org MCP policy for AI agents (planned) | — | — | ✓ | ✓ |
-| Control plane, SSO (planned) | — | — | — | ✓ |
+| Invoices / purchase orders, volume price, contract terms | — | — | — | ✓ |
+| Policy packs, auto-merge for low-risk fixes (planned) | — | — | — | ✓ |
+| Org MCP policy for AI agents (planned) | — | — | — | ✓ |
+| Control plane, SSO (planned; only if a hosted UI is ever built, §1.4) | — | — | — | ✓ |
 
-Signed evidence moved from Business to Team on 2026-11-24, matching the website's Team plan; revisit when Business is priced.
+Founding is Team at a founding price for the first 10 companies, in return for a monthly call, the opt-in outcome share and a reference if it works (decided 2026-11-30, `doc/research/pricing-2026-12.md` in the private repo). The Business tier was folded into Enterprise on the same date; signed evidence stays in Team (moved there 2026-11-24). The monitoring window is not tiered: every tier gets the evidence-sized window (FR-32).
 
-Not enforced yet: the AWS account, contracts-per-account and monitoring-window limits above. License keys carry no `accounts_max` or `contracts_max` today, so every tier runs with no limit until they are built. Rows marked (planned) are not built.
+Not enforced yet: the account limits above. License keys carry no `accounts_max` or `contracts_max` today, so every tier runs with no limit until they are built. Rows marked (planned) are not built.
 
 Prices are on the website and never in code. Feature flags in the license key: `triggers`, `gate`, `living`, `slack`, `evidence`, `policy`, `automerge`, `org_mcp`, `accounts_max`, `contracts_max`.
 

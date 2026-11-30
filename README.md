@@ -209,7 +209,7 @@ Everything above is free. A Team license key (the separate `posturanet-pro` pack
 | Slack | `notify slack` posts each run's outcome |
 | Org-wide contract gate | one config, required on every repository by a GitHub organization ruleset |
 
-The key is checked offline and sends nothing. See [posturanet.com/docs/license](https://www.posturanet.com/docs/license/) and [pricing](https://www.posturanet.com/pricing/).
+The key is checked offline; renewing it sends only the key. Team is priced per AWS Organization (up to 25 accounts); Founding is Team at a founding price for the first 10 companies; Enterprise covers several Organizations, invoices and contract terms. Prices: [posturanet.com/pricing](https://www.posturanet.com/pricing/). Keys: [posturanet.com/docs/license](https://www.posturanet.com/docs/license/).
 
 ## License
 [Functional Source License 1.1, Apache 2.0 future license](LICENSE.md) (`FSL-1.1-ALv2`).

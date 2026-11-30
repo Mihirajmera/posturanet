@@ -4,6 +4,9 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Changed (docs)
+- PRD §9 tiers are now Community, Founding, Team and Enterprise (Business folded into Enterprise); README states the pricing unit; security and conduct reports go to founder@posturanet.com.
+
 ## [0.5.5] - 2026-11-28
 
 ### Added (GitLab, FR-27a)
