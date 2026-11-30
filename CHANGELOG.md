@@ -5,6 +5,7 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 ## [Unreleased]
 
 ### Added
+- Freeze windows (FR-26): `delivery.freeze_windows` lists UTC start/end times (and an optional reason). A run with `--open-pr` inside one stops before it writes anything and says when the freeze ends. Revert PRs from `verify` aren't held.
 - GitHub Enterprise Server: fix PRs, check runs, comments and issues go to `GITHUB_API_URL`, which GitHub Actions sets on GHES, instead of always api.github.com.
 - `docs/multi-account.md`: a GitHub Actions matrix that runs PosturaNet once per AWS account in an Organization.
 

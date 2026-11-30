@@ -97,6 +97,23 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+def _check_freeze(config: Config, ctx: Context) -> None:
+    """Stop an --open-pr run before it writes anything while a freeze window is on (FR-26).
+    Revert PRs from `verify` don't come through here: they restore what worked."""
+    now = ctx.clock()
+    for w in config.delivery.freeze_windows:
+        if w.start <= now < w.end:
+            raise StageStop(
+                "deliver",
+                f"change freeze until {w.end.astimezone(UTC):%Y-%m-%dT%H:%MZ}"
+                + (f" ({w.reason})" if w.reason else ""),
+                [
+                    "re-run after the freeze ends to open the PR",
+                    "or remove the window from delivery.freeze_windows",
+                ],
+            )
+
+
 @dataclass
 class Context:
     mode: Mode = "dry-run"
@@ -160,6 +177,8 @@ def run_fix_full(
 def _run(
     target: str, repo: Path, config: Config, ctx: Context, record: RunRecord
 ) -> tuple[RunRecord, Proposal | None]:
+    if ctx.mode == "open-pr":
+        _check_freeze(config, ctx)
     # --- ingest
     finding = ingest(target, config.detectors.rules())
     record.finding = finding
