@@ -4,6 +4,14 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Added
+- GitHub Enterprise Server: fix PRs, check runs, comments and issues go to `GITHUB_API_URL`, which GitHub Actions sets on GHES, instead of always api.github.com.
+- `docs/multi-account.md`: a GitHub Actions matrix that runs PosturaNet once per AWS account in an Organization.
+
+### Changed (docs and CI)
+- Security questionnaire: the license service, subprocessors outside the data path, single sign-on, roles and audit log, and support.
+- CI runs on macOS and Windows as well as Linux (NFR-8), adds Python 3.13, runs weekly, and CodeQL scans every PR.
+
 ## [0.5.5] - 2026-11-28
 
 ### Added (GitLab, FR-27a)
