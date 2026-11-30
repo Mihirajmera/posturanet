@@ -13,6 +13,7 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 - PRD §9 tiers are now Community, Founding, Team and Enterprise (Business folded into Enterprise); README states the pricing unit; security and conduct reports go to founder@posturanet.com.
 - Security questionnaire: the license service, subprocessors outside the data path, single sign-on, roles and audit log, and support.
 - CI runs on macOS and Windows as well as Linux (NFR-8), adds Python 3.13, runs weekly, and CodeQL scans every PR.
+- OpenSSF Scorecard runs weekly; Dependabot also watches the Action's hash-pinned lock; RELEASING.md adds the lock, smoke-test and Pro steps; `docs/compare.md` lists published prices with sources (read 2026-11-30).
 
 ## [0.5.5] - 2026-11-28
 
