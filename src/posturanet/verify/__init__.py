@@ -297,6 +297,17 @@ def _run(pr_ref: str, repo: Path, config: Config, ctx: VerifyContext, record: Ru
         )
     rows = source.rejects(spec.resource_id, start, min(now, until))
     regressions = _regressions(rows, spec.must_allow)
+    # A left-out source that keeps coming back may be a real client, not a scanner: say so
+    # instead of counting the fix as held without a word. It never triggers a revert.
+    dropped = [
+        r.replace("(allowed by the contract)", "(left out as a likely scanner)")
+        for r in _regressions(rows, spec.not_kept)
+    ]
+    if dropped:
+        record.unknowns.append(
+            f"{len(dropped)} source(s) the fix left out as likely scanners were refused since "
+            "apply; if one is a real client, add it to must_allow"
+        )
     if regressions:
         outcome.state = OutcomeState.REGRESSED
         outcome.regressions = regressions
@@ -318,6 +329,8 @@ def _run(pr_ref: str, repo: Path, config: Config, ctx: VerifyContext, record: Ru
                 status=StageStatus.WARN,
                 summary="no blocked contracted traffic so far · "
                 f"{left.total_seconds() / 3600:.0f}h left in the window",
+                details=dropped,
+                expand=bool(dropped),
             )
         )
         _skip_rest(record, "watch", "watching")
@@ -328,8 +341,11 @@ def _run(pr_ref: str, repo: Path, config: Config, ctx: VerifyContext, record: Ru
     record.stages.append(
         StageResult(
             name="watch",
-            status=StageStatus.OK,
-            summary=f"no blocked contracted traffic in {hours}h",
+            status=StageStatus.WARN if dropped else StageStatus.OK,
+            summary=f"no blocked contracted traffic in {hours}h"
+            + (f" · {len(dropped)} left-out source(s) refused: review them" if dropped else ""),
+            details=dropped,
+            expand=bool(dropped),
         )
     )
     _skip_rest(record, "watch", "no regression")

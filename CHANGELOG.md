@@ -4,6 +4,11 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Fixed (safety, from the 2026-12-01 review)
+- The contract gate now judges separate ingress-rule resources (`aws_vpc_security_group_ingress_rule`, `aws_security_group_rule`) that target a contracted security group. Before, a rule added beside the group could reopen 0.0.0.0/0:22 and still PASS. A rule whose target can't be resolved at plan time and that would open a denied source is UNKNOWN; removing a separate rule from the group is UNKNOWN until checked by hand.
+- A security-group fix that leaves out sources as likely scanners now says `disruption possible` and is never `risk low`. Before, it said `disruption none` although a rare real client could look like a scanner.
+- `verify` now watches the left-out sources too. If one is refused after apply, the watch stage warns and the run lists it under unknowns, so a fix isn't counted as held without a word. It never triggers a revert.
+
 ### Added
 - Freeze windows (FR-26): `delivery.freeze_windows` lists UTC start/end times (and an optional reason). A run with `--open-pr` inside one stops before it writes anything and says when the freeze ends. Revert PRs from `verify` aren't held.
 - GitHub Enterprise Server: fix PRs, check runs, comments and issues go to `GITHUB_API_URL`, which GitHub Actions sets on GHES, instead of always api.github.com.

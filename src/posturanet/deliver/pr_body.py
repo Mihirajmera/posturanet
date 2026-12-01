@@ -137,6 +137,7 @@ def verify_spec(p: Proposal) -> VerifySpec:
         watch_hours=watch_hours(p),
         rules=[(r.cidr, r.from_port, r.to_port, r.proto) for r in rules],
         must_allow=[(r.cidr, r.port, r.proto) for r in p.contract.must_allow],
+        not_kept=[(r.cidr, r.port, r.proto) for r in p.contract.not_kept],
     )
 
 

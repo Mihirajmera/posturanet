@@ -43,12 +43,14 @@ from posturanet.models.iam import IamContract
 from posturanet.models.s3 import S3Contract
 from posturanet.s3fix import FLAG_NAMES
 from posturanet.s3fix import gate as s3_gate
-from posturanet.synth.sg_rules import Rule, parse_security_group
+from posturanet.synth.sg_rules import Rule, parse_security_group, rules_from_state
 from posturanet.validate.invariants import allow_holds, deny_holds
 from posturanet.validate.plan_scope import planned_rules
 
 GateStatus = Literal["PASS", "BLOCK", "UNKNOWN"]
 SG_TYPE = "aws_security_group"
+# Standalone rules that add ingress to a group without touching the group resource itself.
+RULE_TYPES = ("aws_vpc_security_group_ingress_rule", "aws_security_group_rule")
 IAM_TYPE = "aws_iam_policy"
 AnyContract = BehaviorContract | S3Contract | IamContract
 
@@ -265,8 +267,12 @@ def check_plan(plan: dict[str, Any], repo: Path, config: Config) -> GateResult:
         c = loaded.contract
         if isinstance(c, BehaviorContract):
             rc = by_address.get(c.resource)
+            res = None
             if rc is not None and rc.get("type") == SG_TYPE:
-                results.append(_plan_sg(rc, loaded, repo, config))
+                res = _plan_sg(rc, loaded, repo, config)
+            res = _plan_sg_rules(plan, changes, loaded, res, repo, config)
+            if res is not None:
+                results.append(res)
         elif isinstance(c, IamContract):
             rc = by_address.get(c.resource)
             if rc is not None and rc.get("type") == IAM_TYPE:
@@ -304,6 +310,116 @@ def _plan_sg(rc: dict[str, Any], loaded: _Loaded, repo: Path, config: Config) ->
         result.reasons = ["planned ingress is unknown until apply"]
         return result
     return _judge(result, loaded.contract, rules, loaded.text)
+
+
+def _sg_id(plan: dict[str, Any], address: str) -> str | None:
+    """The contracted group's id, from the plan's prior state or the group's own change."""
+    for rc in plan.get("resource_changes", []):
+        if rc.get("address") == address:
+            before = rc.get("change", {}).get("before") or {}
+            if before.get("id"):
+                return str(before["id"])
+
+    def walk(module: dict[str, Any]) -> str | None:
+        for r in module.get("resources", []):
+            if r.get("address") == address and (r.get("values") or {}).get("id"):
+                return str(r["values"]["id"])
+        for child in module.get("child_modules", []):
+            if found := walk(child):
+                return found
+        return None
+
+    return walk((plan.get("prior_state") or {}).get("values", {}).get("root_module", {}))
+
+
+def _config_refs(plan: dict[str, Any], address: str) -> list[str]:
+    """References in `security_group_id` of a root-module rule resource's configuration."""
+    for r in (plan.get("configuration") or {}).get("root_module", {}).get("resources", []):
+        if r.get("address") == address:
+            expr = (r.get("expressions") or {}).get("security_group_id") or {}
+            return [str(x) for x in expr.get("references", [])]
+    return []
+
+
+def _rule_side(rc: dict[str, Any], side: str) -> list[Rule]:
+    v = rc.get("change", {}).get(side) or {}
+    if rc.get("type") == "aws_security_group_rule":
+        if v.get("type") != "ingress":
+            return []
+        return rules_from_state([v])
+    proto = v.get("ip_protocol")
+    ports = (-1, -1) if str(proto) == "-1" else (v.get("from_port"), v.get("to_port"))
+    entry = {
+        "cidr_blocks": [v["cidr_ipv4"]] if v.get("cidr_ipv4") else [],
+        "ipv6_cidr_blocks": [v["cidr_ipv6"]] if v.get("cidr_ipv6") else [],
+        "from_port": ports[0],
+        "to_port": ports[1],
+        "protocol": proto,
+    }
+    return rules_from_state([entry])
+
+
+def _plan_sg_rules(
+    plan: dict[str, Any],
+    changes: list[dict[str, Any]],
+    loaded: _Loaded,
+    res: ContractResult | None,
+    repo: Path,
+    config: Config,
+) -> ContractResult | None:
+    """Judge separate ingress-rule resources that target the contracted group, so a rule added
+    beside the group can't reopen what the contract denies (or remove what it must keep)."""
+    c = loaded.contract
+    assert isinstance(c, BehaviorContract)
+    sg_id = _sg_id(plan, c.resource)
+    violations: list[str] = []
+    unknowns: list[str] = []
+    for rc in changes:
+        if rc.get("type") not in RULE_TYPES:
+            continue
+        change = rc.get("change", {})
+        after = change.get("after") or {}
+        target = after.get("security_group_id") or (change.get("before") or {}).get(
+            "security_group_id"
+        )
+        refs = _config_refs(plan, str(rc.get("address")))
+        named = any(r == c.resource or r.startswith(c.resource + ".") for r in refs)
+        if named or (target and sg_id and target == sg_id):
+            hit = True
+        elif target and not (change.get("after_unknown") or {}).get("security_group_id"):
+            continue  # a known id that isn't this group
+        else:
+            hit = False  # can't tell which group it targets
+        added = _rule_side(rc, "after")  # empty when the plan deletes the rule
+        opens = [d for d in c.must_deny if not deny_holds(added, d)]
+        if hit and opens:
+            violations += [
+                f"{rc.get('address')} breaks must_deny: {d.cidr} → {d.port}/{d.proto} is allowed"
+                for d in opens
+            ]
+        elif opens:
+            unknowns.append(
+                f"{rc.get('address')} opens {opens[0].cidr} → {opens[0].port}/{opens[0].proto} "
+                "on a group the plan doesn't name; check it isn't this one"
+            )
+        if hit and _deletes(rc) and _rule_side(rc, "before"):
+            unknowns.append(
+                f"{rc.get('address')} removes a separate rule on this group; "
+                "check must_allow by hand"
+            )
+    if not violations and not unknowns:
+        return res
+    if res is None:
+        res = ContractResult(c.resource, loaded.rel, "PASS")
+        _located(res, repo, config, c.resource)
+    draft = "" if c.status == "approved" else " (draft contract)"
+    res.violations += [Violation(v + draft) for v in violations]
+    res.reasons = [*res.reasons, *(v + draft for v in violations), *unknowns]
+    if res.violations:
+        res.status = "BLOCK"
+    elif res.status == "PASS":
+        res.status = "UNKNOWN"
+    return res
 
 
 def _policy_of(value: Any) -> dict[str, Any] | None:
