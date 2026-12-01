@@ -43,7 +43,11 @@ class Proposal:
 
     @property
     def risk(self) -> str:
-        if self.observations.confidence is Confidence.HIGH and not self.needs_review:
+        if (
+            self.observations.confidence is Confidence.HIGH
+            and not self.needs_review
+            and not self.contract.not_kept
+        ):
             return "low"
         if self.observations.confidence in (Confidence.HIGH, Confidence.MEDIUM):
             return "medium"
@@ -51,8 +55,11 @@ class Proposal:
 
     @property
     def disruption(self) -> str:
-        # Every contract source stays allowed by construction; medium evidence can miss some.
-        return "none" if self.observations.confidence is Confidence.HIGH else "possible"
+        # Every must_allow source stays allowed by construction, but a source left out as a
+        # likely scanner (not_kept) may be a rare real client, and medium evidence can miss some.
+        if self.observations.confidence is not Confidence.HIGH or self.contract.not_kept:
+            return "possible"
+        return "none"
 
     @property
     def validated(self) -> bool:

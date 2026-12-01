@@ -51,6 +51,92 @@ def test_gate_pass_block_unknown(tmp_repo: Path, flows_path: Path, sg_finding_pa
     assert no_contract.status == "PASS" and no_contract.results == []
 
 
+def _rule(
+    address: str, sg: object, cidr: str, port: int, *, unknown: bool = False
+) -> dict[str, object]:
+    return {
+        "address": address,
+        "mode": "managed",
+        "type": "aws_vpc_security_group_ingress_rule",
+        "change": {
+            "actions": ["create"],
+            "before": None,
+            "after": {
+                "security_group_id": sg,
+                "cidr_ipv4": cidr,
+                "from_port": port,
+                "to_port": port,
+                "ip_protocol": "tcp",
+            },
+            "after_unknown": {"security_group_id": True} if unknown else {},
+        },
+    }
+
+
+def test_separate_rule_resources_cannot_bypass_the_contract(
+    tmp_repo: Path, flows_path: Path, sg_finding_path: Path
+) -> None:
+    _with_contract(tmp_repo, flows_path, sg_finding_path)
+    config, _ = load_config(tmp_repo)
+    group = plan_for([OPEN_22], _rules(SOURCES))
+    group["resource_changes"][0]["change"]["before"]["id"] = "sg-0abc"
+    # By id: the group itself is unchanged; a separate rule reopens SSH to the world.
+    by_id = {
+        **group,
+        "resource_changes": [
+            *group["resource_changes"],
+            _rule("aws_vpc_security_group_ingress_rule.ssh", "sg-0abc", "0.0.0.0/0", 22),
+        ],
+    }
+    res = check_plan(by_id, tmp_repo, config)
+    assert res.status == "BLOCK" and any(
+        "ingress_rule.ssh breaks must_deny: 0.0.0.0/0" in r for r in res.results[0].reasons
+    )
+
+    # By configuration reference, when the id is only known after apply; group not in the plan.
+    target = group["resource_changes"][0]["address"]
+    by_ref = {
+        "resource_changes": [
+            _rule("aws_vpc_security_group_ingress_rule.ssh", None, "0.0.0.0/0", 22, unknown=True)
+        ],
+        "configuration": {
+            "root_module": {
+                "resources": [
+                    {
+                        "address": "aws_vpc_security_group_ingress_rule.ssh",
+                        "expressions": {
+                            "security_group_id": {"references": [f"{target}.id", target]}
+                        },
+                    }
+                ]
+            }
+        },
+    }
+    res = check_plan(by_ref, tmp_repo, config)
+    assert res.status == "BLOCK" and res.results[0].address == target
+
+    # Unknown target: UNKNOWN, not PASS. A narrow rule on another group stays PASS.
+    unknown = {
+        "resource_changes": [
+            _rule("aws_vpc_security_group_ingress_rule.x", None, "0.0.0.0/0", 22, unknown=True)
+        ]
+    }
+    assert check_plan(unknown, tmp_repo, config).status == "UNKNOWN"
+    other = {
+        "resource_changes": [
+            _rule("aws_vpc_security_group_ingress_rule.y", "sg-other", "0.0.0.0/0", 22)
+        ]
+    }
+    assert (
+        check_plan(
+            {**group, "resource_changes": [*group["resource_changes"], *other["resource_changes"]]},
+            tmp_repo,
+            config,
+        ).status
+        == "PASS"
+    )
+
+
 def test_contract_check_cli_exit_5(
     tmp_repo: Path, flows_path: Path, sg_finding_path: Path, tmp_path: Path
 ) -> None:

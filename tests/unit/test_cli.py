@@ -82,7 +82,9 @@ def test_dry_run_with_evidence(sg_finding_path: Path, basic_repo: Path, flows_pa
     assert "[!]  contract    built (not written)" in out
     assert "Proposed change" in out
     assert '+    cidr_blocks = ["10.0.4.12/32", "10.0.4.37/32", "10.0.5.9/32"' in out
-    assert "Result      DRY RUN - risk medium - disruption none - no AWS calls, no changes" in out
+    assert (
+        "Result      DRY RUN - risk medium - disruption possible - no AWS calls, no changes" in out
+    )
 
 
 def test_window_validation(sg_finding_path: Path, basic_repo: Path) -> None:
