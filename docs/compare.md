@@ -22,6 +22,20 @@ PosturaNet is not a scanner. It reads findings from Security Hub (including its 
 - **Prowler** finds the issue and can suggest a fix. PosturaNet adds the usage evidence, the behavior contract and the post-merge watch.
 - **CNAPPs** (Wiz, Orca, Cortex Cloud, Defender for Cloud, Tenable) can open fix PRs from their console. PosturaNet keeps the evidence and the change in your own CI, and can gate those PRs with its contract check ([how](check-fix-prs.md)).
 
+## Published prices
+
+Read from each vendor's own pricing page on 2026-11-30. Prices change; check the source before you rely on one. Vendors that quote only (Wiz, Orca, Dazz, Stacklet and most remediation tools) aren't listed.
+
+| Tool | What it does | Published price | Unit | Source |
+|---|---|---|---|---|
+| **PosturaNet** Community | Fix PRs with evidence, contracts, verify | Free (FSL-1.1-ALv2) | | [posturanet.com/pricing](https://www.posturanet.com/pricing/) |
+| **PosturaNet** Team | Adds living contracts, audit evidence, triggers, Slack, org gate | $1,000/month billed annually, up to 25 AWS accounts; +$30/account/month beyond | AWS Organization | [posturanet.com/pricing](https://www.posturanet.com/pricing/) |
+| Prowler Cloud | Detection (hosted), with a fixer | $99/account/month monthly, $79 annually; open source free | Cloud account | [prowler.com/pricing](https://prowler.com/pricing) |
+| Gomboc | AI IaC remediation | Community free; Enterprise by quote | Not published | [gomboc.ai/pricing](https://www.gomboc.ai/pricing) |
+| Firefly | Cloud asset management, IaC, recovery | Essential $2,499/month, Scale $5,499/month, billed annually | Assets, in bands | [firefly.ai/pricing](https://www.firefly.ai/pricing) |
+| Spacelift | IaC orchestration | Free (2 users); Starter from $399/month | Users and workers | [spacelift.io/pricing](https://spacelift.io/pricing) |
+| Infracost | Cost checks in CI, with autofix | CI/CD free; Cloud $1,000/month | Platform fee plus seats | [infracost.io/pricing](https://www.infracost.io/pricing/) |
+
 ## What PosturaNet doesn't do
 
 - It doesn't detect issues. Bring a scanner.

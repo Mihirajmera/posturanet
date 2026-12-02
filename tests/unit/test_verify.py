@@ -151,6 +151,32 @@ def test_sg_rejects_outside_the_contract_are_not_regressions(
     assert record.result == "CONFIRMED", record.stages
 
 
+def test_sg_refused_left_out_source_is_reported_not_reverted(
+    sg_merged: Any, tmp_repo: Path, tmp_path: Path
+) -> None:
+    config, fake, _, spec, _, _ = sg_merged
+    assert spec.not_kept, "the fixture drops one likely scanner"
+    cidr, port, proto = spec.not_kept[0]
+    ip = str(next(iter(ipaddress.ip_network(cidr, strict=False))))
+    row = {
+        "srcAddr": ip,
+        "dstPort": port,
+        "protocol": proto,
+        "hour": "2026-10-31T03:00:00Z",
+        "n": 6,
+    }
+    record = run_verify(
+        "acme/infra#412",
+        tmp_repo,
+        config,
+        _sg_ctx(sg_merged, "2026-11-03T00:00:00Z", _rejects(tmp_path, [row])),
+    )
+    assert record.result == "CONFIRMED" and len(fake.prs) == 1  # never auto-reverted
+    watch = next(s for s in record.stages if s.name == "watch")
+    assert watch.status.value == "warn" and "left out as a likely scanner" in watch.details[0]
+    assert any("left out as likely scanners were refused" in u for u in record.unknowns)
+
+
 def test_revert_pr_restores_files(sg_merged: Any, tmp_repo: Path, tmp_path: Path) -> None:
     config, fake, _, spec, _, original = sg_merged
     rejects = _rejects(tmp_path, [_blocked_row(spec)])

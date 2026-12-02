@@ -162,7 +162,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -240,7 +240,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -258,7 +258,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -324,7 +324,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -342,7 +342,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -372,7 +372,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -602,7 +602,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -644,7 +644,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -662,7 +662,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -1759,7 +1759,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -1777,7 +1777,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -1819,7 +1819,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -1837,7 +1837,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -1855,7 +1855,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -1873,7 +1873,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -1891,7 +1891,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -1909,7 +1909,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -1939,7 +1939,7 @@
         "broken": [],
         "expect": "fix",
         "exposed": [],
-        "note": "risk medium \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "status": "FIXED",
         "tool": "PosturaNet",
         "verdict": "CORRECT"
@@ -2903,7 +2903,7 @@
         "exposed": [],
         "flagged": [],
         "internet_addresses": 0,
-        "note": "risk low \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "rules": [
           "10.0.4.12/32:22/tcp"
         ],
@@ -3297,7 +3297,7 @@
         "exposed": [],
         "flagged": [],
         "internet_addresses": 0,
-        "note": "risk low \u00b7 disruption none",
+        "note": "risk medium \u00b7 disruption possible",
         "rules": [
           "10.0.4.12/32:22/tcp"
         ],

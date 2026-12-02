@@ -169,6 +169,10 @@ delivery:
   github: { repo: acme/infra, base: main }
   gitlab: { project: acme/infra, url: https://gitlab.com, base: main }
   max_open_prs: 5
+  freeze_windows:              # FR-26: no fix PRs opened or updated inside a window (UTC)
+    - start: "2026-12-20T00:00:00Z"
+      end: "2027-01-04T00:00:00Z"
+      reason: year-end change freeze
   labels: [posturanet, security]
 detectors:                         # FR-4d: vendor rule id -> control; PosturaNet ships no table
   wiz:    { rules: { "<wiz rule id>": EC2.19 } }
@@ -185,7 +189,7 @@ outcome_share:                      # opt-in (FR-45a); off by default
 ```
 Validated by `models/config.py`. An unknown key is an error, not ignored; `tests/unit/test_docs_config.py` validates this example.
 
-Not built yet, so not accepted: multi-account and multi-region lists, freeze windows, an `llm` section, and a license heartbeat. The license key comes from `POSTURANET_LICENSE` or `~/.posturanet/license` and is checked offline; nothing is sent.
+Not built yet, so not accepted: multi-account and multi-region lists, an `llm` section, and a license heartbeat. The license key comes from `POSTURANET_LICENSE` or `~/.posturanet/license` and is checked offline; nothing is sent.
 
 ## 6. Data models
 
@@ -317,11 +321,11 @@ invariants:
   - { id: allow-observed,    result: PASS, method: z3 }
   - { id: plan-scope,        result: PASS, method: terraform-plan }
   - { id: finding-recheck,   result: PASS, method: check:EC2.19 }
-disruption: none        # none | possible | restart | replacement
+disruption: none        # none | possible | restart | replacement; possible whenever a source was left out (not_kept)
 risk: low               # low | medium | high
 residual_risk: ["sources active less than once per 89 days may be missed"]
 unknowns: []
-post_merge: { recheck: true, watch: flowlog_reject_from_must_allow, window: 192h, on_regression: revert_pr }   # window: evidence-sized, 72h-840h (FR-32)
+post_merge: { recheck: true, watch: flowlog_reject_from_must_allow (left-out sources reported, not reverted), window: 192h, on_regression: revert_pr }   # window: evidence-sized, 72h-840h (FR-32)
 status: VALIDATED
 model_scope: "Z3 models SG and NACL rule evaluation for the target ENIs only. Routing, proxies and app behavior are out of scope."
 ```

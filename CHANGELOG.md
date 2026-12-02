@@ -4,6 +4,25 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.5.6] - 2026-12-01
+
+### Fixed (safety, from the 2026-12-01 review)
+- The contract gate now judges separate ingress-rule resources (`aws_vpc_security_group_ingress_rule`, `aws_security_group_rule`) that target a contracted security group. Before, a rule added beside the group could reopen 0.0.0.0/0:22 and still PASS. A rule whose target can't be resolved at plan time and that would open a denied source is UNKNOWN; removing a separate rule from the group is UNKNOWN until checked by hand.
+- A security-group fix that leaves out sources as likely scanners now says `disruption possible` and is never `risk low`. Before, it said `disruption none` although a rare real client could look like a scanner.
+- `verify` now watches the left-out sources too. If one is refused after apply, the watch stage warns and the run lists it under unknowns, so a fix isn't counted as held without a word. It never triggers a revert.
+
+### Added
+- Freeze windows (FR-26): `delivery.freeze_windows` lists UTC start/end times (and an optional reason). A run with `--open-pr` inside one stops before it writes anything and says when the freeze ends. Revert PRs from `verify` aren't held.
+- GitHub Enterprise Server: fix PRs, check runs, comments and issues go to `GITHUB_API_URL`, which GitHub Actions sets on GHES, instead of always api.github.com.
+- `docs/multi-account.md`: a GitHub Actions matrix that runs PosturaNet once per AWS account in an Organization.
+
+### Changed (docs and CI)
+- Scope: the cross-repo closure report (team view, R10) is in scope as a file generated in CI, not a dashboard (AGENTS.md §1.4, PRD R10).
+- PRD §9 tiers are now Community, Founding, Team and Enterprise (Business folded into Enterprise); README states the pricing unit; security and conduct reports go to founder@posturanet.com.
+- Security questionnaire: the license service, subprocessors outside the data path, single sign-on, roles and audit log, and support.
+- CI runs on macOS and Windows as well as Linux (NFR-8), adds Python 3.13, runs weekly, and CodeQL scans every PR.
+- OpenSSF Scorecard runs weekly; Dependabot also watches the Action's hash-pinned lock; RELEASING.md adds the lock, smoke-test and Pro steps; `docs/compare.md` lists published prices with sources (read 2026-11-30).
+
 ## [0.5.5] - 2026-11-28
 
 ### Added (GitLab, FR-27a)

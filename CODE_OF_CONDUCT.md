@@ -23,7 +23,7 @@ discussions or any other PosturaNet space agrees to this.
 
 ## Enforcement
 
-Report a problem by email to **founderposturanet@gmail.com** with "conduct" in the subject.
+Report a problem by email to **founder@posturanet.com** with "conduct" in the subject.
 Reports are handled privately, and we reply within 3 business days.
 
 Maintainers may edit or remove comments, commits, issues and pull requests that break this

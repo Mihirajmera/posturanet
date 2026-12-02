@@ -111,7 +111,7 @@ Vendors now generate fix PRs (Wiz, Gomboc, Cloudgeni and others). Their public m
 | **R7: AWS CDK** | Fix PRs to CDK program code (TypeScript, Python), mapped from `aws:cdk:path` metadata; `cdk synth` validation with the CloudFormation checks; contract check through the synthesized template | Released (in 0.5.1) |
 | **R8: Pulumi** | Fix PRs to Pulumi programs (TypeScript, Python, Go, C#, Java, YAML, AWS Classic), mapped through a `pulumi stack export`; static validation with the CloudFormation checks (`pulumi preview` not run: it needs write-capable credentials); contract check on the program's literals | Released (in 0.5.1) |
 | **R9: Outcome share** | Opt-in anonymous outcomes (FR-45a) and the "which fixes break prod" dataset | Client built; receiver built in `receiver/` (2026-11-24), deployed by the founder |
-| **R10: Team plan (Pro)** | Org-wide contract gate, event triggers (US-3), license keys, contract history, audit evidence, team view. Lives in the private `pro` branch of the postura repo | License keys, living contracts (R11), audit evidence (US-6), event triggers (US-3), Slack and the org-wide gate built (Pro 0.5.1, 2026-11-24); contract history and team view not yet |
+| **R10: Team plan (Pro)** | Org-wide contract gate, event triggers (US-3), license keys, contract history, audit evidence, team view. Lives in the private `pro` branch of the postura repo | License keys, living contracts (R11), audit evidence (US-6), event triggers (US-3), Slack and the org-wide gate built (Pro 0.5.1, 2026-11-24); contract history and team view not yet. Team view is decided (2026-11-30) as a closure report file generated in CI from run records across repos, not a dashboard |
 | **R11: Living contracts (Pro)** | `contract refresh` (new-behavior proposals as contract-update PRs, FR-52), `contract live` (drift of the deployed resource, FR-53), a scheduled workflow (FR-54). Policy packs later | In `posturanet-pro` (private `pro` branch), `living` license flag |
 
 ## 6. User stories with acceptance criteria
@@ -140,7 +140,7 @@ Vendors now generate fix PRs (Wiz, Gomboc, Cloudgeni and others). Their public m
 - AC1: After apply, PosturaNet re-checks the finding and watches for regression signals for the tier's window.
 - AC2: On a regression, it opens a revert PR within one run and marks the outcome REGRESSED.
 
-**US-6. Audit evidence** (Gia, Business plan)
+**US-6. Audit evidence** (Gia, Team plan)
 - AC1: Only CONFIRMED outcomes produce evidence records.
 - AC2: `posturanet evidence export --period 2026Q4 --framework soc2` writes OSCAL assessment-results JSON plus a readable summary.
 - AC3: Records are hash-chained and signed, and tampering is detected by `posturanet evidence verify`.
@@ -203,7 +203,7 @@ Vendors now generate fix PRs (Wiz, Gomboc, Cloudgeni and others). Their public m
 - **FR-23** Plan scope: changes only to the target, no undeclared destroy or replace.
 - **FR-24** Contract invariants hold on the planned configuration (Z3).
 - **FR-25** Re-check the source finding against the planned configuration.
-- **FR-26** Customer guardrails: allowed paths, PR rate limit, freeze windows.
+- **FR-26** Customer guardrails: allowed paths, PR rate limit, freeze windows. A run with `--open-pr` inside a `delivery.freeze_windows` entry stops before it writes anything, with the window's end and reason; revert PRs from `verify` are not held, because they restore what worked.
 
 ### Delivery
 - **FR-27** Create a branch and PR with the body defined in the design system (evidence table, safety contract, validation, residual risk, unknowns, reviewer checklist, revert notes).
@@ -267,25 +267,24 @@ Shipped in `posturanet-pro`, which adds these commands through the `posturanet.p
 
 ## 9. Tiers and feature gating
 
-| Capability | Community | Team | Business | Enterprise |
+| Capability | Community | Founding | Team | Enterprise |
 |---|---|---|---|---|
-| AWS accounts | 1 | 5 | 25 | Unlimited |
+| Scope sold | Any number of accounts, one per run | One AWS Organization, up to 25 accounts | One AWS Organization, up to 25 accounts (+ per account beyond) | Several Organizations or 100+ accounts |
 | fix / contract build / PR / verify (basic) | ✓ | ✓ | ✓ | ✓ |
-| Contracts per account | 25 resources | Unlimited | Unlimited | Unlimited |
-| Event triggers (FR-39 dispatch) | — | ✓ | ✓ | ✓ |
 | Contract check: CLI, CI, PR check run (per repo), agent hooks | ✓ | ✓ | ✓ | ✓ |
+| Event triggers (FR-39 dispatch) | — | ✓ | ✓ | ✓ |
 | Org-wide contract gate (one config, all repos) | — | ✓ | ✓ | ✓ |
 | Living contracts (R11; `posturanet-pro`, `living` flag) | — | ✓ | ✓ | ✓ |
-| Monitoring window (not enforced: every tier gets the evidence-sized window, FR-32) | 24h | 72h | 7d | Custom |
 | Slack | — | ✓ | ✓ | ✓ |
 | Signed OSCAL evidence (`evidence verify` needs no key) | — | ✓ | ✓ | ✓ |
-| Policy packs, auto-merge for low-risk fixes (planned) | — | — | ✓ | ✓ |
-| Org MCP policy for AI agents (planned) | — | — | ✓ | ✓ |
-| Control plane, SSO (planned) | — | — | — | ✓ |
+| Invoices / purchase orders, volume price, contract terms | — | — | — | ✓ |
+| Policy packs, auto-merge for low-risk fixes (planned) | — | — | — | ✓ |
+| Org MCP policy for AI agents (planned) | — | — | — | ✓ |
+| Control plane, SSO (planned; only if a hosted UI is ever built, §1.4) | — | — | — | ✓ |
 
-Signed evidence moved from Business to Team on 2026-11-24, matching the website's Team plan; revisit when Business is priced.
+Founding is Team at a founding price for the first 10 companies, in return for a monthly call, the opt-in outcome share and a reference if it works (decided 2026-11-30, `doc/research/pricing-2026-12.md` in the private repo). The Business tier was folded into Enterprise on the same date; signed evidence stays in Team (moved there 2026-11-24). The monitoring window is not tiered: every tier gets the evidence-sized window (FR-32).
 
-Not enforced yet: the AWS account, contracts-per-account and monitoring-window limits above. License keys carry no `accounts_max` or `contracts_max` today, so every tier runs with no limit until they are built. Rows marked (planned) are not built.
+Not enforced yet: the account limits above. License keys carry no `accounts_max` or `contracts_max` today, so every tier runs with no limit until they are built. Rows marked (planned) are not built.
 
 Prices are on the website and never in code. Feature flags in the license key: `triggers`, `gate`, `living`, `slack`, `evidence`, `policy`, `automerge`, `org_mcp`, `accounts_max`, `contracts_max`.
 

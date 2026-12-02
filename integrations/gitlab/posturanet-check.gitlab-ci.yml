@@ -32,7 +32,7 @@ posturanet-contract:
     - apt-get update -qq && apt-get install -y -qq curl unzip > /dev/null
     - curl -sSLo /tmp/tf.zip "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
     - unzip -q /tmp/tf.zip -d /usr/local/bin
-    - pip install -q "posturanet==0.5.5"
+    - pip install -q "posturanet==0.5.6"
   script:
     - terraform init -input=false
     - terraform plan -lock=false -input=false -out tfplan
@@ -42,6 +42,6 @@ posturanet-contract:
   # Option B (offline): no terraform, no AWS. Replace id_tokens, variables, before_script and
   # script above with:
   # before_script:
-  #   - pip install -q "posturanet==0.5.5"
+  #   - pip install -q "posturanet==0.5.6"
   # script:
   #   - posturanet contract check --source ${GITLAB_TOKEN:+--gitlab-comment "$CI_MERGE_REQUEST_IID"}

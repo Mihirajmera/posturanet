@@ -8,7 +8,7 @@ PosturaNet is a source-available remediation agent for AWS, with Terraform, Clou
 
 It also checks every security group, S3 and IAM policy change, written by a person or an AI agent, against those contracts before it merges: a `PosturaNet contract` check on PRs, a step in any CI, a Claude Code plugin, and MCP setups for Cursor, Codex, Copilot, Gemini, Windsurf, Cline, Kiro, Continue, Zed and Goose.
 
-> Status: early access. 0.5.5 is on PyPI: GitLab end to end (fix merge requests, the contract check as a commit status and MR note, post-merge verify and revert), plans that delete data are blocked unless a human allows them, and an SBOM with signed provenance on every release.
+> Status: early access. 0.5.6 is on PyPI: the contract gate now also judges separate security-group rule resources, fixes that leave out likely scanners say so in their risk line and `verify` watches those sources, plus freeze windows and GitHub Enterprise Server support. Every release ships an SBOM with signed provenance.
 >
 > 88 controls: security groups, S3 public access and IAM least privilege from usage evidence, plus 74 settings controls. Findings from Security Hub, Prowler, Checkov, Trivy, or Wiz, Orca and Prisma Cloud JSON.
 
@@ -194,6 +194,7 @@ Diagrams are drawn by `python docs/media/diagrams.py`; the full design is in [do
 | [docs/04_DESIGN_SYSTEM.md](docs/04_DESIGN_SYSTEM.md) | CLI, PR, check-run and brand design system |
 | [docs/compare.md](docs/compare.md) | How PosturaNet compares with scanners, CNAPPs and AWS remediation plans |
 | [docs/security-questionnaire.md](docs/security-questionnaire.md) | Pre-filled answers for vendor security reviews: access, data, AI, supply chain |
+| [docs/multi-account.md](docs/multi-account.md) | Run it across an AWS Organization: one CI job per account, each with its own read-only role |
 | [docs/check-fix-prs.md](docs/check-fix-prs.md) | Make the contract check a required check on every fix PR: Wiz, Prowler, Gomboc, coding agents or people |
 | [integrations/](integrations/README.md) | GitHub Action, CI and per-agent setup |
 
@@ -209,7 +210,7 @@ Everything above is free. A Team license key (the separate `posturanet-pro` pack
 | Slack | `notify slack` posts each run's outcome |
 | Org-wide contract gate | one config, required on every repository by a GitHub organization ruleset |
 
-The key is checked offline and sends nothing. See [posturanet.com/docs/license](https://www.posturanet.com/docs/license/) and [pricing](https://www.posturanet.com/pricing/).
+The key is checked offline; renewing it sends only the key. Team is priced per AWS Organization (up to 25 accounts); Founding is Team at a founding price for the first 10 companies; Enterprise covers several Organizations, invoices and contract terms. Prices: [posturanet.com/pricing](https://www.posturanet.com/pricing/). Keys: [posturanet.com/docs/license](https://www.posturanet.com/docs/license/).
 
 ## License
 [Functional Source License 1.1, Apache 2.0 future license](LICENSE.md) (`FSL-1.1-ALv2`).
