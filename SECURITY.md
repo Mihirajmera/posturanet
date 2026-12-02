@@ -29,7 +29,7 @@ Every release from 0.5.4 on is built by `.github/workflows/release.yml` from the
   signed build-provenance attestation. Check a downloaded file with:
 
   ```bash
-  gh attestation verify posturanet-0.5.5-py3-none-any.whl --repo Mihirajmera/posturanet
+  gh attestation verify posturanet-0.5.6-py3-none-any.whl --repo Mihirajmera/posturanet
   ```
 
 ## What is in scope
