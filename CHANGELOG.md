@@ -4,6 +4,9 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Fixed
+- `contract check --source` (and the Claude Code hook that runs it on each edit) now judges separate rule resources (`aws_vpc_security_group_ingress_rule`, `aws_security_group_rule`) beside a contracted security group (#102). Before, a rule added in another file, such as `rules.tf`, wasn't checked when only that file was edited, and one that named the group through a variable or data source wasn't seen at all. A rule that names the group is judged with its inline rules (BLOCK when it opens a denied source); one whose target or values can't be read is UNKNOWN, never PASS. The fix path still stops on groups with separate rule resources.
+
 ## [0.5.6] - 2026-12-01
 
 ### Fixed (safety, from the 2026-12-01 review)
