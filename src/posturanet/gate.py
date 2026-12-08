@@ -37,7 +37,12 @@ from posturanet.configfix.hcl_attrs import ABSENT, BLOCK, Unsupported, lookup, r
 from posturanet.errors import StageStop
 from posturanet.iamfix import gate as iam_gate
 from posturanet.iamfix.doc import policy_json
-from posturanet.locate.hcl_index import find_module_source, find_resource_block, is_local_source
+from posturanet.locate.hcl_index import (
+    block_span,
+    find_module_source,
+    find_resource_block,
+    is_local_source,
+)
 from posturanet.models import BehaviorContract, Config, NetRule
 from posturanet.models.iam import IamContract
 from posturanet.models.s3 import S3Contract
@@ -592,15 +597,121 @@ def _source_sg(
         return None
     file_rel, line = block
     result.source_file, result.source_line = file_rel, line
-    if not _in_scope(repo, file_rel, wanted):
-        return None
     rtype, name = _type_and_name(c.resource)
+    # Separate rule resources beside the group count too, so a rule added in another file
+    # can't reopen what the contract denies (#102). An edit to that file brings the contract
+    # into scope even when the group's own file wasn't touched.
+    found = [
+        r for r in _source_rule_resources(repo, (repo / file_rel).parent, name) if r.relevant(c)
+    ]
+    if not _in_scope(repo, file_rel, wanted) and not any(
+        _in_scope(repo, r.file_rel, wanted) for r in found
+    ):
+        return None
     try:
-        sg = parse_security_group(repo / file_rel, line, rtype, name)
+        sg = parse_security_group(repo / file_rel, line, rtype, name, separate_rules_ok=True)
     except StageStop as exc:
         result.status, result.reasons = "UNKNOWN", [exc.reason]
         return result
-    return _judge(result, c, sg.rules(), loaded.text)
+    extra = [rule for r in found if r.target == "this" and r.rules for rule in r.rules]
+    result = _judge(result, c, sorted({*sg.rules(), *extra}), loaded.text)
+    for r in found:
+        where = f"{r.address} ({r.file_rel}:{r.line})"
+        if r.rules is None:
+            what = "adds rules to this group" if r.target == "this" else "may add rules here"
+            result.reasons.append(f"{where} {what} that aren't literal values; can't check them")
+            continue
+        for d in r.opens(c):
+            if r.target == "this":
+                result.reasons.append(f"{where} opens {d.cidr} → {d.port}/{d.proto}")
+            else:
+                result.reasons.append(
+                    f"{where} opens {d.cidr} → {d.port}/{d.proto} on a group the code doesn't "
+                    "name; check it isn't this one"
+                )
+    if result.status == "PASS" and len(result.reasons) > len(result.violations):
+        result.status = "UNKNOWN"
+    return result
+
+
+_RULE_HEADER = re.compile(
+    r'^[ \t]*resource[ \t]+"(' + "|".join(RULE_TYPES) + r')"[ \t]+"([^"]+)"[ \t]*\{',
+    re.MULTILINE,
+)
+_TARGET_ATTR = re.compile(r"^[ \t]*security_group_id[ \t]*=[ \t]*(.*?)[ \t]*$", re.MULTILINE)
+_SG_ID_REF = re.compile(rf"{SG_TYPE}\.([A-Za-z_][A-Za-z0-9_-]*)\.id")
+
+
+@dataclass
+class _SourceRule:
+    """A separate ingress-rule resource found in the group's directory."""
+
+    address: str
+    file_rel: str
+    line: int
+    target: Literal["this", "other", "unknown"]
+    rules: list[Rule] | None  # None: not literal values, so PosturaNet can't read them
+
+    def opens(self, c: BehaviorContract) -> list[NetRule]:
+        return [d for d in c.must_deny if not deny_holds(self.rules or [], d)]
+
+    def relevant(self, c: BehaviorContract) -> bool:
+        if self.target == "other":
+            return False
+        return self.target == "this" or self.rules is None or bool(self.opens(c))
+
+
+def _source_rule_resources(repo: Path, directory: Path, group: str) -> list[_SourceRule]:
+    out: list[_SourceRule] = []
+    for tf in sorted(p for p in directory.glob("*.tf") if p.is_file()):
+        text = tf.read_text(encoding="utf-8").replace("\r\n", "\n")
+        for m in _RULE_HEADER.finditer(text):
+            _, end = block_span(text, m.start())
+            body = text[m.start() : end]
+            line = text.count("\n", 0, m.start()) + 1
+            raw = _TARGET_ATTR.search(body)
+            ref = _SG_ID_REF.fullmatch(raw.group(1)) if raw else None
+            target: Literal["this", "other", "unknown"] = (
+                "unknown" if ref is None else "this" if ref.group(1) == group else "other"
+            )
+            try:
+                rel = tf.resolve().relative_to(repo.resolve()).as_posix()
+            except ValueError:
+                rel = tf.as_posix()
+            rules = _literal_rules(text, line, m.group(1))
+            out.append(_SourceRule(f"{m.group(1)}.{m.group(2)}", rel, line, target, rules))
+    return out
+
+
+def _literal_rules(text: str, line: int, rtype: str) -> list[Rule] | None:
+    """The rules a separate rule resource adds, or None if any value isn't a literal."""
+
+    def get(path: str) -> Any:
+        v = lookup(text, line, path)
+        return None if v is ABSENT or v is BLOCK else v
+
+    try:
+        if rtype == "aws_security_group_rule":
+            kind = get("type")
+            if kind != "ingress":
+                return [] if kind == "egress" else None
+            entry = {
+                k: get(k)
+                for k in ("cidr_blocks", "ipv6_cidr_blocks", "from_port", "to_port", "protocol")
+            }
+        else:
+            proto = get("ip_protocol")
+            all_ports = str(proto) == "-1"
+            entry = {
+                "cidr_blocks": [c] if (c := get("cidr_ipv4")) else [],
+                "ipv6_cidr_blocks": [c] if (c := get("cidr_ipv6")) else [],
+                "from_port": -1 if all_ports else get("from_port"),
+                "to_port": -1 if all_ports else get("to_port"),
+                "protocol": proto,
+            }
+    except Unsupported:
+        return None
+    return rules_from_state([entry])
 
 
 def _source_iam(
