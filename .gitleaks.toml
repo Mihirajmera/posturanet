@@ -2,6 +2,7 @@
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = "Pulumi's public marker for secret values in stack exports (src/posturanet/pulumi/stack.py), not a credential"
-regexes = ['''^4dabf18193072939515e22adb298388d$''']
+# Pulumi's public marker for secret values in stack exports (src/posturanet/pulumi/stack.py), not a credential.
+[allowlist]
+description = "Pulumi secret-value marker"
+regexes = ['''4dabf18193072939515e22adb298388d''']
