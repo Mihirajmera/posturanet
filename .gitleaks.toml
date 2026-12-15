@@ -1,0 +1,7 @@
+# gitleaks settings for CI ("secret scan (gitleaks)"); keeps the default rules.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Pulumi's public marker for secret values in stack exports (src/posturanet/pulumi/stack.py), not a credential"
+regexes = ['''^4dabf18193072939515e22adb298388d$''']
