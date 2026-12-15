@@ -131,7 +131,12 @@ _NUMBER = re.compile(r"-?\d+")
 _RULE_RESOURCES = ("aws_security_group_rule", "aws_vpc_security_group_ingress_rule")
 
 
-def parse_security_group(file: Path, line: int, rtype: str, name: str) -> SecurityGroupSource:
+def parse_security_group(
+    file: Path, line: int, rtype: str, name: str, *, separate_rules_ok: bool = False
+) -> SecurityGroupSource:
+    """The group's inline ingress. The fix path refuses a group that also has separate rule
+    resources (it can't rewrite them); the contract gate reads them itself, so it passes
+    `separate_rules_ok=True`."""
     text = file.read_text(encoding="utf-8")
     start = offset_of_line(text, line)
     brace, end = block_span(text, start)
@@ -142,7 +147,8 @@ def parse_security_group(file: Path, line: int, rtype: str, name: str) -> Securi
             f'{rtype}.{name} uses a dynamic "ingress" block; not supported in R1',
             ["fix this group by hand, or move the open rule to a literal ingress block"],
         )
-    _refuse_separate_rules(file.parent, rtype, name)
+    if not separate_rules_ok:
+        _refuse_separate_rules(file.parent, rtype, name)
 
     blocks: list[IngressBlock] = []
     pos = brace + 1
