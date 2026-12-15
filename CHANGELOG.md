@@ -4,6 +4,10 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Added
+- The MCP server is listed in the official MCP Registry after each release: `.github/workflows/mcp-registry.yml` runs when Release succeeds, signs in with GitHub OIDC (no stored token) and publishes `server.json` with a pinned, signature-checked `mcp-publisher`.
+- README badges: PyPI version, CI, Python versions and license.
+
 ## [0.5.6] - 2026-12-01
 
 ### Fixed (safety, from the 2026-12-01 review)

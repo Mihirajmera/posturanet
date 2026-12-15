@@ -2,6 +2,8 @@
 
 <!-- mcp-name: io.github.Mihirajmera/posturanet -->
 
+[![PyPI](https://img.shields.io/pypi/v/posturanet)](https://pypi.org/project/posturanet/) [![CI](https://github.com/Mihirajmera/posturanet/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mihirajmera/posturanet/actions/workflows/ci.yml) [![Python](https://img.shields.io/pypi/pyversions/posturanet)](https://pypi.org/project/posturanet/) [![License: FSL-1.1-ALv2](https://img.shields.io/badge/license-FSL--1.1--ALv2-blue)](LICENSE.md)
+
 **Fixes cloud security issues without breaking prod.**
 
 PosturaNet is a source-available remediation agent for AWS, with Terraform, CloudFormation (and SAM), CDK and Pulumi. It takes a security finding, locates the owning code and team, learns what actually uses the resource from flow logs and CloudTrail, records that as a *behavior contract*, and opens a pull request with the smallest fix that keeps every observed behavior working. It runs in your CI with a read-only role and never changes production.
