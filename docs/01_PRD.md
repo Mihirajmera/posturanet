@@ -94,6 +94,7 @@ Vendors now generate fix PRs (Wiz, Gomboc, Cloudgeni and others). Their public m
 - Multi-cloud (GCP, Azure) and Terragrunt, for now.
 - More than three evidence-backed fix types (SG ingress, S3 public access, IAM least privilege), decided again on 2026-11-14: deepen these first. The attribute-fix catalog (FR-48) is not a fix type of this kind: it only sets literal settings that remove no access, and grows by catalog rows.
 - Founder-delivered or managed services.
+- A GRC platform or policy-document store. Policies reach PosturaNet only as the facts in `risk-policy.yaml` (R12); the risk method itself is PosturaNet's and fixed.
 
 ## 5. Scope by release
 
@@ -113,6 +114,32 @@ Vendors now generate fix PRs (Wiz, Gomboc, Cloudgeni and others). Their public m
 | **R9: Outcome share** | Opt-in anonymous outcomes (FR-45a) and the "which fixes break prod" dataset | Client built; receiver built in `receiver/` (2026-11-24), deployed by the founder |
 | **R10: Team plan (Pro)** | Org-wide contract gate, event triggers (US-3), license keys, contract history, audit evidence, team view. Lives in the private `pro` branch of the postura repo | License keys, living contracts (R11), audit evidence (US-6), event triggers (US-3), Slack and the org-wide gate built (Pro 0.5.1, 2026-11-24); contract history and team view not yet. Team view is decided (2026-11-30) as a closure report file generated in CI from run records across repos, not a dashboard |
 | **R11: Living contracts (Pro)** | `contract refresh` (new-behavior proposals as contract-update PRs, FR-52), `contract live` (drift of the deployed resource, FR-53), a scheduled workflow (FR-54). Policy packs later | In `posturanet-pro` (private `pro` branch), `living` license flag |
+| **R12: Risk tiering and register** | Company policies supply facts (`risk-policy.yaml`: assets, risk appetite, SLAs, approvers, applicability); PosturaNet's fixed, versioned method (ISO/IEC 27005, NIST SP 800-30) tiers each finding; the tier routes the treatment (fix PR, Jira ticket, accepted risk, runbook); a risk register file generated in CI (FR-56..FR-60). Design: [design/risk-tiering.md](design/risk-tiering.md) | Scope decided 2026-12-15; design proposed, not built |
+
+
+### Direction: the remediation layer for all of information security (2026-12-15)
+
+**Direction only, not scope.** Nothing here may be built until a customer asks for that step and the human records a scope decision in §5 and AGENTS.md §1.4. Today multi-cloud stays a non-goal (§4).
+
+The goal: every security finding, from any tool, ends in an owned, tiered, tracked outcome, and the riskiest ones get a fix that is verified to hold. The pipeline already generalizes beyond AWS: finding → owner and code → evidence of real use → contract → smallest change → validated delivery → verify it held → outcome. It applies wherever the desired state lives in code or config and real use can be observed.
+
+**1. Breadth through routing (R12).** Any finding from any tool (cloud, endpoint, SaaS, code, vulnerabilities, pentests) is tiered by the risk method, owned, given a deadline, ticketed, re-checked until it closes, and recorded in the register. Where a deep fixer exists the treatment is a verified fix; elsewhere it is a ticket with a runbook. No finding is left without an outcome, in any domain.
+
+**2. Depth through fixers, nearest first.** Each step reuses the most code and keeps the same edge: usage evidence before access is removed, verification after.
+
+| Order | Domain | Why it's near | Evidence source |
+|---|---|---|---|
+| 1 | Azure and GCP through Terraform | Same IaC and pipeline; NSG and firewall rules mirror security groups, IAM bindings mirror IAM | NSG / VPC flow logs, IAM recommender, activity logs |
+| 2 | Kubernetes (NetworkPolicy, RBAC, pod security in YAML and Helm) | The closest analog to security groups and IAM; same contract idea | CNI flow logs (Cilium, Calico), the API server audit log |
+| 3 | Identity and SaaS as code (Okta, Entra ID, GitHub org settings, Google Workspace) | Terraform providers exist, so the fix-PR path is the same | Sign-in and audit logs: who actually uses an admin role or app grant |
+| 4 | Endpoint and OS configuration (Intune, Jamf, SSM, Ansible) | Configuration as code exists, further from the core | MDM compliance and usage data |
+| 5 | Application code and dependencies | Partner, don't compete: dependency and SAST autofix tools already own it | Ingest their results into the register |
+
+**3. Fixers others can build.** Grow `plugin_api.py` into a public fixer interface: a fixer declares the controls it handles, its evidence collector, its contract kind, its validation and its re-check, and every golden rule (§1.3 of AGENTS.md) still applies to it. PosturaNet owns the pipeline, the risk method, the register and the outcome data; partners, design partners and the community can add domains.
+
+**4. The data compounds.** The opt-in outcome share (FR-45a) gets more valuable with every domain: which fixes hold and which break production, across companies. Each step is ordered by the evidence and outcome data it adds, not only by market size.
+
+**Rules for every step.** No production writes, read-only evidence, fail closed, unknown is a valid answer, no customer data leaves the customer, honest output. A domain without an evidence source for real use gets routing and runbooks, not automatic fixes.
 
 ## 6. User stories with acceptance criteria
 
@@ -219,6 +246,15 @@ Shipped in `posturanet-pro`, which adds these commands through the `posturanet.p
 - **FR-52** `posturanet contract refresh <resource>|--all` re-collects each approved contract's evidence with the same read-only collectors, window and confidence rules as `fix` (flow logs for `network`, last-accessed for `iam`, access logs for `s3_public`) and compares it with the contract. A user the contract doesn't cover, placed where `fix` would place it (`must_allow`, or `needs_review`; likely scanners stay out), is a proposed addition. An entry not seen in the whole window is a proposed removal: flagged in the file (`reason` on a network entry or an S3 `must_keep` requester, a `needs_review` line for IAM) and in the PR, and never removed, because a job rarer than the window looks the same. IAM entries a human added (`source: human`) are never flagged. The approved file in the checkout is never edited: the result is printed (`--dry-run`, the default) or delivered as a contract-update PR (`--open-pr`) whose contract goes back to `status: draft`, so approving it is the normal merge with `status: approved` and `approved_by` (US-2 AC3). Confidence below `evidence.min_confidence_for_pr` (or none) → UNKNOWN, no proposal. Draft contracts are skipped. A private S3 bucket with ACLs disabled has no access logs read (as in `fix`), so it is skipped. `--evidence-file` holds one contract's evidence and needs one named contract (FR-12). Exit 3 if any contract is UNKNOWN or a PR couldn't be opened, else 0.
 - **FR-53** `posturanet contract live [--resource <r>]` reads each contracted resource as deployed, read-only (`ec2:DescribeSecurityGroups`, `s3:GetBucketPublicAccessBlock`, `s3:GetAccountPublicAccessBlock`, `s3:GetBucketPolicyStatus`, `s3:GetBucketPolicy`, `iam:GetPolicy`, `iam:GetPolicyVersion`, `cloudformation:DescribeStackResources` for CloudFormation and CDK groups, `sts:GetCallerIdentity`; Pulumi group ids come from the offline `pulumi stack export`), and judges it with the same rules as `contract check`: a reopened `0.0.0.0/0`, a removed `must_allow` source, a Block Public Access flag turned off (bucket or account), a public bucket policy, a deployed policy that no longer grants a `must_keep` requester, a `must_remove` wildcard back or a `must_allow` action gone is BLOCK (exit 5) with the contract line. A group with security-group or prefix-list sources (not expanded), a read error, a resource not in the state, a contract for another account and a Pulumi group missing from the stack export are UNKNOWN (exit 3), never PASS.
 - **FR-54** A scheduled workflow (shipped with `posturanet-pro`) runs `contract refresh --all --open-pr` then `contract live --github-issues`. One contract-update PR per contract, found again by its issue marker (`contract-refresh@<address>`) and updated in place, unchanged when the proposal is the same (FR-28), and within `delivery.max_open_prs`. One issue per resource whose live state breaks its contract, found again by a marker: a BLOCK opens or updates it, an UNKNOWN only updates an open one, a PASS updates and closes it. The job's exit code is the live check's on BLOCK, else the refresh's.
+
+### Risk tiering (R12, decided 2026-12-15, not built)
+Design: [design/risk-tiering.md](design/risk-tiering.md). PosturaNet runs the company's policy on findings; it doesn't store policy documents or detect issues.
+
+- **FR-56** `risk-policy.yaml` holds customer facts only: asset rules (C/I/A ratings, regulatory scope), Statement of Applicability, declared compensating controls, risk appetite per tier (acceptable or not, approvers, max days), SLA days per tier, ticket settings. It names the method version it expects. An unknown key, method version or broken rule stops with the line (fail closed).
+- **FR-57** The tiering method `posturanet-risk/1` is fixed and versioned in the open core, and customers can't change it: likelihood 1..5 from exposure (using PosturaNet's own evidence where it has it) with at most +1 for a CVE in CISA KEV or EPSS ≥ 0.10 and at most −1 for a declared compensating control; impact 1..5 from the first matching asset rule (regulatory scope raises it to at least 4); tier from a fixed 5×5 lookup (Critical, High, Medium, Low). Deterministic, no LLM. A missing input is scored at its worst and marked `assumed`; it never lowers a tier. Exploit data is read from the finding or a customer file, never fetched.
+- **FR-58** The tier routes the ISO 27005 treatment: modify (fix PR, then verify), share (Jira ticket with the runbook, for tiers at or above `tickets.min_tier`), retain (an exception whose approver and duration the appetite allows; never for a tier marked not acceptable), avoid (runbook, only when a human picks it). An exception that breaks the appetite isn't honored, and the register says why.
+- **FR-59** `posturanet risk register` writes `risk-register.json` and `.md` in CI from findings, run records, exceptions and the policy. Each row: issue key (FR-28), controls, tier, method version, likelihood and impact with their inputs, treatment, owner, due date, outcome, status, assumed inputs. Canonical ordering. No hosted service; sends nothing. Pro adds cross-framework control ids (FR-36) and signing (FR-35).
+- **FR-60** Jira delivery (REST v3, Cloud or Data Center): one ticket per issue, found again by an issue-marker label and updated in place (FR-28); writes only to the configured project; finding text quoted as data (NFR-4); moved to done only if the policy names a done status; `--dry-run` prints the ticket.
 
 ### Verification
 - **FR-31** After apply, re-run the finding check on live state.

@@ -44,6 +44,8 @@ Build only what's in the current release in PRD §5. **Don't build:**
 - a fourth evidence-backed fix type (decided again 2026-11-14: deepen the three first; adding rows to the attribute-fix catalog, `configfix/catalog.json`, is in scope: see architecture §14.1);
 - auto-apply or auto-merge (auto-merge is a later, licensed, policy-gated feature).
 
+**In scope since 2026-12-15 (decided by the human):** risk tiering and a risk register (PRD R12, FR-56..FR-60, [docs/design/risk-tiering.md](docs/design/risk-tiering.md)). The company's policies supply facts in `risk-policy.yaml`; PosturaNet's own fixed, versioned method (ISO/IEC 27005, NIST SP 800-30) gives each finding a tier, and the tier routes the treatment (fix PR, Jira ticket, accepted risk, runbook). The register is a file generated in CI. It is not a GRC platform: no policy-document store, no dashboard, no hosted service, and customers can't change the method. Build nothing here until the design doc is reviewed.
+
 **In scope since 2026-11-30 (decided by the human):** a cross-repo closure report (PRD R10, "team view"), built as a **generated file from CI** (Markdown and JSON) that rolls up run records and evidence files from the repos it is given. It is not a dashboard, web UI or hosted service: it runs in the customer's CI, reads files the customer already has, and sends nothing anywhere.
 
 **In scope since 2026-11-27 (decided by the human):** destructive-change rules in the gate (PRD FR-55, `destructive.py`). They judge only the change in front of them (a plan that deletes data or turns off its guards, a destroy command an agent is about to run). That is change review, not detection: PosturaNet still never scans an account for new issues.
