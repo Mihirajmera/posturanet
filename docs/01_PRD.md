@@ -116,6 +116,31 @@ Vendors now generate fix PRs (Wiz, Gomboc, Cloudgeni and others). Their public m
 | **R11: Living contracts (Pro)** | `contract refresh` (new-behavior proposals as contract-update PRs, FR-52), `contract live` (drift of the deployed resource, FR-53), a scheduled workflow (FR-54). Policy packs later | In `posturanet-pro` (private `pro` branch), `living` license flag |
 | **R12: Risk tiering and register** | Company policies supply facts (`risk-policy.yaml`: assets, risk appetite, SLAs, approvers, applicability); PosturaNet's fixed, versioned method (ISO/IEC 27005, NIST SP 800-30) tiers each finding; the tier routes the treatment (fix PR, Jira ticket, accepted risk, runbook); a risk register file generated in CI (FR-56..FR-60). Design: [design/risk-tiering.md](design/risk-tiering.md) | Scope decided 2026-12-15; design proposed, not built |
 
+
+### Direction: the remediation layer for all of information security (2026-12-15)
+
+**Direction only, not scope.** Nothing here may be built until a customer asks for that step and the human records a scope decision in §5 and AGENTS.md §1.4. Today multi-cloud stays a non-goal (§4).
+
+The goal: every security finding, from any tool, ends in an owned, tiered, tracked outcome, and the riskiest ones get a fix that is verified to hold. The pipeline already generalizes beyond AWS: finding → owner and code → evidence of real use → contract → smallest change → validated delivery → verify it held → outcome. It applies wherever the desired state lives in code or config and real use can be observed.
+
+**1. Breadth through routing (R12).** Any finding from any tool (cloud, endpoint, SaaS, code, vulnerabilities, pentests) is tiered by the risk method, owned, given a deadline, ticketed, re-checked until it closes, and recorded in the register. Where a deep fixer exists the treatment is a verified fix; elsewhere it is a ticket with a runbook. No finding is left without an outcome, in any domain.
+
+**2. Depth through fixers, nearest first.** Each step reuses the most code and keeps the same edge: usage evidence before access is removed, verification after.
+
+| Order | Domain | Why it's near | Evidence source |
+|---|---|---|---|
+| 1 | Azure and GCP through Terraform | Same IaC and pipeline; NSG and firewall rules mirror security groups, IAM bindings mirror IAM | NSG / VPC flow logs, IAM recommender, activity logs |
+| 2 | Kubernetes (NetworkPolicy, RBAC, pod security in YAML and Helm) | The closest analog to security groups and IAM; same contract idea | CNI flow logs (Cilium, Calico), the API server audit log |
+| 3 | Identity and SaaS as code (Okta, Entra ID, GitHub org settings, Google Workspace) | Terraform providers exist, so the fix-PR path is the same | Sign-in and audit logs: who actually uses an admin role or app grant |
+| 4 | Endpoint and OS configuration (Intune, Jamf, SSM, Ansible) | Configuration as code exists, further from the core | MDM compliance and usage data |
+| 5 | Application code and dependencies | Partner, don't compete: dependency and SAST autofix tools already own it | Ingest their results into the register |
+
+**3. Fixers others can build.** Grow `plugin_api.py` into a public fixer interface: a fixer declares the controls it handles, its evidence collector, its contract kind, its validation and its re-check, and every golden rule (§1.3 of AGENTS.md) still applies to it. PosturaNet owns the pipeline, the risk method, the register and the outcome data; partners, design partners and the community can add domains.
+
+**4. The data compounds.** The opt-in outcome share (FR-45a) gets more valuable with every domain: which fixes hold and which break production, across companies. Each step is ordered by the evidence and outcome data it adds, not only by market size.
+
+**Rules for every step.** No production writes, read-only evidence, fail closed, unknown is a valid answer, no customer data leaves the customer, honest output. A domain without an evidence source for real use gets routing and runbooks, not automatic fixes.
+
 ## 6. User stories with acceptance criteria
 
 **US-1. Fix one finding from the CLI** (Dev)
