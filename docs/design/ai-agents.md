@@ -1,6 +1,6 @@
 # Design: remediation for AI agents and AI infrastructure
 
-Status: **design proposed 2026-12-15, not built, scope not decided.** Part B is a fourth evidence-backed fix type, which PRD §4 and AGENTS.md §1.4 currently rule out ("deepen the three first"). Nothing in Parts B to D may be built until the human records a scope decision. Part A fits R12 routing once R12 is built.
+Status: **design proposed 2026-12-15, not built.** Part B, least privilege for agents, was **approved by the human on 2026-12-16 as the fourth evidence-backed fix type** (PRD §4, AGENTS.md §1.4); build it by architecture §14 in full once the open questions below are answered. Part A fits R12 routing once R12 is built. Part D (a non-AWS catalog) still needs its own scope decision.
 
 ## Why
 
@@ -86,12 +86,12 @@ Result: one register row per change, with each step signed or verifiable. No hos
 |---|---|---|
 | 1 | A: ingest and routing | R12 built; parsers and fixtures from the tools' sample outputs |
 | 2 | C: chain of custody | Docs for running PosturaNet behind `afr`; a `--flight-log` join in the register |
-| 3 | B: agent least privilege | **A human scope decision** to allow a fourth evidence-backed fix type, then §14 of the architecture doc in full (collector, contract kind, invariants, re-check, benchmark cases) |
+| 3 | B: agent least privilege | Scope approved 2026-12-16. §14 of the architecture doc in full (collector, contract kind, invariants, re-check, benchmark cases) |
 | 4 | D: gateway catalog rows | Scope decision for a non-AWS attribute catalog |
 
 ## Open questions
 
-1. Accept agents as the fourth evidence-backed fix type, ahead of Azure/GCP in the Direction order? Argument for: it is the most timely domain and the evidence source already exists in the founder's own tool.
+1. ~~Accept agents as the fourth evidence-backed fix type?~~ Approved 2026-12-16. Still open: does it go ahead of Azure/GCP in the Direction order?
 2. Should the `afr` signing key be required for Part B, or is an unsigned but hash-chained log enough for a lower confidence level?
 3. Core or Pro for Part C's register join? Proposed: core, because the chain of custody is the strongest story for adopting the agent gate.
 4. Which MCP clients first for config PRs: Cursor and VS Code (repo files), with Claude Code's project `.mcp.json`?
