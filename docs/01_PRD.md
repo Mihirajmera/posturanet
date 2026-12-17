@@ -92,7 +92,7 @@ Vendors now generate fix PRs (Wiz, Gomboc, Cloudgeni and others). Their public m
 - Detection: PosturaNet re-checks a known finding but never competes with the detectors it sits behind.
 - A hosted service that holds customer code, state, logs, contracts or findings. Hosted parts are limited to license keys and the opt-in outcome share's anonymous counts.
 - Multi-cloud (GCP, Azure) and Terragrunt, for now.
-- More than three evidence-backed fix types (SG ingress, S3 public access, IAM least privilege), decided again on 2026-11-14: deepen these first. The attribute-fix catalog (FR-48) is not a fix type of this kind: it only sets literal settings that remove no access, and grows by catalog rows.
+- More than four evidence-backed fix types. The three are SG ingress, S3 public access and IAM least privilege (decided again on 2026-11-14: deepen these first); the fourth, least privilege for AI agents from flight-recorder evidence, was approved on 2026-12-16 ([design/ai-agents.md](design/ai-agents.md) Part B) and is not built. The attribute-fix catalog (FR-48) is not a fix type of this kind: it only sets literal settings that remove no access, and grows by catalog rows.
 - Founder-delivered or managed services.
 - A GRC platform or policy-document store. Policies reach PosturaNet only as the facts in `risk-policy.yaml` (R12); the risk method itself is PosturaNet's and fixed.
 
@@ -134,6 +134,8 @@ The goal: every security finding, from any tool, ends in an owned, tiered, track
 | 3 | Identity and SaaS as code (Okta, Entra ID, GitHub org settings, Google Workspace) | Terraform providers exist, so the fix-PR path is the same | Sign-in and audit logs: who actually uses an admin role or app grant |
 | 4 | Endpoint and OS configuration (Intune, Jamf, SSM, Ansible) | Configuration as code exists, further from the core | MDM compliance and usage data |
 | 5 | Application code and dependencies | Partner, don't compete: dependency and SAST autofix tools already own it | Ingest their results into the register |
+
+**AI agents and AI infrastructure.** Design: [design/ai-agents.md](design/ai-agents.md) (2026-12-15, not built; Part B, agent least privilege, approved as the fourth evidence-backed fix type on 2026-12-16). The founder's open-source tools stay separate packages and PosturaNet reads their output files: `agent-access-review` (what an agent can do) and `ai-gateway-audit` (LiteLLM configuration) as detectors, `agent-flight-recorder` (what an agent actually did, in a signed log) as usage evidence. In order: their findings into R12 routing and the register; a chain of custody joining agent tool calls, gate verdicts, PRs and verify; least privilege for agents from flight-recorder evidence (the fourth evidence-backed fix type, approved 2026-12-16); gateway configuration catalog rows.
 
 **3. Fixers others can build.** Grow `plugin_api.py` into a public fixer interface: a fixer declares the controls it handles, its evidence collector, its contract kind, its validation and its re-check, and every golden rule (§1.3 of AGENTS.md) still applies to it. PosturaNet owns the pipeline, the risk method, the register and the outcome data; partners, design partners and the community can add domains.
 

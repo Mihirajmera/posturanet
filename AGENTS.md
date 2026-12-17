@@ -41,7 +41,7 @@ Build only what's in the current release in PRD §5. **Don't build:**
 - dashboards, web UIs, hosted services or databases (one exception, decided 2026-11-24: the outcome-share receiver in `receiver/`, which keeps counters of the five shared fields and nothing else);
 - multi-cloud or Terragrunt support;
 - detection rules beyond re-checking a known finding;
-- a fourth evidence-backed fix type (decided again 2026-11-14: deepen the three first; adding rows to the attribute-fix catalog, `configfix/catalog.json`, is in scope: see architecture §14.1);
+- a fifth evidence-backed fix type. The fourth, least privilege for AI agents from `agent-flight-recorder` evidence, was approved on 2026-12-16 ([docs/design/ai-agents.md](docs/design/ai-agents.md) Part B); build it only by architecture §14 in full, after its design's open questions are answered. Adding rows to the attribute-fix catalog, `configfix/catalog.json`, is in scope: see architecture §14.1;
 - auto-apply or auto-merge (auto-merge is a later, licensed, policy-gated feature).
 
 **In scope since 2026-12-15 (decided by the human):** risk tiering and a risk register (PRD R12, FR-56..FR-60, [docs/design/risk-tiering.md](docs/design/risk-tiering.md)). The company's policies supply facts in `risk-policy.yaml`; PosturaNet's own fixed, versioned method (ISO/IEC 27005, NIST SP 800-30) gives each finding a tier, and the tier routes the treatment (fix PR, Jira ticket, accepted risk, runbook). The register is a file generated in CI. It is not a GRC platform: no policy-document store, no dashboard, no hosted service, and customers can't change the method. Build nothing here until the design doc is reviewed.
