@@ -256,7 +256,7 @@ Wiz, Orca and Prisma Cloud exports (FR-4d, `ingest/vendors.py`) become a `Findin
 | Internal, rare or one-off | `needs_review` (kept, labeled) |
 | Internet, rare or one-off | `not_kept`, reason "likely a scanner" |
 | Internet, average under 2,000 bytes per flow | `not_kept`, reason "scan-sized flows" |
-| Any other internet source | `needs_review`, reason "confirm who owns it" |
+| Any other internet source | `needs_review`, reason "confirm who owns it"; the PR is a draft and the contract check UNKNOWN until a person decides (#110) |
 
 `not_kept` sources are left out of the fix and listed in the PR. A human keeps one by moving it to `must_allow`; regeneration keeps that choice. Byte counts are optional: without them only the rare/one-off rule applies.
 

@@ -181,18 +181,19 @@ class GitHub:
         )
         return str(data["parents"][0]["sha"])
 
-    def create_pr(self, title: str, body: str, head: str, base: str) -> dict[str, Any]:
-        data: dict[str, Any] = self._ok(
-            self._req(
-                "POST",
-                f"/repos/{self.repo}/pulls",
-                json={"title": title, "body": body, "head": head, "base": base},
-            ),
-            "open the pull request",
-        )
+    def create_pr(
+        self, title: str, body: str, head: str, base: str, *, draft: bool = False
+    ) -> dict[str, Any]:
+        payload = {"title": title, "body": body, "head": head, "base": base}
+        path = f"/repos/{self.repo}/pulls"
+        resp = self._req("POST", path, json={**payload, "draft": True} if draft else payload)
+        if draft and resp.status_code == 422:  # private repos on some plans have no drafts
+            resp = self._req("POST", path, json=payload)
+        data: dict[str, Any] = self._ok(resp, "open the pull request")
         return data
 
-    def update_pr(self, number: int, title: str, body: str) -> None:
+    def update_pr(self, number: int, title: str, body: str, *, draft: bool = False) -> None:
+        # shortcut: REST can't change an open PR's draft state; the contract check still stops it
         self._ok(
             self._req(
                 "PATCH", f"/repos/{self.repo}/pulls/{number}", json={"title": title, "body": body}
@@ -331,6 +332,7 @@ def deliver(
             body=pr_body.body(p, run_id=run_id),
             labels=pr_body.labels(p, labels),
             writes=writes,
+            draft=p.draft,
         ),
         base=base,
         max_open=max_open,
@@ -351,6 +353,7 @@ class PullRequest:
     writes: list[tuple[str, str, str]]  # (path, content, commit message)
     deletes: list[tuple[str, str]] = field(default_factory=list)  # (path, commit message)
     issue: str = ""  # idempotency.issue(); empty for PRs that aren't per-finding (revert)
+    draft: bool = False  # a person must decide something before this is ready to merge
 
 
 def push_pr(
@@ -400,9 +403,9 @@ def push_pr(
         gh.delete_file(path, branch, message)
 
     if existing is not None:
-        gh.update_pr(int(existing["number"]), pr_in.title, pr_in.body)
+        gh.update_pr(int(existing["number"]), pr_in.title, pr_in.body, draft=pr_in.draft)
         gh.add_labels(int(existing["number"]), pr_in.labels)
         return Delivery(existing["html_url"], int(existing["number"]), "updated", branch)
-    pr = gh.create_pr(pr_in.title, pr_in.body, branch, base)
+    pr = gh.create_pr(pr_in.title, pr_in.body, branch, base, draft=pr_in.draft)
     gh.add_labels(int(pr["number"]), pr_in.labels)
     return Delivery(pr["html_url"], int(pr["number"]), "opened", branch)

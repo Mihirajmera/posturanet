@@ -9,7 +9,7 @@ import httpx
 import pytest
 from typer.testing import CliRunner
 
-from fakes import FakeTerraform, plan_for
+from fakes import FakeTerraform, confirm_sources, plan_for
 from posturanet.cli.app import app
 from posturanet.deliver.checks import (
     CHECK_NAME,
@@ -35,6 +35,7 @@ MODULE = Path("modules/bastion/main.tf")
 def _with_contract(repo: Path, flows: Path, finding: Path) -> None:
     config, _ = load_config(repo)
     run_fix(str(finding), repo, config, Context(mode="check", evidence=FileSource(flows), terraform=FakeTerraform()))  # fmt: skip
+    confirm_sources(repo)
 
 
 def _set_cidrs(repo: Path, cidrs: list[str]) -> None:

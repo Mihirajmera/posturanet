@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from test_redteam_gate import (
     GOOD_SG_TF,
@@ -18,6 +19,8 @@ from test_redteam_gate import (
     _sg_change,
 )
 
+from posturanet.deliver.github import GitHub
+from posturanet.deliver.gitlab import GitLab
 from posturanet.gate import check_plan, check_source
 from posturanet.iamfix.contract import dump
 from posturanet.locate.modules import read_tree
@@ -394,3 +397,56 @@ def test_module_call_with_a_heredoc_is_still_followed(tmp_path: Path) -> None:
     root = 'module "net" {\n  source = "./net"\n  note   = <<T\nx\nT\n}\n'
     files = {"main.tf": root, "net/main.tf": GOOD_SG_TF + _rule_tf("aws_security_group.web.id")}
     assert check_source(_repo(tmp_path, files, NET), CONFIG).status == "BLOCK"
+
+
+# --- #110
+
+
+def test_unconfirmed_internet_source_is_unknown_until_confirmed(tmp_path: Path) -> None:
+    waiting = {"cidr": "203.0.113.7/32", "port": 22, "proto": "tcp"}
+    rare_internal = {"cidr": "10.0.4.99/32", "port": 22, "proto": "tcp"}
+    change = _sg_change([_ingress(["10.0.4.0/24", "203.0.113.7/32"])])
+    held = {**NETWORK, "needs_review": [waiting, rare_internal]}
+    result = check_plan(_plan(change), _repo(tmp_path / "a", {}, held), CONFIG)
+    assert result.status == "UNKNOWN"
+    assert len(result.results[0].reasons) == 1  # the internal source doesn't hold it
+    done = {
+        **NETWORK,
+        "must_allow": [*NETWORK["must_allow"], waiting],  # type: ignore[misc]
+        "needs_review": [rare_internal],
+    }
+    assert check_plan(_plan(change), _repo(tmp_path / "b", {}, done), CONFIG).status == "PASS"
+
+
+def _http(client: str, refuse_drafts: bool = False) -> tuple[Any, list[dict[str, Any]]]:
+    sent: list[dict[str, Any]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        sent.append(payload)
+        if refuse_drafts and payload.get("draft"):
+            return httpx.Response(422, json={})
+        return httpx.Response(
+            201, json={"number": 1, "html_url": "", "iid": 1, "web_url": "", "source_branch": "h"}
+        )
+
+    http = httpx.Client(base_url="https://x", transport=httpx.MockTransport(handle))
+    if client == "github":
+        return GitHub("t", "acme/infra", http), sent
+    return GitLab("t", "acme/infra", client=http), sent
+
+
+def test_draft_pull_requests() -> None:
+    gh, sent = _http("github")
+    gh.create_pr("T", "B", "h", "main", draft=True)
+    gh.create_pr("T", "B", "h", "main")
+    assert [p.get("draft") for p in sent] == [True, None]
+
+    gh, sent = _http("github", refuse_drafts=True)  # a plan without drafts still gets its PR
+    assert gh.create_pr("T", "B", "h", "main", draft=True)["number"] == 1
+    assert [p.get("draft") for p in sent] == [True, None]
+
+    gl, sent = _http("gitlab")
+    gl.create_pr("T", "B", "h", "main", draft=True)
+    gl.update_pr(1, "T", "B", draft=False)  # confirmed on a later run: ready again
+    assert [p["title"] for p in sent] == ["Draft: T", "T"]

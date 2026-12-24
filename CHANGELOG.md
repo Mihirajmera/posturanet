@@ -8,6 +8,7 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 - Contract gate, other modules (#103): a security-group rule in any local module is judged against the group's contract, whether it names the group directly or through a variable, local or module output. One that can't be traced and would open a denied source is UNKNOWN, and so is a remote module that is given the group's id.
 - Contract gate, moved resources (#104): a contract follows its resource through `moved` blocks, `count` and `for_each`. The result is never PASS until the contract names the new address, so later changes aren't missed.
 - Contract gate, IAM attachments (#105): other managed or inline policies on a contracted policy's roles, users and groups are judged too. One that brings back a removed wildcard, or denies a needed action, BLOCKs; one that can't be read, and detaching the contracted policy, is UNKNOWN. List a policy you have checked under `reviewed_policies` in the contract. Group membership isn't judged.
+- Security-group fixes with an internet source nobody has confirmed (#110): the fix still keeps the source, so nothing breaks by accident, but the pull request opens as a draft and the contract check is UNKNOWN until a person confirms or removes each one. **This also applies to contracts you already have:** one with an internet source under `needs_review` is UNKNOWN the next time its group changes. Move the source to `must_allow` with an owner, or delete it from the contract and the code.
 
 ## [0.5.7] - 2026-12-24
 

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import z3
 
 from posturanet.models import BehaviorContract, NetRule
-from posturanet.synth.sg_rules import INTERNAL, Net, Rule, norm_proto, overlaps
+from posturanet.synth.sg_rules import INTERNAL, Net, Rule, is_internal, norm_proto, overlaps
 
 MODEL_SCOPE = (
     "Z3 models the target security group's ingress rules only. NACLs, routing, proxies "
@@ -93,6 +93,16 @@ def _public_addresses(nets: list[Net]) -> int:
             parts = nxt
         total += sum(p.num_addresses for p in parts)
     return total
+
+
+def unconfirmed(contract: BehaviorContract) -> list[NetRule]:
+    """Internet sources no person has confirmed or removed yet (#110). The fix keeps them so
+    nothing breaks by accident, but it isn't ready to merge while any remain."""
+    return [
+        r
+        for r in contract.needs_review
+        if not is_internal(ipaddress.ip_network(r.cidr, strict=False))
+    ]
 
 
 def check_contract(rules: list[Rule], contract: BehaviorContract) -> list[InvariantResult]:

@@ -91,8 +91,8 @@ Result: one register row per change, with each step signed or verifiable. No hos
 
 ## Open questions
 
-1. ~~Accept agents as the fourth evidence-backed fix type?~~ Approved 2026-12-16. Still open: does it go ahead of Azure/GCP in the Direction order?
-2. Should the `afr` signing key be required for Part B, or is an unsigned but hash-chained log enough for a lower confidence level?
-3. Core or Pro for Part C's register join? Proposed: core, because the chain of custody is the strongest story for adopting the agent gate.
-4. Which MCP clients first for config PRs: Cursor and VS Code (repo files), with Claude Code's project `.mcp.json`?
+1. ~~Accept agents as the fourth evidence-backed fix type?~~ Approved 2026-12-16. It goes ahead of Azure and GCP (decided 2026-12-24).
+2. ~~Require the `afr` signing key for Part B?~~ Decided 2026-12-24: no. An unsigned log with an intact hash chain is accepted at a lower confidence level.
+3. ~~Core or Pro for Part C's register join?~~ Decided 2026-12-24: core.
+4. ~~Which MCP clients first for config PRs?~~ Decided 2026-12-24: Claude Code (`.mcp.json`), Cursor (`.cursor/mcp.json`) and VS Code (`.vscode/mcp.json`).
 5. Should the three tools' sample outputs become PosturaNet fixtures directly (they are synthetic), or be regenerated under PosturaNet's fixture rules?

@@ -64,7 +64,7 @@ from posturanet.models.s3 import S3Contract
 from posturanet.s3fix import FLAG_NAMES
 from posturanet.s3fix import gate as s3_gate
 from posturanet.synth.sg_rules import Rule, norm_proto, parse_security_group, rules_from_state
-from posturanet.validate.invariants import allow_holds, deny_holds
+from posturanet.validate.invariants import allow_holds, deny_holds, unconfirmed
 from posturanet.validate.plan_scope import planned_rules
 
 GateStatus = Literal["PASS", "BLOCK", "UNKNOWN"]
@@ -275,8 +275,13 @@ def _judge(
         if not deny_holds(rules, d):
             msg = f"breaks must_deny: {d.cidr} → {d.port}/{d.proto} is allowed{draft}"
             result.violations.append(Violation(msg, _rule_line(lines, "must_deny", d)))
-    result.reasons = [v.message for v in result.violations]
-    result.status = "BLOCK" if result.violations else "PASS"
+    waiting = [
+        f"nobody has confirmed the internet source {r.cidr} → {r.port}/{r.proto}: move it to "
+        f"must_allow with an owner, or delete it from {result.contract_file} and from the fix"
+        for r in unconfirmed(contract)
+    ]
+    result.reasons = [*(v.message for v in result.violations), *waiting]
+    result.status = "BLOCK" if result.violations else "UNKNOWN" if waiting else "PASS"
     return result
 
 

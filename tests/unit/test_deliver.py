@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from fakes import FakeGitHub, FakeTerraform
+from fakes import FakeGitHub, FakeTerraform, confirmed
 from posturanet.deliver import GitHub, deliver
 from posturanet.deliver.idempotency import contract_sha, finding_tag, key_in, markers
 from posturanet.deliver.pr_body import body, labels, title
@@ -199,3 +199,14 @@ def test_github_api_base_follows_actions_env_for_enterprise_server(
     assert str(GitHub("t", "o/r").http.base_url).rstrip("/") == "https://api.github.com"
     monkeypatch.setenv("GITHUB_API_URL", "https://ghe.example.com/api/v3")
     assert str(GitHub("t", "o/r").http.base_url).rstrip("/") == "https://ghe.example.com/api/v3"
+
+
+def test_unconfirmed_internet_source_opens_a_draft(
+    tmp_repo: Path, flows_path: Path, sg_finding_path: Path
+) -> None:
+    p = _proposal(tmp_repo, flows_path, sg_finding_path)
+    assert p.draft
+    text = body(p, run_id="r")
+    assert "**Not ready to merge.** 1 internet source" in text and "`203.0.113.7/32`" in text
+    ready = dataclasses.replace(p, contract=confirmed(p.contract))
+    assert not ready.draft and "Not ready to merge" not in body(ready, run_id="r")
