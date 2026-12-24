@@ -37,15 +37,26 @@ from posturanet import cdk, cfn, destructive, pulumi
 from posturanet.cfn import template as cfn_template
 from posturanet.configfix.hcl_attrs import ABSENT, BLOCK, Unsupported, lookup, resource_block
 from posturanet.errors import PosturaNetError, StageStop, UsageError
+from posturanet.iamfix import attach
 from posturanet.iamfix import gate as iam_gate
 from posturanet.iamfix.doc import policy_json
 from posturanet.locate.hcl_index import (
     GAP,
-    block_span,
     count_resource_blocks,
     find_module_source,
     find_resource_block,
     is_local_source,
+)
+from posturanet.locate.modules import (
+    Header,
+    Instance,
+    Tree,
+    attr_expr,
+    bare,
+    block_text,
+    join,
+    read_tree,
+    split,
 )
 from posturanet.models import BehaviorContract, Config, NetRule
 from posturanet.models.iam import IamContract
@@ -53,7 +64,7 @@ from posturanet.models.s3 import S3Contract
 from posturanet.s3fix import FLAG_NAMES
 from posturanet.s3fix import gate as s3_gate
 from posturanet.synth.sg_rules import Rule, norm_proto, parse_security_group, rules_from_state
-from posturanet.validate.invariants import allow_holds, deny_holds
+from posturanet.validate.invariants import allow_holds, deny_holds, unconfirmed
 from posturanet.validate.plan_scope import planned_rules
 
 GateStatus = Literal["PASS", "BLOCK", "UNKNOWN"]
@@ -264,8 +275,13 @@ def _judge(
         if not deny_holds(rules, d):
             msg = f"breaks must_deny: {d.cidr} → {d.port}/{d.proto} is allowed{draft}"
             result.violations.append(Violation(msg, _rule_line(lines, "must_deny", d)))
-    result.reasons = [v.message for v in result.violations]
-    result.status = "BLOCK" if result.violations else "PASS"
+    waiting = [
+        f"nobody has confirmed the internet source {r.cidr} → {r.port}/{r.proto}: move it to "
+        f"must_allow with an owner, or delete it from {result.contract_file} and from the fix"
+        for r in unconfirmed(contract)
+    ]
+    result.reasons = [*(v.message for v in result.violations), *waiting]
+    result.status = "BLOCK" if result.violations else "UNKNOWN" if waiting else "PASS"
     return result
 
 
@@ -321,14 +337,28 @@ def check_plan(plan: dict[str, Any], repo: Path, config: Config) -> GateResult:
             return _plan_sg_rules(plan, changes, loaded, res, repo, config)
         if isinstance(c, IamContract):
             rc = by_address.get(c.resource)
+            res = None
             if rc is not None and rc.get("type") == IAM_TYPE:
-                return _plan_iam(rc, loaded, repo, config)
-            return None
+                res = _plan_iam(rc, loaded, repo, config)
+            return _plan_attached(plan, changes, loaded, res)
         return _plan_s3(plan, changes, loaded, repo, config)
 
+    # A moved resource (moved block, count, for_each) keeps its contract at the new address (#104).
+    moved = {
+        str(rc["previous_address"]): str(rc.get("address"))
+        for rc in raw
+        if rc.get("previous_address")
+    }
+    present = {str(rc.get("address")) for rc in raw}
     for loaded in contracts:
-        if (res := _guarded(loaded, partial(one, loaded))) is not None:
+        old = loaded.contract.resource
+        stays = old not in moved or old in present
+        if stays and (res := _guarded(loaded, partial(one, loaded))) is not None:
             results.append(res)
+        if new := moved.get(old):
+            there = _at(loaded, new)
+            res = _guarded(there, partial(one, there)) or ContractResult(new, loaded.rel, "PASS")
+            results.append(_moved(res, old, new))
     if config.contracts.destructive:
         try:
             found = destructive.judge_plan(changes, config.contracts.allow_destroy)
@@ -339,6 +369,21 @@ def check_plan(plan: dict[str, Any], repo: Path, config: Config) -> GateResult:
             _located(res, repo, config, res.address)
             results.append(res)
     return GateResult(_overall(results), results, "plan")
+
+
+def _at(loaded: _Loaded, address: str) -> _Loaded:
+    contract = loaded.contract.model_copy(update={"resource": address})
+    return _Loaded(contract, loaded.rel, loaded.text)
+
+
+def _moved(result: ContractResult, old: str, new: str) -> ContractResult:
+    """Never PASS until the contract names the new address: later changes would miss it."""
+    result.reasons.append(
+        f"{old} moves to {new}; set `resource: {new}` in {result.contract_file} in this change"
+    )
+    if result.status == "PASS":
+        result.status = "UNKNOWN"
+    return result
 
 
 def _located(result: ContractResult, repo: Path, config: Config, address: str) -> None:
@@ -439,12 +484,45 @@ def _some(unknown: Any) -> bool:
 def _config_refs(
     plan: dict[str, Any], address: str, attrs: tuple[str, ...] = ("security_group_id", "group_id")
 ) -> list[str]:
-    """References in `attrs` (which group or bucket) of a root-module resource's config."""
-    for r in (plan.get("configuration") or {}).get("root_module", {}).get("resources", []):
-        if r.get("address") == address:
+    """What `attrs` (which group or bucket) of a resource's config refer to, as addresses from
+    the root module. Module variables and outputs are followed to what they stand for."""
+    path, local = split(address)
+    module = _config_module(plan, path)
+    for r in (module or {}).get("resources", []):
+        if r.get("address") == local:
             exprs = r.get("expressions") or {}
-            return [str(x) for a in attrs for x in (exprs.get(a) or {}).get("references", [])]
+            return [x for a in attrs for x in _absolute(plan, path, exprs.get(a), 0)]
     return []
+
+
+def _config_module(plan: dict[str, Any], path: tuple[str, ...]) -> dict[str, Any] | None:
+    module = (plan.get("configuration") or {}).get("root_module")
+    for name in path:
+        module = (((module or {}).get("module_calls") or {}).get(name) or {}).get("module")
+    return module
+
+
+def _absolute(plan: dict[str, Any], path: tuple[str, ...], expr: Any, depth: int) -> list[str]:
+    refs = [str(x) for x in expr.get("references", [])] if isinstance(expr, dict) else []
+    out: list[str] = []
+    for ref in refs:
+        head, _, rest = ref.partition(".")
+        name, _, attr = bare(rest).partition(".")
+        followed: list[str] = []
+        if head == "module" and not attr:
+            if any(r.startswith(ref + ".") for r in refs):
+                continue  # `module.net` beside `module.net.sg_id`
+        elif head == "module" and depth < 10:
+            child = _config_module(plan, (*path, name)) or {}
+            value = ((child.get("outputs") or {}).get(attr) or {}).get("expression")
+            followed = _absolute(plan, (*path, name), value, depth + 1)
+        elif head == "var" and path and depth < 10:
+            parent = _config_module(plan, path[:-1]) or {}
+            call = (parent.get("module_calls") or {}).get(path[-1]) or {}
+            value = (call.get("expressions") or {}).get(name)
+            followed = _absolute(plan, path[:-1], value, depth + 1)
+        out += followed or [join(path, ref)]
+    return out
 
 
 def _rule_side(rc: dict[str, Any], side: str) -> list[Rule]:
@@ -515,6 +593,8 @@ def _plan_sg_rules(
         lost = set(_rule_side(rc, "before")) - set(_rule_side(rc, "after"))
         refs = _config_refs(plan, str(rc.get("address")))
         named = any(r == c.resource or r.startswith(c.resource + ".") for r in refs)
+        # The same group through count or for_each: maybe another instance, so not `named`.
+        maybe = any((bare(r) + ".").startswith(bare(c.resource) + ".") for r in refs)
         if named or (target and sg_id and target == sg_id):
             hit = True
         elif target and sg_id and not unknown.get("security_group_id"):
@@ -526,7 +606,8 @@ def _plan_sg_rules(
         added = _rule_side(rc, "after")  # empty when the plan deletes the rule
         opens = [d for d in c.must_deny if not deny_holds(added, d)]
         proto_key = "protocol" if rc.get("type") == "aws_security_group_rule" else "ip_protocol"
-        elsewhere = bool(refs) and not hit and all(r.startswith(SG_TYPE + ".") for r in refs)
+        others = all(split(r)[1].startswith(SG_TYPE + ".") for r in refs)
+        elsewhere = bool(refs) and not hit and not maybe and others
         if not elsewhere and after.get("type", "ingress") == "ingress":
             late = [k for k in _RULE_VALUES if _some(unknown.get(k))]
             if late:
@@ -611,8 +692,63 @@ def _maybe_contracted_bucket(plan: dict[str, Any], rc: dict[str, Any]) -> bool:
         for x in plan.get("resource_changes", [])
         if x.get("type") == "aws_s3_bucket" and x.get("change", {}).get("actions") == ["create"]
     }
+    created = {bare(a) for a in created}
     refs = _config_refs(plan, str(rc.get("address")), ("bucket",))
-    return not refs or not all(".".join(r.split(".")[:2]) in created for r in refs)
+    return not refs or not all(
+        any((bare(r) + ".").startswith(a + ".") for a in created) for r in refs
+    )
+
+
+def _plan_attached(
+    plan: dict[str, Any],
+    changes: list[dict[str, Any]],
+    loaded: _Loaded,
+    res: ContractResult | None,
+) -> ContractResult | None:
+    """Other policies the plan gives the contracted policy's principals (#105)."""
+    assert isinstance(loaded.contract, IamContract)
+    changed = {str(rc.get("address")) for rc in changes}
+    mine, extras, notes = attach.from_plan(
+        plan, changed, loaded.contract, partial(_config_refs, plan)
+    )
+    violations, unknowns = _judge_attached(loaded.contract, mine, extras)
+    return _add(res, loaded, violations, [*notes, *unknowns])
+
+
+def _judge_attached(
+    c: IamContract, mine: set[str], extras: list[attach.Extra]
+) -> tuple[list[str], list[str]]:
+    violations: list[str] = []
+    unknowns: list[str] = []
+    for e in extras:
+        hit = bool(mine & e.principals)
+        if attach.reviewed(c, e) or not hit and e.sure and mine:
+            continue
+        who = "a principal of this policy" if hit else "a principal PosturaNet can't match to it"
+        where = f"{e.address} gives {who} {e.label}"
+        if e.doc is None:
+            unknowns.append(
+                f"{where}, which can't be read here; check it, then list it in reviewed_policies"
+            )
+            continue
+        v, u = iam_gate.judge_extra(c, e.doc)
+        (violations if hit else unknowns).extend(f"{where}: {x}" for x in v)
+        unknowns += [f"{where}: {x}" for x in u]
+    return violations, unknowns
+
+
+def _add(
+    res: ContractResult | None, loaded: _Loaded, violations: list[str], unknowns: list[str]
+) -> ContractResult | None:
+    """Add findings from beside the contracted resource to its own result."""
+    if not violations and not unknowns:
+        return res
+    if res is None:
+        res = ContractResult(loaded.contract.resource, loaded.rel, "PASS", subject="policy")
+    res.violations += [Violation(v) for v in violations]
+    res.reasons = [*res.reasons, *violations, *unknowns]
+    res.status = "BLOCK" if res.violations else "UNKNOWN"
+    return res
 
 
 def _plan_s3(
@@ -722,6 +858,7 @@ def check_source(repo: Path, config: Config, files: list[Path] | None = None) ->
     with ExitStack() as stack:
         assembly: list[tuple[Path, str] | str] = []  # synthesized once, on first use
         export: list[pulumi.stack.Export | str] = []  # read once, on first use
+        trees: list[Tree] = []  # the Terraform modules, read once, on first use
 
         def one(loaded: _Loaded) -> ContractResult | None:
             c = loaded.contract
@@ -742,11 +879,23 @@ def check_source(repo: Path, config: Config, files: list[Path] | None = None) ->
                 return _source_cdk(loaded, repo, config, wanted, assembly[0])
             if cfn.split_address(c.resource):
                 return _source_cfn(loaded, repo, config, wanted)
+            if not trees:
+                trees.append(read_tree(repo / config.terraform.root, repo))
+            tree = trees[0]
+            move = tree.moved(c.resource)
+            there = loaded if move is None else _at(loaded, move[0])
             if isinstance(c, BehaviorContract):
-                return _source_sg(loaded, repo, config, wanted)
-            if isinstance(c, IamContract):
-                return _source_iam(loaded, repo, config, wanted)
-            return _source_s3(loaded, repo, config, wanted)
+                res = _source_sg(there, repo, config, wanted, tree)
+            elif isinstance(c, IamContract):
+                res = _source_iam(there, repo, config, wanted, tree)
+            else:
+                res = _source_s3(there, repo, config, wanted)
+            if move is None:
+                return res
+            if res is None and wanted is not None and move[1].resolve() not in wanted:
+                return None
+            res = res or ContractResult(move[0], loaded.rel, "PASS")
+            return _moved(res, c.resource, move[0])
 
         for loaded in contracts:
             if (res := _guarded(loaded, partial(one, loaded))) is not None:
@@ -781,7 +930,7 @@ def _in_scope(repo: Path, file_rel: str, wanted: set[Path] | None) -> bool:
 
 
 def _source_sg(
-    loaded: _Loaded, repo: Path, config: Config, wanted: set[Path] | None
+    loaded: _Loaded, repo: Path, config: Config, wanted: set[Path] | None, tree: Tree
 ) -> ContractResult | None:
     c = loaded.contract
     assert isinstance(c, BehaviorContract)
@@ -793,13 +942,13 @@ def _source_sg(
     result.source_file, result.source_line = file_rel, line
     rtype, name = _type_and_name(c.resource)
     directory = (repo / file_rel).parent
-    # Separate rule resources beside the group count too, so a rule added in another file
-    # can't reopen what the contract denies (#102). An edit to that file brings the contract
-    # into scope even when the group's own file wasn't touched.
-    found = [r for r in _source_rule_resources(repo, directory, name) if r.relevant(c)]
+    # Separate rule resources count too, in any file (#102) or module (#103), so a rule added
+    # elsewhere can't reopen what the contract denies. An edit to such a file, or to a module
+    # call that leads to it, brings the contract into scope.
+    found = [r for r in _source_rule_resources(repo, tree, c.resource) if r.relevant(c)]
     shadows = _shadows(repo, directory)
     if not _in_scope(repo, file_rel, wanted) and not any(
-        _in_scope(repo, rel, wanted) for rel in [*(r.file_rel for r in found), *shadows]
+        _in_scope(repo, rel, wanted) for rel in [*(f for r in found for f in r.files), *shadows]
     ):
         return None
     try:
@@ -881,19 +1030,18 @@ _RULE_HEADER = re.compile(
     + rf')(?![\w-])"?{GAP}"?([\w-]+)"?{GAP}\{{',
     re.MULTILINE,
 )
-_TARGET_ATTR = re.compile(r"^[ \t]*security_group_id[ \t]*=[ \t]*(.*?)[ \t]*$", re.MULTILINE)
-_SG_ID_REF = re.compile(rf"{SG_TYPE}\.([A-Za-z_][A-Za-z0-9_-]*)\.id")
 
 
 @dataclass
 class _SourceRule:
-    """A separate ingress-rule resource found in the group's directory."""
+    """A separate ingress-rule resource, or a module call that may hold some."""
 
     address: str
     file_rel: str
     line: int
     target: Literal["this", "other", "unknown"]
     rules: list[Rule] | None  # None: not literal values, so PosturaNet can't read them
+    files: list[str]  # its own file, and the module calls that lead to it
 
     def opens(self, c: BehaviorContract) -> list[NetRule]:
         return [d for d in c.must_deny if not deny_holds(self.rules or [], d)]
@@ -904,25 +1052,43 @@ class _SourceRule:
         return self.target == "this" or self.rules is None or bool(self.opens(c))
 
 
-def _source_rule_resources(repo: Path, directory: Path, group: str) -> list[_SourceRule]:
+def _source_rule_resources(repo: Path, tree: Tree, group: str) -> list[_SourceRule]:
+    path, local = split(group)
+    if tree.at(path) is None:
+        raise StageStop("contract", f"can't read the modules that lead to {group}", [])
     out: list[_SourceRule] = []
-    for tf in sorted(p for p in directory.glob("*.tf") if p.is_file()):
-        text = tf.read_text(encoding="utf-8").replace("\r\n", "\n")
-        for m in _RULE_HEADER.finditer(text):
-            _, end = block_span(text, m.start())
-            body = text[m.start() : end]
-            line = text.count("\n", 0, m.start()) + 1
-            targets = _TARGET_ATTR.findall(body)  # two: one is in a comment, so don't guess
-            ref = _SG_ID_REF.fullmatch(targets[0]) if len(targets) == 1 else None
-            target: Literal["this", "other", "unknown"] = (
-                "unknown" if ref is None else "this" if ref.group(1) == group else "other"
-            )
-            try:
-                rel = tf.resolve().relative_to(repo.resolve()).as_posix()
-            except ValueError:
-                rel = tf.as_posix()
-            rules = _literal_rules(text, line, m.group(1))
-            out.append(_SourceRule(f"{m.group(1)}.{m.group(2)}", rel, line, target, rules))
+
+    def target(inst: Instance, expr: str | None) -> Literal["this", "other", "unknown"]:
+        t = tree.resolve(inst, expr)
+        if t is None or not t.resource.startswith(SG_TYPE + ".") or t.attr != "id":
+            return "unknown"
+        if (t.path, t.resource) != (path, local):
+            return "other"
+        return "unknown" if t.indexed else "this"
+
+    for inst in tree.instances:
+        calls = [_rel(repo, h.file) for h in inst.calls]
+        for file, text in inst.texts:
+            for m in _RULE_HEADER.finditer(text):
+                line = text.count("\n", 0, m.start()) + 1
+                rel = _rel(repo, file)
+                header = Header(file, text, line, m.groups())
+                out.append(
+                    _SourceRule(
+                        join(inst.path, f"{m.group(1)}.{m.group(2)}"),
+                        rel,
+                        line,
+                        target(inst, attr_expr(header, "security_group_id")),
+                        _literal_rules(text, line, m.group(1)),
+                        [rel, *calls],
+                    )
+                )
+    for inst, h in tree.remote:
+        expr = attr_expr(h, "security_group_id")
+        if expr is not None or re.search(r"\bsecurity_group_id\s*=", block_text(h)):
+            rel = _rel(repo, h.file)
+            address = join(inst.path, f"module.{h.labels[0]}")
+            out.append(_SourceRule(address, rel, h.line, target(inst, expr), None, [rel]))
     return out
 
 
@@ -969,6 +1135,19 @@ def _literal_rules(text: str, line: int, rtype: str) -> list[Rule] | None:
 
 
 def _source_iam(
+    loaded: _Loaded, repo: Path, config: Config, wanted: set[Path] | None, tree: Tree
+) -> ContractResult | None:
+    """The contracted policy, and other policies the code gives its principals (#105)."""
+    c = loaded.contract
+    assert isinstance(c, IamContract)
+    res = _source_policy(loaded, repo, config, wanted)
+    mine, extras = attach.from_source(tree, c)
+    near = [e for e in extras if wanted is None or any(f.resolve() in wanted for f in e.files)]
+    violations, unknowns = _judge_attached(c, mine, near)
+    return _add(res, loaded, violations, unknowns)
+
+
+def _source_policy(
     loaded: _Loaded, repo: Path, config: Config, wanted: set[Path] | None
 ) -> ContractResult | None:
     c = loaded.contract

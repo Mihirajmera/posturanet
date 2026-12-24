@@ -576,6 +576,10 @@ def _run_sg(
         f"review and merge PR #{result.number}",
         f"after apply, re-run `posturanet fix {finding.resource.id}` to confirm the finding clears",
     ]
+    if proposal.draft:
+        record.next_steps.insert(
+            0, f"confirm or remove the internet sources in {rel_path}; until then it's a draft"
+        )
     return record, proposal
 
 

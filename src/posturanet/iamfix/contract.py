@@ -107,6 +107,7 @@ def merge(new: IamContract, old: IamContract | None) -> IamContract:
         update={
             "must_allow": sorted(allowed, key=lambda a: a.action.lower()),
             "reviewed_services": sorted(set(old.reviewed_services)),
+            "reviewed_policies": sorted(set(old.reviewed_policies)),
         }
     )
 
@@ -129,6 +130,8 @@ def load(path: Path) -> IamContract | None:
 def dump(contract: IamContract) -> str:
     data: dict[str, Any] = contract.model_dump(by_alias=True, mode="json")
     root = CommentedMap()
+    if not contract.reviewed_policies:  # keep contracts readable by earlier versions
+        del data["reviewed_policies"]
     for key, value in data.items():
         if key == "must_allow":
             seq = CommentedSeq()
