@@ -48,12 +48,8 @@ from posturanet.locate.hcl_index import (
     is_local_source,
 )
 from posturanet.locate.modules import (
-    Header,
-    Instance,
     Tree,
-    attr_expr,
     bare,
-    block_text,
     join,
     read_tree,
     split,
@@ -63,16 +59,27 @@ from posturanet.models.iam import IamContract
 from posturanet.models.s3 import S3Contract
 from posturanet.s3fix import FLAG_NAMES
 from posturanet.s3fix import gate as s3_gate
-from posturanet.synth.sg_rules import Rule, norm_proto, parse_security_group, rules_from_state
+from posturanet.synth.rule_resources import (
+    AWSCC_RULE_TYPE,
+    RULE_TYPES,
+    RULE_VALUES,
+    SG_TYPE,
+    group_id,
+    rule_side,
+    some,
+    source_rules,
+)
+from posturanet.synth.sg_rules import (
+    Rule,
+    canonical,
+    norm_proto,
+    parse_security_group,
+    rules_from_state,
+)
 from posturanet.validate.invariants import allow_holds, deny_holds, unconfirmed
-from posturanet.validate.plan_scope import planned_rules
+from posturanet.validate.plan_scope import planned_rules, resource_change
 
 GateStatus = Literal["PASS", "BLOCK", "UNKNOWN"]
-SG_TYPE = "aws_security_group"
-# Standalone rules that add ingress to a group without touching the group resource itself.
-RULE_TYPES = ("aws_vpc_security_group_ingress_rule", "aws_security_group_rule")
-# The same rule from the Cloud Control provider, under other attribute names.
-AWSCC_RULE_TYPE = "awscc_ec2_security_group_ingress"
 _AWSCC_NAMES = {
     "group_id": "security_group_id",
     "cidr_ip": "cidr_ipv4",
@@ -275,14 +282,18 @@ def _judge(
         if not deny_holds(rules, d):
             msg = f"breaks must_deny: {d.cidr} → {d.port}/{d.proto} is allowed{draft}"
             result.violations.append(Violation(msg, _rule_line(lines, "must_deny", d)))
-    waiting = [
-        f"nobody has confirmed the internet source {r.cidr} → {r.port}/{r.proto}: move it to "
-        f"must_allow with an owner, or delete it from {result.contract_file} and from the fix"
-        for r in unconfirmed(contract)
-    ]
+    waiting = _waiting(contract, result.contract_file)
     result.reasons = [*(v.message for v in result.violations), *waiting]
     result.status = "BLOCK" if result.violations else "UNKNOWN" if waiting else "PASS"
     return result
+
+
+def _waiting(contract: BehaviorContract, contract_file: str) -> list[str]:
+    return [
+        f"nobody has confirmed the internet source {r.cidr} → {r.port}/{r.proto}: move it to "
+        f"must_allow with an owner, or delete it from {contract_file} and from the fix"
+        for r in unconfirmed(contract)
+    ]
 
 
 def _changed(rc: dict[str, Any]) -> bool:
@@ -443,26 +454,6 @@ def _prefix_list_reason(where: str, d: NetRule) -> str:
     )
 
 
-def _sg_id(plan: dict[str, Any], address: str) -> str | None:
-    """The contracted group's id, from the plan's prior state or the group's own change."""
-    for rc in plan.get("resource_changes", []):
-        if rc.get("address") == address:
-            before = rc.get("change", {}).get("before") or {}
-            if before.get("id"):
-                return str(before["id"])
-
-    def walk(module: dict[str, Any]) -> str | None:
-        for r in module.get("resources", []):
-            if r.get("address") == address and (r.get("values") or {}).get("id"):
-                return str(r["values"]["id"])
-        for child in module.get("child_modules", []):
-            if found := walk(child):
-                return found
-        return None
-
-    return walk((plan.get("prior_state") or {}).get("values", {}).get("root_module", {}))
-
-
 def _from_awscc(rc: dict[str, Any]) -> dict[str, Any]:
     """A Cloud Control ingress rule as the `aws_vpc_security_group_ingress_rule` it equals."""
     if rc.get("type") != AWSCC_RULE_TYPE:
@@ -472,13 +463,6 @@ def _from_awscc(rc: dict[str, Any]) -> dict[str, Any]:
         if isinstance(change.get(side), dict):
             change[side] = {_AWSCC_NAMES.get(k, k): v for k, v in change[side].items()}
     return {**rc, "type": RULE_TYPES[0], "change": change}
-
-
-def _some(unknown: Any) -> bool:
-    """Is any part of an `after_unknown` value true?"""
-    if isinstance(unknown, dict):
-        return any(_some(v) for v in unknown.values())
-    return any(_some(v) for v in unknown) if isinstance(unknown, list) else bool(unknown)
 
 
 def _config_refs(
@@ -525,47 +509,31 @@ def _absolute(plan: dict[str, Any], path: tuple[str, ...], expr: Any, depth: int
     return out
 
 
-def _rule_side(rc: dict[str, Any], side: str) -> list[Rule]:
-    v = rc.get("change", {}).get(side) or {}
-    if rc.get("type") == "aws_security_group_rule":
-        if v.get("type") != "ingress":
-            return []
-        return rules_from_state([v])
-    proto = v.get("ip_protocol")
-    every = proto is not None and norm_proto(proto) == "-1"  # "-1" or "all": ports don't apply
-    ports = (-1, -1) if every else (v.get("from_port"), v.get("to_port"))
-    entry = {
-        "cidr_blocks": [v["cidr_ipv4"]] if v.get("cidr_ipv4") else [],
-        "ipv6_cidr_blocks": [v["cidr_ipv6"]] if v.get("cidr_ipv6") else [],
-        "from_port": ports[0],
-        "to_port": ports[1],
-        "protocol": proto,
-    }
-    return rules_from_state([entry])
-
-
-# What a separate rule opens. A security-group source (`source_security_group_id`) isn't here:
-# it opens nothing to an address range.
-_RULE_VALUES = (
-    "cidr_ipv4",
-    "cidr_ipv6",
-    "cidr_blocks",
-    "ipv6_cidr_blocks",
-    "prefix_list_id",
-    "prefix_list_ids",
-    "from_port",
-    "to_port",
-    "ip_protocol",
-    "protocol",
-    "type",
-)
-
-
 def _removes_rule(rc: dict[str, Any]) -> str:
     return (
         f"{rc.get('address')} removes or narrows a separate rule on this group; "
         "check must_allow by hand"
     )
+
+
+def _still_allowed(plan: dict[str, Any], c: BehaviorContract, sg_id: str | None) -> bool:
+    """True when every must_allow source is still allowed after the plan's separate-rule changes,
+    counted from the live rules the plan read on the unchanged group."""
+    group = resource_change(plan, c.resource)
+    live = planned_rules(group, "before") if group and not _changed(group) else None
+    if live is None or sg_id is None:
+        return False
+    after = {canonical(r) for r in live}
+    added: set[Rule] = set()
+    for rc in plan.get("resource_changes", []):
+        if rc.get("type") not in RULE_TYPES or not _changed(rc):
+            continue
+        change = rc.get("change", {})
+        after -= {canonical(r) for r in rule_side(rc, "before")}
+        if (change.get("after") or {}).get("security_group_id") == sg_id:
+            added |= {canonical(r) for r in rule_side(rc, "after")}
+    rules = sorted(after | added)
+    return all(allow_holds(rules, r) for r in c.must_allow)
 
 
 def _plan_sg_rules(
@@ -580,9 +548,11 @@ def _plan_sg_rules(
     beside the group can't reopen what the contract denies (or remove what it must keep)."""
     c = loaded.contract
     assert isinstance(c, BehaviorContract)
-    sg_id = _sg_id(plan, c.resource)
+    sg_id = group_id(plan, c.resource)
     violations: list[str] = []
     unknowns: list[str] = []
+    keeps = res is None and _still_allowed(plan, c, sg_id)
+    touched = False
     for rc in changes:
         if rc.get("type") not in RULE_TYPES:
             continue
@@ -590,7 +560,7 @@ def _plan_sg_rules(
         after, unknown = change.get("after") or {}, change.get("after_unknown") or {}
         was = (change.get("before") or {}).get("security_group_id")
         target = after.get("security_group_id") or was
-        lost = set(_rule_side(rc, "before")) - set(_rule_side(rc, "after"))
+        lost = set(rule_side(rc, "before")) - set(rule_side(rc, "after"))
         refs = _config_refs(plan, str(rc.get("address")))
         named = any(r == c.resource or r.startswith(c.resource + ".") for r in refs)
         # The same group through count or for_each: maybe another instance, so not `named`.
@@ -598,18 +568,18 @@ def _plan_sg_rules(
         if named or (target and sg_id and target == sg_id):
             hit = True
         elif target and sg_id and not unknown.get("security_group_id"):
-            if was == sg_id and _rule_side(rc, "before"):  # the rule moves to another group
+            if was == sg_id and rule_side(rc, "before"):  # the rule moves to another group
                 unknowns.append(_removes_rule(rc))
             continue  # a known id that isn't this group
         else:
             hit = False  # can't tell which group it targets
-        added = _rule_side(rc, "after")  # empty when the plan deletes the rule
+        added = rule_side(rc, "after")  # empty when the plan deletes the rule
         opens = [d for d in c.must_deny if not deny_holds(added, d)]
         proto_key = "protocol" if rc.get("type") == "aws_security_group_rule" else "ip_protocol"
         others = all(split(r)[1].startswith(SG_TYPE + ".") for r in refs)
         elsewhere = bool(refs) and not hit and not maybe and others
         if not elsewhere and after.get("type", "ingress") == "ingress":
-            late = [k for k in _RULE_VALUES if _some(unknown.get(k))]
+            late = [k for k in RULE_VALUES if some(unknown.get(k))]
             if late:
                 unknowns.append(
                     f"{rc.get('address')} adds a rule whose {late[0]} isn't known until apply"
@@ -628,8 +598,11 @@ def _plan_sg_rules(
                 f"{rc.get('address')} opens {opens[0].cidr} → {opens[0].port}/{opens[0].proto} "
                 "on a group the plan doesn't name; check it isn't this one"
             )
-        if hit and (lost or _deletes(rc) and _rule_side(rc, "before")):
+        touched = touched or (hit and bool(added or rule_side(rc, "before")))
+        if hit and not keeps and (lost or _deletes(rc) and rule_side(rc, "before")):
             unknowns.append(_removes_rule(rc))
+    if res is None and touched:
+        unknowns += _waiting(c, loaded.rel)
     unknowns += [
         f"the plan changes {rc.get('address')}; if this group uses that prefix list, check its "
         "entries don't include the internet"
@@ -945,14 +918,14 @@ def _source_sg(
     # Separate rule resources count too, in any file (#102) or module (#103), so a rule added
     # elsewhere can't reopen what the contract denies. An edit to such a file, or to a module
     # call that leads to it, brings the contract into scope.
-    found = [r for r in _source_rule_resources(repo, tree, c.resource) if r.relevant(c)]
+    found = [r for r in source_rules(repo, tree, c.resource) if r.relevant(c)]
     shadows = _shadows(repo, directory)
     if not _in_scope(repo, file_rel, wanted) and not any(
         _in_scope(repo, rel, wanted) for rel in [*(f for r in found for f in r.files), *shadows]
     ):
         return None
     try:
-        sg = parse_security_group(repo / file_rel, line, rtype, name, separate_rules_ok=True)
+        sg = parse_security_group(repo / file_rel, line, rtype, name)
     except StageStop as exc:
         result.status, result.reasons = "UNKNOWN", [exc.reason]
         return result
@@ -1022,116 +995,6 @@ def _missing(
             return None
     result.status, result.reasons = "UNKNOWN", [why]
     return result
-
-
-_RULE_HEADER = re.compile(
-    rf'^{GAP}resource{GAP}"?('
-    + "|".join((*RULE_TYPES, AWSCC_RULE_TYPE))
-    + rf')(?![\w-])"?{GAP}"?([\w-]+)"?{GAP}\{{',
-    re.MULTILINE,
-)
-
-
-@dataclass
-class _SourceRule:
-    """A separate ingress-rule resource, or a module call that may hold some."""
-
-    address: str
-    file_rel: str
-    line: int
-    target: Literal["this", "other", "unknown"]
-    rules: list[Rule] | None  # None: not literal values, so PosturaNet can't read them
-    files: list[str]  # its own file, and the module calls that lead to it
-
-    def opens(self, c: BehaviorContract) -> list[NetRule]:
-        return [d for d in c.must_deny if not deny_holds(self.rules or [], d)]
-
-    def relevant(self, c: BehaviorContract) -> bool:
-        if self.target == "other":
-            return False
-        return self.target == "this" or self.rules is None or bool(self.opens(c))
-
-
-def _source_rule_resources(repo: Path, tree: Tree, group: str) -> list[_SourceRule]:
-    path, local = split(group)
-    if tree.at(path) is None:
-        raise StageStop("contract", f"can't read the modules that lead to {group}", [])
-    out: list[_SourceRule] = []
-
-    def target(inst: Instance, expr: str | None) -> Literal["this", "other", "unknown"]:
-        t = tree.resolve(inst, expr)
-        if t is None or not t.resource.startswith(SG_TYPE + ".") or t.attr != "id":
-            return "unknown"
-        if (t.path, t.resource) != (path, local):
-            return "other"
-        return "unknown" if t.indexed else "this"
-
-    for inst in tree.instances:
-        calls = [_rel(repo, h.file) for h in inst.calls]
-        for file, text in inst.texts:
-            for m in _RULE_HEADER.finditer(text):
-                line = text.count("\n", 0, m.start()) + 1
-                rel = _rel(repo, file)
-                header = Header(file, text, line, m.groups())
-                out.append(
-                    _SourceRule(
-                        join(inst.path, f"{m.group(1)}.{m.group(2)}"),
-                        rel,
-                        line,
-                        target(inst, attr_expr(header, "security_group_id")),
-                        _literal_rules(text, line, m.group(1)),
-                        [rel, *calls],
-                    )
-                )
-    for inst, h in tree.remote:
-        expr = attr_expr(h, "security_group_id")
-        if expr is not None or re.search(r"\bsecurity_group_id\s*=", block_text(h)):
-            rel = _rel(repo, h.file)
-            address = join(inst.path, f"module.{h.labels[0]}")
-            out.append(_SourceRule(address, rel, h.line, target(inst, expr), None, [rel]))
-    return out
-
-
-def _literal_rules(text: str, line: int, rtype: str) -> list[Rule] | None:
-    """The rules a separate rule resource adds, or None if any value isn't a literal."""
-    if rtype == AWSCC_RULE_TYPE:
-        return None
-
-    def get(path: str) -> Any:
-        v = lookup(text, line, path)
-        return None if v is ABSENT or v is BLOCK else v
-
-    def present(path: str) -> bool:
-        try:
-            return get(path) is not None
-        except Unsupported:
-            return True
-
-    try:
-        if rtype == "aws_security_group_rule":
-            kind = get("type")
-            if kind != "ingress":
-                return [] if kind == "egress" else None
-        if present("prefix_list_id") or present("prefix_list_ids"):
-            return None  # the list's entries aren't in the source
-        if rtype == "aws_security_group_rule":
-            entry = {
-                k: get(k)
-                for k in ("cidr_blocks", "ipv6_cidr_blocks", "from_port", "to_port", "protocol")
-            }
-        else:
-            proto = get("ip_protocol")
-            all_ports = proto is not None and norm_proto(proto) == "-1"
-            entry = {
-                "cidr_blocks": [c] if (c := get("cidr_ipv4")) else [],
-                "ipv6_cidr_blocks": [c] if (c := get("cidr_ipv6")) else [],
-                "from_port": -1 if all_ports else get("from_port"),
-                "to_port": -1 if all_ports else get("to_port"),
-                "protocol": proto,
-            }
-    except Unsupported:
-        return None
-    return rules_from_state([entry])
 
 
 def _source_iam(

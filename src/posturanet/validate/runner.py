@@ -22,11 +22,17 @@ from posturanet.models import (
     Location,
     ValidationReport,
 )
-from posturanet.synth.sg_rules import Rule
+from posturanet.synth.rule_resources import group_rules
+from posturanet.synth.sg_rules import Rule, canonical
 from posturanet.synth.sg_z3 import Synthesis
 from posturanet.validate.guardrails import check_paths
 from posturanet.validate.invariants import MODEL_SCOPE, check_contract
-from posturanet.validate.plan_scope import check_scope, planned_rules, resource_change
+from posturanet.validate.plan_scope import (
+    check_rule_scope,
+    check_scope,
+    planned_rules,
+    resource_change,
+)
 from posturanet.validate.recheck import recheck, supported
 from posturanet.validate.tf import TerraformRunner, TfResult
 
@@ -43,6 +49,8 @@ class ValidationInputs:
     synthesis: Synthesis
     config: Config
     state_path: Path | None = None
+    # A group whose rules are separate resources: what the plan may do to each (#115).
+    rule_changes: dict[str, str] | None = None
 
 
 def _check(id: str, res: TfResult, *, required: bool = True, ok_detail: str = "") -> Check:
@@ -195,14 +203,27 @@ def _plan_checks(
         return None
 
     target = inputs.location.address
-    checks.append(check_scope(plan, target))
+    separate = inputs.rule_changes
+    if separate is None:
+        checks.append(check_scope(plan, target))
+    else:
+        checks.append(check_rule_scope(plan, separate))
     rc = resource_change(plan, target)
-    if rc is None:
+    if rc is None and separate is None:
         return None
 
-    before = planned_rules(rc, "before")
+    before = planned_rules(rc, "before") if rc is not None else None
     original = sorted({*inputs.synthesis.kept, *inputs.synthesis.removed})
-    if before is not None and sorted(set(before)) != original:
+    if before is None and separate is not None:
+        checks.append(
+            Check(
+                id="drift",
+                required=True,
+                result=CheckResult.ERROR,
+                detail="the plan doesn't show the group's live ingress",
+            )
+        )
+    elif before is not None and sorted({canonical(r) for r in before}) != original:
         checks.append(
             Check(
                 id="drift",
@@ -216,7 +237,9 @@ def _plan_checks(
             Check(id="drift", required=True, result=CheckResult.PASS, detail="none on target")
         )
 
-    after = planned_rules(rc, "after")
+    after = planned_rules(rc, "after") if rc is not None else None
+    if separate is not None:
+        after = group_rules(plan, target)
     expected = sorted({*inputs.synthesis.kept, *inputs.synthesis.added})
     if after is None:
         checks.append(

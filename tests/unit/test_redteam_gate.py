@@ -20,8 +20,9 @@ import pytest
 from ruamel.yaml import YAML
 
 from posturanet.errors import StageStop, UsageError
-from posturanet.gate import _POLICY_HEADER, _RULE_HEADER, check_plan, check_source
+from posturanet.gate import _POLICY_HEADER, check_plan, check_source
 from posturanet.models.config import Config
+from posturanet.synth.rule_resources import _RULE_HEADER
 
 CONFIG = Config()
 OBSERVED = {

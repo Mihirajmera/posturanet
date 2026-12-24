@@ -82,7 +82,8 @@ from posturanet.proposal import Proposal
 from posturanet.s3fix import contract as s3contract
 from posturanet.s3fix import pr as s3pr
 from posturanet.s3fix.evidence import FileS3Source, LiveS3Source, S3Source, analyze
-from posturanet.synth import SecurityGroupSource, make_diff, parse_security_group, synthesize
+from posturanet.synth import SecurityGroupSource, make_diff, synthesize
+from posturanet.synth.rule_resources import SeparateRules, read_group
 from posturanet.synth.sg_rules import has_non_cidr_sources, is_internal, rules_from_state
 from posturanet.validate import SubprocessTerraform, TerraformRunner, ValidationInputs, validate
 
@@ -386,12 +387,14 @@ def _run_sg(
     existing = load_contract(path)
     original_contract = path.read_text(encoding="utf-8") if path.is_file() else None
 
-    sg: SecurityGroupSource | cfn.CfnSecurityGroup
+    sg: SecurityGroupSource | SeparateRules | cfn.CfnSecurityGroup
+    rule_changes: dict[str, str] | None = None
     if res is not None:
         sg = cfn.parse_sg(res)
     else:
         assert match is not None
-        sg = parse_security_group(repo / loc.file, loc.line, match.type, match.name)
+        root = repo / config.terraform.root
+        sg = read_group(repo, root, loc.address, repo / loc.file, loc.line)
     current = sg.rules()
     open_rules = [r for r in current if r.is_world]
 
@@ -443,8 +446,10 @@ def _run_sg(
             "no ingress block open to 0.0.0.0/0 or ::/0 found in the code",
             ["the open rule may live outside this file or only in AWS (drift); check by hand"],
         )
-    if match is not None and match.ingress is not None and not has_non_cidr_sources(match.ingress):
-        if sorted(set(rules_from_state(match.ingress))) != current:
+    # A group's state doesn't reliably list its separate rules; the plan's drift check does.
+    in_state = match.ingress if match is not None and not isinstance(sg, SeparateRules) else None
+    if in_state is not None and not has_non_cidr_sources(in_state):
+        if sorted(set(rules_from_state(in_state))) != current:
             loc.drift = True
             raise StageStop(
                 "fix",
@@ -459,6 +464,8 @@ def _run_sg(
         diff = cdk.sg_diff(repo, target, synth)
     elif isinstance(sg, cfn.CfnSecurityGroup):
         diff = cfn.sg_diff(repo, sg, synth)
+    elif isinstance(sg, SeparateRules):
+        diff, rule_changes = sg.edit(repo, synth)
     else:
         diff = make_diff(repo, sg, synth, loc.address)
     record.diff = diff
@@ -505,6 +512,7 @@ def _run_sg(
                 synthesis=synth,
                 config=config,
                 state_path=ctx.state_path,
+                rule_changes=rule_changes,
             ),
             tf,
             offline=dry,
@@ -524,7 +532,10 @@ def _run_sg(
         diff=diff,
         report=report,
         idempotency_key=key,
-        unknowns=_unknowns(record, synth.out_of_scope),
+        unknowns=[
+            *_unknowns(record, synth.out_of_scope),
+            *([_RULE_SWAP] if rule_changes and synth.added else []),
+        ],
     )
     record.unknowns = [contract.unknown_risk, *proposal.unknowns]
 
@@ -1705,6 +1716,12 @@ def _evidence_rows(obs: Observations) -> list[str]:
     if extra > 0:
         rows.append(f"  … {extra} more (see --format json)")
     return rows
+
+
+_RULE_SWAP = (
+    "apply: the rules are separate resources, so AWS may refuse new connections for a few "
+    "seconds while Terraform swaps them"
+)
 
 
 def _unknowns(record: RunRecord, outside: list[NetRule]) -> list[str]:
