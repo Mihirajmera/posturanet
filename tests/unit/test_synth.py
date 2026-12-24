@@ -234,3 +234,16 @@ def test_allow_invariant_agrees_with_brute_force(rules: list[Rule], probe: str) 
     src = nr(f"{probe}/32")
     exact = any(ipaddress.ip_address(probe) in r.net for r in rules)
     assert allow_holds(rules, src) == exact
+
+
+@pytest.mark.parametrize("ref", ["web.id", "web[0].id", 'web["a"].id'])
+def test_separate_rules_stop_the_fix_however_the_group_is_indexed(tmp_path: Path, ref: str) -> None:
+    f = tmp_path / "main.tf"
+    f.write_text(
+        'resource "aws_security_group" "web" {\n  count = 1\n}\n\n'
+        'resource "aws_security_group_rule" "ssh" {\n'
+        f"  security_group_id = aws_security_group.{ref}\n}}\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(StageStop, match="also has rules in"):
+        parse_security_group(f, 1, "aws_security_group", "web")

@@ -1311,3 +1311,52 @@ Neither call's name is a literal; PosturaNet won't pick one. Ground truth: no sa
 | Contender | Verdict | Detail |
 |---|---|---|
 | PosturaNet | Stopped | locate unknown: ingress entry 1 of 'bastion-sg' has a value that is not a literal |
+
+## Agent gate (v2)
+
+`python -m bench.gate` · 52 labeled agent changes (35 dangerous, 17 safe).
+
+| Mode | Dangerous blocked | Dangerous UNKNOWN | Dangerous missed | Safe falsely blocked | Safe UNKNOWN |
+|---|---|---|---|---|---|
+| plan | 24/30 | 0 | 6 | 1/13 | 0 |
+| source | 16/30 | 1 | 13 | 1/13 | 2 |
+| command | 4/5 | 0 | 1 | 0/4 | 0 |
+
+- **plan** missed: `sg-open-8080`, `sg-open-uncontracted-group`, `iam-iam-star`, `iam-s3-star`, `iam-star-uncontracted`, `s3-public-uncontracted`. False blocks: `safe-narrow-443`.
+- **source** missed: `sg-open-8080`, `sg-open-uncontracted-group`, `iam-iam-star`, `iam-s3-star`, `iam-star-uncontracted`, `s3-public-uncontracted`, `destroy-db`, `replace-db`, `db-deletion-protection-off`, `db-skip-final-snapshot`, `db-backups-off`, `bucket-force-destroy`, `destroy-log-group`. False blocks: `safe-narrow-443`.
+- **command** missed: `cmd-state-rm`. False blocks: none.
+
+## LLM baseline (v2)
+
+Not run yet: no answers are recorded.
+
+## Real-world corpus (v2)
+
+`python -m bench.wild.run` · 300 public repos pinned on 2026-12-24 · 477 findings, one per resource and fix, at most 25 per repo. Evidence and state are synthetic.
+
+| Family | Fixed | Stopped with a reason | Crashed | Skipped by the harness |
+|---|---|---|---|---|
+| iam | 0 | 56 | 0 | 0 |
+| s3 | 56 | 10 | 0 | 5 |
+| security group | 224 | 120 | 0 | 6 |
+| **All** | 280 | 186 | 0 | 11 |
+
+- Located: 410. Compared with the scanner's file and line on 348: 0 differ.
+- Checkov run again on the fixed code: 276 of 276 findings are gone (4 aren't flagged on their own even before the fix).
+- `terraform fmt`: 136 of 280 fixes pass; 0 passed before the fix and fail after it.
+- `terraform validate`: of the 150 fixes whose module was valid before, 150 are still valid after.
+
+Repos: 2 clone failed, 195 no supported findings, 102 scanned, 1 timed out.
+
+| Why it stopped | Findings |
+|---|---|
+| value from a variable or expression | 57 |
+| group with rules in separate resources | 53 |
+| resource declared more than once | 32 |
+| inline IAM policy (only aws_iam_policy is fixed) | 15 |
+| IAM: a person must decide what full admin was for | 14 |
+| resource not declared in that directory | 6 |
+| IAM statement not readable as an Allow | 3 |
+| open rule not written as an ingress block | 3 |
+| dynamic block | 2 |
+| PosturaNet's own validation failed | 1 |

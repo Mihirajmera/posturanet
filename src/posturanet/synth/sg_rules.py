@@ -271,7 +271,7 @@ def _non_literal(key: str, raw: str) -> StageStop:
 
 
 def _refuse_separate_rules(directory: Path, rtype: str, name: str) -> None:
-    ref = re.compile(rf"\b{re.escape(rtype)}\.{re.escape(name)}\.id\b")
+    ref = re.compile(rf"\b{re.escape(rtype)}\.{re.escape(name)}(?:\[[^\]]*\])?\.id\b")
     header = re.compile(
         r'^\s*resource\s+"(' + "|".join(_RULE_RESOURCES) + r')"\s+"([^"]+)"', re.MULTILINE
     )

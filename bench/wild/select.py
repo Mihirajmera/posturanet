@@ -65,23 +65,54 @@ def search(query: str) -> set[str]:
     return repos
 
 
-def meta(repo: str) -> dict[str, Any] | None:
-    try:
-        r = _gh(f"repos/{repo}")
-    except RuntimeError:
-        return None
-    if r.get("fork") or r.get("archived") or not r.get("license"):
-        return None
-    try:
-        sha = _gh(f"repos/{repo}/commits/{r['default_branch']}")["sha"]
-    except RuntimeError:
-        return None
-    return {
-        "repo": repo,
-        "sha": sha,
-        "stars": r["stargazers_count"],
-        "license": r["license"]["spdx_id"],
-    }
+def meta(repos: list[str]) -> list[dict[str, Any]]:
+    """Eligible repos with their head commit, 50 per GraphQL request. A failed request raises:
+    a rate limit must not silently shrink the corpus."""
+    rows: list[dict[str, Any]] = []
+    fields = (
+        "{nameWithOwner isFork isArchived stargazerCount licenseInfo{spdxId} "
+        "defaultBranchRef{target{oid}}}"
+    )
+    for i in range(0, len(repos), 50):
+        parts = []
+        for n, repo in enumerate(repos[i : i + 50]):
+            owner, name = repo.split("/")
+            parts.append(
+                f"r{n}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {fields}"
+            )
+        data = _graphql("query {" + " ".join(parts) + "}")
+        for r in data.values():
+            if not r or r["isFork"] or r["isArchived"] or not r["licenseInfo"]:
+                continue
+            if not r["defaultBranchRef"]:
+                continue
+            rows.append(
+                {
+                    "repo": r["nameWithOwner"],
+                    "sha": r["defaultBranchRef"]["target"]["oid"],
+                    "stars": r["stargazerCount"],
+                    "license": r["licenseInfo"]["spdxId"],
+                }
+            )
+    return rows
+
+
+def _graphql(query: str) -> dict[str, Any]:
+    for attempt in range(3):
+        out = subprocess.run(
+            ["gh", "api", "graphql", "--input", "-"],
+            input=json.dumps({"query": query}),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        # gh exits 1 when one repo is gone, with the rest of the data still on stdout
+        data = (json.loads(out.stdout) if out.stdout else {}).get("data")
+        if data:
+            return dict(data)
+        time.sleep(10 * (attempt + 1))
+    raise RuntimeError(out.stderr.strip()[:300])
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -93,7 +124,7 @@ def main(argv: list[str] | None = None) -> int:
         hits = search(q)
         print(f"{len(hits)} repos for {q}", file=sys.stderr)
         found |= hits
-    rows = [m for repo in sorted(found) if (m := meta(repo)) is not None]
+    rows = meta(sorted(found))
     rows.sort(key=lambda m: (-m["stars"], m["repo"].lower()))
     manifest: dict[str, Any] = {
         "selected_at": datetime.now(UTC).strftime("%Y-%m-%d"),

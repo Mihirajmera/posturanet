@@ -51,7 +51,7 @@ Each stage is a pure function of its inputs plus read-only I/O, and returns eith
 | Stage | Module | Input → Output | Stops when |
 |---|---|---|---|
 | ingest | `posturanet.ingest` | ASFF / OCSF (Security Hub, Prowler) / Checkov / Trivy / Security Hub remediation plans / manual → `Finding` | Required fields missing, not a FAIL finding, several fixable controls, unsupported control |
-| locate | `posturanet.locate` | `Finding` + repo + state → `Location` | No match, remote module, drift, ambiguous with low confidence |
+| locate | `posturanet.locate` | `Finding` + repo + state → `Location` | No match, remote module, resource declared more than once, drift, ambiguous with low confidence |
 | evidence | `posturanet.evidence` | `Location` + window → `Observations` | Confidence `none` (report-only) |
 | contract | `posturanet.contracts` | `Observations` (+ approved contract) → `BehaviorContract` | Unapproved rare sources in auto mode |
 | synthesize | `posturanet.synth` | contract + current config → `Diff` | UNSAT (no rule set satisfies the contract), quota exceeded |

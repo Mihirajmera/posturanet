@@ -22,12 +22,18 @@ class BlockRef:
 
 
 def find_resource_block(directory: Path, rtype: str, name: str) -> BlockRef | None:
+    return next(iter(find_resource_blocks(directory, rtype, name)), None)
+
+
+def find_resource_blocks(directory: Path, rtype: str, name: str) -> list[BlockRef]:
+    """Every declaration, in file order. Terraform allows one, plus override files."""
+    out = []
     for tf in _tf_files(directory):
         for lineno, line in enumerate(tf.read_text(encoding="utf-8").splitlines(), start=1):
             m = _RESOURCE_HEADER.match(line)
             if m and m.group(1) == rtype and m.group(2) == name:
-                return BlockRef(tf, lineno)
-    return None
+                out.append(BlockRef(tf, lineno))
+    return out
 
 
 def find_module_source(directory: Path, module_name: str) -> tuple[str, BlockRef] | None:

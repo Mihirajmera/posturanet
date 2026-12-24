@@ -29,6 +29,7 @@ detail with repo names stays in a local file that is not committed).
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import os
 import re
@@ -37,6 +38,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import traceback
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -71,6 +73,10 @@ CHECKS = {
     "CKV_AWS_62": "iam",
 }
 ACCOUNT = "123456789012"
+_CLIENTS = [ipaddress.ip_network(f"{ip}/32") for ip in ("10.0.4.12", "10.0.4.37")]
+_INDEX = re.compile(r'\[(\d+|"[^"\\]*")\]$')
+SG_ID = "sg-0b0b0b0b0b0b0a001"
+_RULES = ("aws_security_group_rule", "aws_vpc_security_group_ingress_rule")
 _HEADER = re.compile(r'^\s*resource\s+"(aws_[a-z0-9_]+)"\s+"([^"]+)"', re.MULTILINE)
 
 
@@ -82,6 +88,7 @@ class Row:
     address: str
     file: str
     line: int
+    index: str = ""  # the count / for_each instance the scanner named
     outcome: str = ""  # FIXED, STOPPED, CRASHED, SKIPPED
     located: bool = False
     locate_matches: bool | None = None
@@ -89,6 +96,7 @@ class Row:
     reason: str = ""
     fmt_ok: bool | None = None
     fmt_before: bool | None = None  # the same files before the fix
+    rescan_ok: bool | None = None  # Checkov no longer reports the finding on the patched code
     validate_before: bool | None = None
     validate_after: bool | None = None
     extra: dict[str, Any] = field(default_factory=dict)
@@ -149,7 +157,8 @@ def _ingress(rules: list[Rule]) -> list[dict[str, Any]]:
 class WildTerraform:
     """Plans by diffing the HCL of the original root against the patched one."""
 
-    def __init__(self, original: Path) -> None:
+    def __init__(self, original: Path, indexed: str = "") -> None:
+        self.indexed = indexed  # the finding's own address when it has a count / for_each index
         self.before = _values(original)
 
     def available(self) -> bool:
@@ -174,7 +183,7 @@ class WildTerraform:
             actions = ["create"] if b is None else ["delete"] if a is None else ["update"]
             changes.append(
                 {
-                    "address": address,
+                    "address": self.indexed if _INDEX.sub("", self.indexed) == address else address,
                     "mode": "managed",
                     "type": address.split(".")[0],
                     "change": {"actions": actions, "before": b, "after": a},
@@ -186,7 +195,9 @@ class WildTerraform:
 # --- synthetic state and evidence
 
 
-def _state(*resources: tuple[str, str, dict[str, Any]]) -> dict[str, Any]:
+def _state(index: str, *resources: tuple[str, str, dict[str, Any]]) -> dict[str, Any]:
+    """`index` is the finding's own instance, `0` or `"key"`; it belongs to the first resource."""
+    key = {"index_key": json.loads(index)} if index else {}
     return {
         "version": 4,
         "terraform_version": "1.9.8",
@@ -196,16 +207,31 @@ def _state(*resources: tuple[str, str, dict[str, Any]]) -> dict[str, Any]:
                 "type": rtype,
                 "name": name,
                 "provider": 'provider["registry.terraform.io/hashicorp/aws"]',
-                "instances": [{"attributes": attrs}],
+                "instances": [{**(key if n == 0 else {}), "attributes": attrs}],
             }
-            for rtype, name, attrs in resources
+            for n, (rtype, name, attrs) in enumerate(resources)
         ],
     }
 
 
-def block_text(text: str, line: int) -> slice:
+# Findings on these name another resource: the fix acts on that one, so it's in state too.
+_OWNER = {
+    "aws_s3_bucket_public_access_block": ("bucket", "aws_s3_bucket", "id|bucket"),
+    "aws_security_group_rule": ("security_group_id", "aws_security_group", "id"),
+    "aws_vpc_security_group_ingress_rule": ("security_group_id", "aws_security_group", "id"),
+}
+
+
+def owner_name(rtype: str, text: str, line: int) -> str | None:
+    """The bucket or group a block refers to directly, e.g. `aws_security_group.web.id`."""
+    attr, owner, refs = _OWNER[rtype]
     blk = resource_block(text.replace("\r\n", "\n"), line)
-    return slice(blk.open, blk.end)
+    m = re.search(
+        rf"^\s*{attr}\s*=\s*\"?(?:\$\{{)?\s*{owner}\.([A-Za-z0-9_-]+)(?:\[[^\]]*\])?\.(?:{refs})\b",
+        text.replace("\r\n", "\n")[blk.open : blk.end],
+        re.MULTILINE,
+    )
+    return m.group(1) if m else None
 
 
 def _bucket_name(text: str, line: int, name: str) -> str:
@@ -223,28 +249,29 @@ def synthesize(row: Row, root: Path, work: Path) -> tuple[Path, Path]:
     assert block is not None
     text = block.file.read_text(encoding="utf-8", errors="replace")
     evidence: dict[str, Any]
+    attrs: dict[str, Any]
     resources: list[tuple[str, str, dict[str, Any]]] = []
-    if rtype == "aws_s3_bucket_public_access_block":
-        # the block names its bucket; the bucket resource is in state too
-        ref = re.search(
-            r"aws_s3_bucket\.([A-Za-z0-9_-]+)\.(?:id|bucket)", text[block_text(text, block.line)]
-        )
-        if ref is not None and (b := find_resource_block(root, "aws_s3_bucket", ref.group(1))):
+    owner = owner_name(rtype, text, block.line) if rtype in _OWNER else None
+    if rtype == "aws_s3_bucket_public_access_block" and owner is not None:
+        bucket = f"bench-wild-{owner}".lower().replace("_", "-")[:63]
+        if b := find_resource_block(root, "aws_s3_bucket", owner):
             btext = b.file.read_text(encoding="utf-8", errors="replace")
-            bucket = _bucket_name(btext, b.line, ref.group(1))
-            resources.append(
-                (
-                    "aws_s3_bucket",
-                    ref.group(1),
-                    {"id": bucket, "bucket": bucket, "arn": f"arn:aws:s3:::{bucket}"},
-                )
-            )
+            bucket = _bucket_name(btext, b.line, owner)
+        attrs = {"id": bucket, "bucket": bucket, "arn": f"arn:aws:s3:::{bucket}"}
+        resources.append(("aws_s3_bucket", owner, attrs))
     if rtype == "aws_security_group":
-        sg = parse_security_group(block.file, block.line, rtype, name, separate_rules_ok=True)
-        rules = sg.rules()
-        attrs: dict[str, Any] = {"id": "sg-0b0b0b0b0b0b0a001", "ingress": _ingress(rules)}
-        ports = sorted({r.from_port for r in rules if r.from_port == r.to_port}) or [22]
-        evidence = _flows(ports)
+        try:
+            sg = parse_security_group(block.file, block.line, rtype, name, separate_rules_ok=True)
+            rules = sg.rules()
+        except (StageStop, Unsupported):
+            rules = []  # unreadable here too: PosturaNet has to say so itself
+        attrs = {"id": SG_ID, "ingress": _ingress(rules)}
+        evidence = _flows(_observed_ports(rules, _finding_port(row)))
+    elif rtype in _RULES:
+        assert owner is not None
+        attrs = {"id": "sgr-0b0b0b0b0b0b0a002", "security_group_id": SG_ID}
+        resources.append(("aws_security_group", owner, {"id": SG_ID, "ingress": []}))
+        evidence = _flows([_finding_port(row)])
     elif rtype in ("aws_s3_bucket", "aws_s3_bucket_public_access_block"):
         bucket = resources[0][2]["bucket"] if resources else _bucket_name(text, block.line, name)
         attrs = {"id": bucket, "bucket": bucket, "arn": f"arn:aws:s3:::{bucket}"}
@@ -254,10 +281,27 @@ def synthesize(row: Row, root: Path, work: Path) -> tuple[Path, Path]:
         attrs = {"id": arn, "arn": arn, "name": name}
         evidence = _iam(arn)
     state = work / "state.json"
-    state.write_text(json.dumps(_state((rtype, name, attrs), *resources)), encoding="utf-8")
+    state.write_text(
+        json.dumps(_state(row.index, (rtype, name, attrs), *resources)), encoding="utf-8"
+    )
     ev = work / "evidence.json"
     ev.write_text(json.dumps(evidence), encoding="utf-8")
     return state, ev
+
+
+def _finding_port(row: Row) -> int:
+    return 3389 if row.check == "CKV_AWS_25" else 22
+
+
+def _observed_ports(rules: list[Rule], finding_port: int) -> list[int]:
+    """TCP ports the two synthetic clients can use today: flow logs can't show an accepted
+    connection that the current rules refuse."""
+    single = {r.from_port for r in rules if r.from_port == r.to_port and r.from_port > 0}
+    return sorted(
+        p
+        for p in single | {finding_port}
+        if all(any(r.admits(net, p, "tcp") for r in rules) for net in _CLIENTS)
+    )
 
 
 def _flows(ports: list[int]) -> dict[str, Any]:
@@ -273,7 +317,7 @@ def _flows(ports: list[int]) -> dict[str, Any]:
             "n": "12",
             "bytes": "640000",
         }
-        for src in ("10.0.4.12", "10.0.4.37")
+        for src in (str(net.network_address) for net in _CLIENTS)
         for port in ports
         for d in range(90)
     ]
@@ -341,6 +385,8 @@ def _iam(arn: str) -> dict[str, Any]:
 
 # --- one finding
 
+_PIPELINE = threading.Lock()  # Z3's global context isn't thread-safe; clones and scans run apart
+
 
 def run_finding(row: Row, repo: Path, item: dict[str, Any], work: Path) -> None:
     root = (repo / row.file.lstrip("/\\")).parent
@@ -353,31 +399,23 @@ def run_finding(row: Row, repo: Path, item: dict[str, Any], work: Path) -> None:
             "resource not found in the directory",
         )
         return
-    row.located = True
-    row.locate_matches = block.file.resolve() == (repo / row.file.lstrip("/\\")).resolve() and (
-        block.line == row.line
-    )
     # PosturaNet sees the module directory as the repo, with its own config
     sub = work / "root"
     sub.mkdir()
     for tf in root.glob("*.tf"):  # the root module's own files; nothing else is needed
         shutil.copy2(tf, sub / tf.name)
     (sub / ".posturanet.yml").write_text("version: 1\n", encoding="utf-8")
+    # module prefix dropped: the module dir is the root
+    address = f"{rtype}.{name}" + (f"[{row.index}]" if row.index else "")
     finding = work / "finding.json"
     doc = checkov_document(item)
     for r in doc["results"]["failed_checks"]:
-        r["resource"] = f"{rtype}.{name}"  # module prefix dropped: the module dir is the root
+        r["resource"] = address
     finding.write_text(json.dumps(doc), encoding="utf-8")
-    if rtype == "aws_s3_bucket_public_access_block" and not re.search(
-        r"aws_s3_bucket\.[A-Za-z0-9_-]+(?:\[[^\]]*\])?\.(?:id|bucket)",
-        block.file.read_text(encoding="utf-8", errors="replace")[
-            block_text(block.file.read_text(encoding="utf-8", errors="replace"), block.line)
-        ],
-    ):
+    text = block.file.read_text(encoding="utf-8", errors="replace")
+    if rtype in _OWNER and owner_name(rtype, text, block.line) is None:
         row.outcome = "SKIPPED"
-        row.reason = (
-            "harness: the block's bucket isn't a direct aws_s3_bucket reference, so no state"
-        )
+        row.reason = f"harness: no direct {_OWNER[rtype][1]} reference, so no state to build"
         return
     state, ev = synthesize(row, sub, work)
     config, _ = load_config(sub)
@@ -385,18 +423,31 @@ def run_finding(row: Row, repo: Path, item: dict[str, Any], work: Path) -> None:
         mode="check",
         state_path=state,
         evidence=FileSource(ev),
-        terraform=WildTerraform(sub),
+        terraform=WildTerraform(sub, address),
         clock=lambda: END,
     )
-    record = run_fix(str(finding), sub, config, ctx)
+    with _PIPELINE:
+        record = run_fix(str(finding), sub, config, ctx)
+    if (loc := record.location) is not None:
+        row.located = True
+        if (
+            _INDEX.sub("", loc.address) == f"{rtype}.{name}"
+        ):  # else the fix acts on the group or bucket it names
+            row.locate_matches = (Path(loc.file).name, loc.line) == (
+                Path(row.file.replace("\\", "/")).name,
+                row.line,
+            )
     if record.result == "VALIDATED" and record.diff is not None and record.diff.files:
         row.outcome = "FIXED"
+        if row.locate_matches is None:  # located by its bucket: the edit is what must match
+            changed = {Path(fc.path).name for fc in record.diff.files}
+            row.locate_matches = Path(row.file.replace("\\", "/")).name in changed
         row.fmt_before = _fmt_ok(
             sub, [fc.path for fc in record.diff.files if (sub / fc.path).is_file()]
         )
         for fc in record.diff.files:
             target = sub / fc.path
-            target.write_text(fc.new_content, encoding="utf-8")
+            target.write_text(fc.new_content, encoding="utf-8", newline="")  # keeps CRLF as is
         row.fmt_ok = _fmt_ok(sub, [fc.path for fc in record.diff.files])
         return
     stop = next((s for s in record.stages if s.status.value in ("fail", "unknown")), None)
@@ -413,47 +464,102 @@ def _fmt_ok(root: Path, files: list[str]) -> bool | None:
         cwd=root,
         capture_output=True,
         check=False,
-        timeout=60,
+        timeout=300,
     )
     return out.returncode == 0
 
 
-def _validate(root: Path) -> bool:
-    env_dir = root / ".terraform"
+_INIT = threading.Lock()  # terraform's plugin cache isn't safe for two inits at once
+# Only HashiCorp's own signed providers may run: a corpus repo can name any provider it likes.
+_CLI_CONFIG = """provider_installation {
+  direct {
+    include = ["registry.terraform.io/hashicorp/*"]
+  }
+}
+"""
+
+
+def _terraform(root: Path, data: Path, *args: str) -> bool:
+    """Terraform in `root` with its data kept in `data`, without AWS credentials."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("AWS_", "TF_VAR_"))}
+    data.mkdir(parents=True, exist_ok=True)
+    rc = data / "cli.tfrc"
+    rc.write_text(_CLI_CONFIG, encoding="utf-8")
+    env |= {
+        "TF_CLI_CONFIG_FILE": str(rc),
+        "TF_DATA_DIR": str(data / "d"),
+        "TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE": "1",
+    }
     try:
-        init = subprocess.run(
-            ["terraform", "init", "-backend=false", "-input=false", "-no-color"],
-            cwd=root,
-            capture_output=True,
-            check=False,
-            timeout=300,
+        return (
+            subprocess.run(
+                ["terraform", *args, "-no-color"],
+                cwd=root,
+                capture_output=True,
+                check=False,
+                timeout=600,
+                env=env,
+            ).returncode
+            == 0
         )
-        if init.returncode != 0:
-            return False
-        out = subprocess.run(
-            ["terraform", "validate", "-no-color"],
-            cwd=root,
-            capture_output=True,
-            timeout=120,
-            check=False,
-        )
-        return out.returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
+
+
+def _validate(root: Path, data: Path, *, init: bool) -> bool:
+    if init:
+        with _INIT:
+            if not _terraform(root, data, "init", "-backend=false", "-input=false"):
+                return False
+    return _terraform(root, data, "validate")
+
+
+def _validate_fix(
+    row: Row, module: Path, patched: Path, data: Path, before: dict[Path, bool]
+) -> None:
+    """Validate the module where it sits in its repo, before and after the fix's files. One
+    `init` per module: a fix never changes providers or modules."""
+    data = data / str(len(before) if module not in before else list(before).index(module))
+    if module not in before:
+        before[module] = _validate(module, data, init=True)
+    row.validate_before = before[module]
+    if not row.validate_before:
+        return
+    old = {tf.name: tf.read_bytes() for tf in module.glob("*.tf")}
+    try:
+        for tf in patched.glob("*.tf"):
+            shutil.copy2(tf, module / tf.name)
+        row.validate_after = _validate(module, data, init=False)
     finally:
-        shutil.rmtree(env_dir, ignore_errors=True)
+        for tf in module.glob("*.tf"):
+            tf.unlink()
+        for name, content in old.items():
+            (module / name).write_bytes(content)
 
 
 # --- reason grouping, so the report shows a handful of buckets, not hundreds of strings
 
 _REASONS = [
-    (r"not a literal|computed|isn't literal|interpolat|variable|var\.|local\.", "computed value"),
+    (
+        r"in the Terraform state as aws_iam_policy",
+        "inline IAM policy (only aws_iam_policy is fixed)",
+    ),
+    (r"blocker\(s\)", "IAM: a person must decide what full admin was for"),
+    (r"is declared \d+ times", "resource declared more than once"),
+    (r"not found in", "resource not declared in that directory"),
+    (r"also has rules in|separate rule", "group with rules in separate resources"),
     (r"dynamic", "dynamic block"),
-    (r"count|for_each|instances", "count / for_each"),
-    (r"separate rule|aws_security_group_rule|ingress_rule", "rules in separate resources"),
+    (r"no ingress block open", "open rule not written as an ingress block"),
+    (r"no literal Effect|no Allow statement", "IAM statement not readable as an Allow"),
+    (
+        r"not a literal|expression|computed|interpolat|var\.|local\.",
+        "value from a variable or expression",
+    ),
+    (
+        r"\w+ FAIL\b",
+        "PosturaNet's own validation failed",
+    ),
     (r"evidence|flow log|access log|last-accessed|no data", "evidence"),
-    (r"needs review|human|approve|contract", "needs a human"),
-    (r"public|website|anonymous", "public use"),
-    (r"PassRole|\*|admin|wildcard", "wildcard covers untracked actions"),
-    (r"module", "module"),
 ]
 
 
@@ -467,17 +573,28 @@ def group_reason(reason: str) -> str:
 # --- the corpus
 
 
+def _git(dest: Path, *args: str) -> bool:
+    cmd = ["git", "-C", str(dest), "-c", "core.longpaths=true", *args]
+    try:
+        return subprocess.run(cmd, capture_output=True, check=False, timeout=600).returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
+
+
 def _clone(repo: str, sha: str, dest: Path) -> bool:
-    url = f"https://github.com/{repo}.git"
-    steps = [
-        ["git", "init", "-q", str(dest)],
-        ["git", "-C", str(dest), "fetch", "-q", "--depth", "1", url, sha],
-        ["git", "-C", str(dest), "-c", "core.longpaths=true", "checkout", "-q", "FETCH_HEAD"],
-    ]
-    for cmd in steps:
-        if subprocess.run(cmd, capture_output=True, check=False, timeout=300).returncode != 0:
-            return False
-    return True
+    """The pinned commit's Terraform files only; blobs outside them are never downloaded."""
+    dest.mkdir()
+    return (
+        _git(dest, "init", "-q")
+        and _git(dest, "remote", "add", "origin", f"https://github.com/{repo}.git")
+        and _git(dest, "sparse-checkout", "set", "--no-cone", "*.tf", "*.tfvars")
+        and _git(dest, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", sha)
+        and _git(dest, "checkout", "-q", "FETCH_HEAD")
+    )
+
+
+class ScanFailed(Exception):
+    """Checkov gave no readable output. Counted on its own, never as "no findings"."""
 
 
 def _checkov(checkov: str, directory: Path) -> list[dict[str, Any]]:
@@ -502,25 +619,52 @@ def _checkov(checkov: str, directory: Path) -> list[dict[str, Any]]:
         errors="replace",
         check=False,
         timeout=900,
+        env={**os.environ, "PYTHONUTF8": "1"},  # Checkov reads files in the locale's encoding
     )
     try:
-        doc = json.loads(out.stdout or "[]")
-    except json.JSONDecodeError:
-        return []
+        doc = json.loads(out.stdout)
+    except json.JSONDecodeError as exc:
+        raise ScanFailed(out.stderr[-300:]) from exc
     return checkov_items(doc)
+
+
+def _rescan(checkov: str, fixed: Path, rows: list[Row]) -> None:
+    """Scan every patched module again: the finding (all its checks) must be gone. The same
+    files before the fix are scanned too; if Checkov doesn't flag those on their own (the value
+    comes from a caller), the recheck proves nothing and stays None."""
+    if not fixed.is_dir():
+        return
+    failing = {
+        (
+            re.split(r"[/\\]", str(i["file_path"]).lstrip("/\\"))[0],
+            _INDEX.sub("", i["resource"]),
+            i["check_id"],
+        )
+        for i in _checkov(checkov, fixed)
+    }
+    for n, row in enumerate(rows):
+        if row.outcome != "FIXED":
+            continue
+        name = ".".join(row.address.split(".")[-2:])
+        checks = [c for c in CHECKS if c == row.check or (row.family == "s3" == CHECKS[c])]
+        if any((f"{n}-before", name, c) in failing for c in checks):
+            row.rescan_ok = not any((str(n), name, c) in failing for c in checks)
 
 
 def run_repo(
     entry: dict[str, Any], checkov: str, validate: bool, cap: int, rows_raw: list[dict[str, Any]]
 ) -> tuple[str, list[Row]]:
     rows: list[Row] = []
-    with tempfile.TemporaryDirectory(prefix="pn-wild-") as tmp:
-        repo = Path(tmp) / "src"
-        if not _clone(entry["repo"], entry["sha"], repo):
+    with tempfile.TemporaryDirectory(prefix="pn-wild-", ignore_cleanup_errors=True) as tmp:
+        # a new directory per try: git's read-only files can't always be removed on Windows
+        tries = (Path(tmp) / f"s{n}" for n in range(3))
+        repo = next((d for d in tries if _clone(entry["repo"], entry["sha"], d)), None)
+        if repo is None:
             return "clone failed", rows
         raw = [i for i in _checkov(checkov, repo) if i.get("check_id") in CHECKS]
         rows_raw.extend(raw)
         seen: set[tuple[str, str, str]] = set()
+        valid_before: dict[Path, bool] = {}
         items = []  # one finding per resource and fix (CKV_AWS_53..56 are all S3.8)
         for i in raw:
             key = (str(i.get("file_path")), str(i.get("resource")), CHECKS[i["check_id"]])
@@ -537,6 +681,8 @@ def run_repo(
                 line=int((item.get("file_line_range") or [0])[0]),
             )
             rows.append(row)
+            if m := _INDEX.search(row.address):
+                row.address, row.index = row.address[: m.start()], m.group(1)
             if not re.fullmatch(r"(module\.[^.]+\.)*aws_[a-z0-9_]+\.[A-Za-z0-9_-]+", row.address):
                 row.outcome, row.reason = "SKIPPED", "scanner address is not a plain resource"
                 continue
@@ -549,16 +695,27 @@ def run_repo(
                     row.outcome = "CRASHED"
                     row.reason = f"{type(exc).__name__}: {exc}"[:300]
                     row.extra["trace"] = traceback.format_exc()[-2000:]
+                if row.outcome == "FIXED":
+                    shutil.copytree(Path(wtmp) / "root", Path(tmp) / "fixed" / str(n))
+                    before = Path(tmp) / "fixed" / f"{n}-before"
+                    before.mkdir()
+                    for tf in (repo / row.file.lstrip("/\\")).parent.glob("*.tf"):
+                        shutil.copy2(tf, before / tf.name)
                 if validate and row.outcome == "FIXED":
-                    row.validate_after = _validate(Path(wtmp) / "root")
+                    # a module may read other files (templates, policies) when it validates
+                    _git(repo, "sparse-checkout", "disable")
+                    _validate_fix(
+                        row,
+                        (repo / row.file.lstrip("/\\")).parent,
+                        Path(wtmp) / "root",
+                        Path(tmp) / "tfdata",
+                        valid_before,
+                    )
             print(
                 f"  {entry['repo']} #{n} {row.check} {row.outcome} {row.reason[:80]}",
                 file=sys.stderr,
             )
-        if validate and any(r.outcome == "FIXED" for r in rows):
-            for r in rows:
-                if r.outcome == "FIXED":
-                    r.validate_before = _validate((repo / r.file.lstrip("/\\")).parent)
+        _rescan(checkov, Path(tmp) / "fixed", rows)
         return ("no supported findings" if not items else "scanned"), rows
 
 
@@ -576,18 +733,20 @@ def totals(status: Counter[str], rows: list[Row]) -> dict[str, Any]:
         "outcomes": dict(Counter(r.outcome for r in rows)),
         "by_family": by_family,
         "located": sum(r.located for r in rows),
+        "locate_compared": sum(r.locate_matches is not None for r in rows),
         "locate_mismatches": sum(r.locate_matches is False for r in rows),
         "fixed": len(fixed),
+        "fixed_rescanned": sum(r.rescan_ok is not None for r in fixed),
+        "fixed_rescan_clean": sum(r.rescan_ok is True for r in fixed),
         "fixed_fmt_ok": sum(r.fmt_ok is True for r in fixed),
         "fixed_fmt_ok_before": sum(r.fmt_before is True for r in fixed),
         "fmt_broken_by_fix": sum(r.fmt_before is True and r.fmt_ok is False for r in fixed),
         "fixed_fmt_checked": sum(r.fmt_ok is not None for r in fixed),
         "validate": {
-            "ran": any(r.validate_after is not None for r in fixed),
+            "ran": any(r.validate_before is not None for r in fixed),
             "valid_before": len(both),
             "still_valid_after": sum(r.validate_after is True for r in both),
         },
-        "stopped_by_stage": dict(Counter(r.stage or "ingest" for r in stopped)),
         "stopped_by_reason": dict(Counter(group_reason(r.reason) for r in stopped)),
         "crashed": sum(r.outcome == "CRASHED" for r in rows),
         "skipped": sum(r.outcome == "SKIPPED" for r in rows),
@@ -614,6 +773,8 @@ def main(argv: list[str] | None = None) -> int:
             return run_repo(entry, args.checkov, args.validate, args.per_repo, raw)
         except subprocess.TimeoutExpired:
             return "timed out", []
+        except ScanFailed:
+            return "scan failed", []
 
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         for i, (state, got) in enumerate(pool.map(one, entries), 1):

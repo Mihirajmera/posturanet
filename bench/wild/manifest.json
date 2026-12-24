@@ -1,0 +1,1813 @@
+{
+ "selected_at": "2026-12-24",
+ "method": "1. GitHub code search, language HCL, for each of `resource \"aws_security_group\"`,\n   `resource \"aws_s3_bucket\"` and `resource \"aws_iam_policy\"`: the first 1,000 results each\n   (the API's limit), in GitHub's best-match order.\n2. Union of the repositories. Drop forks, archived repos and repos with no licence.\n3. Sort by stars, then name; keep the first `--count`.\n4. Pin each to the head commit of its default branch on the day of selection.",
+ "queries": [
+  "language:HCL \"resource \\\"aws_security_group\\\"\"",
+  "language:HCL \"resource \\\"aws_s3_bucket\\\"\"",
+  "language:HCL \"resource \\\"aws_iam_policy\\\"\""
+ ],
+ "candidates": 2025,
+ "eligible": 725,
+ "repos": [
+  {
+   "repo": "quickwit-oss/quickwit",
+   "sha": "fa65761370c61d5a5ebb51a6f6d0641ef03e644c",
+   "stars": 11892,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "hashicorp/terraform-provider-aws",
+   "sha": "1666bf4cdcd065b8665545eba88ac5e5511f3a39",
+   "stars": 11184,
+   "license": "MPL-2.0"
+  },
+  {
+   "repo": "mock-server/mockserver-monorepo",
+   "sha": "690114e0a6f90430ce8cf359ceb708d93ceead3a",
+   "stars": 5028,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "terraform-aws-modules/terraform-aws-eks",
+   "sha": "f057d60777dce405957db9afe9a22cac1783a365",
+   "stars": 5023,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "Checkmarx/kics",
+   "sha": "535abc54eb2aa5e09b2800e0a008b10e2bf2296b",
+   "stars": 2766,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "snyk/driftctl",
+   "sha": "724f896a147a9a55401938da5c0cb4f8a667458a",
+   "stars": 2660,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "semgrep/semgrep-rules",
+   "sha": "bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3",
+   "stars": 1340,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "laude-institute/headlong",
+   "sha": "5948e8eb9f56a50a0db58ffb427a06090552fd47",
+   "stars": 1339,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "aws-samples/aws-security-reference-architecture-examples",
+   "sha": "9706b763f10db26eb34d5d238a607a9bc5227658",
+   "stars": 1178,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "aws-samples/eks-workshop-v2",
+   "sha": "9959a89fefc01d5a446df2e34eecaa9d52d85e1a",
+   "stars": 634,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "aws-solutions-library-samples/cloud-intelligence-dashboards-framework",
+   "sha": "f64aeb77b61ac26c3a06975a84ab41a0baaad583",
+   "stars": 546,
+   "license": "MIT-0"
+  },
+  {
+   "repo": "BishopFox/cloudfoxable",
+   "sha": "fc49b7f637268031515ced9fee4b643d3e68db67",
+   "stars": 481,
+   "license": "MIT"
+  },
+  {
+   "repo": "openmessaging/benchmark",
+   "sha": "5b1fa70951a323da26bd587174b58bb2c65b0b5c",
+   "stars": 456,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "mondoohq/cnspec",
+   "sha": "20fde688adc7dec14d4a145957af8fbf74b6cbb0",
+   "stars": 453,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "cbcoutinho/nextcloud-mcp-server",
+   "sha": "b2cde40bf730c806e30ce17acf9a5c50ad095a40",
+   "stars": 451,
+   "license": "AGPL-3.0"
+  },
+  {
+   "repo": "jcolemorrison/vault-on-aws",
+   "sha": "c1100f96e66905b48b07c348c4bb873800fbe543",
+   "stars": 344,
+   "license": "MIT"
+  },
+  {
+   "repo": "trussworks/terraform-aws-config",
+   "sha": "13902afe2077ef13c850bced932cb16e0be2545a",
+   "stars": 231,
+   "license": "BSD-3-Clause"
+  },
+  {
+   "repo": "datawire/bakerstreet",
+   "sha": "0be67aa67d6cc82d63b644a99ce13460e01e040c",
+   "stars": 226,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "iknowjason/AutomatedEmulation",
+   "sha": "fb58fe682fa80e6f992ec1de5da0fbc9f9fcb1de",
+   "stars": 225,
+   "license": "MIT"
+  },
+  {
+   "repo": "Guimove/terraform-aws-bastion",
+   "sha": "3de458b4133c60ca6b3b780aca2ff6999e9cf216",
+   "stars": 212,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "joshuamkite/terraform-aws-ssh-bastion-service",
+   "sha": "f4508951eb47a3fed6ffa8b97e06ef0724085fd3",
+   "stars": 211,
+   "license": "MIT"
+  },
+  {
+   "repo": "particuleio/terraform-kubernetes-addons",
+   "sha": "dbe79863d66d9fda4a274fb1f3b232ab2cec5a76",
+   "stars": 210,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "TechToSpeech/terraform-aws-serverless-static-wordpress",
+   "sha": "abc903d9d3aabbb2fbb51e47679c0b2c61b3f6e7",
+   "stars": 195,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "stacksimplify/devops-real-world-project-implementation-on-aws",
+   "sha": "3b1a2e9ddab6ec79d0afda5d7efdcb3c2b4b346b",
+   "stars": 194,
+   "license": "MIT"
+  },
+  {
+   "repo": "Capgemini/terraform-amazon-ecs",
+   "sha": "6fe0733fa2b0374693846e12e2f693bb0a1f3d8b",
+   "stars": 184,
+   "license": "MIT"
+  },
+  {
+   "repo": "RaJiska/terraform-aws-fck-nat",
+   "sha": "baac1a03fbe90002cfae740295e7a48854c48570",
+   "stars": 177,
+   "license": "MIT"
+  },
+  {
+   "repo": "fortinet/fortigate-terraform-deploy",
+   "sha": "bfe78d93b1e54c11c61a2e63b78d4e1d14aa62df",
+   "stars": 156,
+   "license": "MIT"
+  },
+  {
+   "repo": "hoangsonww/End-to-End-Data-Pipeline",
+   "sha": "8b0976c74f484544648d9483a098ea4738defda3",
+   "stars": 149,
+   "license": "MIT"
+  },
+  {
+   "repo": "samsara/samsara",
+   "sha": "238d050b392e5d99286d9e8aa7429437f17cc2ca",
+   "stars": 148,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "ThReinecke/email_vocabulary",
+   "sha": "3d0b55f211ee7665a416fff150fedf28f7f870ee",
+   "stars": 133,
+   "license": "MIT"
+  },
+  {
+   "repo": "cloudposse/terraform-aws-iam-role",
+   "sha": "1033fc3dad3196ecbee53f426cd8fc916a615721",
+   "stars": 126,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "opszero/terraform-aws-kubespot",
+   "sha": "71bb7b9a76dd0c1966f447760628c6c8e9bafdf5",
+   "stars": 119,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "CheckPointSW/CloudGuardIaaS",
+   "sha": "7e657163fd30cc96f54891778c461945f94b6202",
+   "stars": 116,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "ustaxcourt/ef-cms",
+   "sha": "ecc6d77a64a48326512064697b3ce804d0ebb459",
+   "stars": 111,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "aws-games/cloud-game-development-toolkit",
+   "sha": "f2a3335e080dd512550dd8d1bd5135a4aad7ae7b",
+   "stars": 110,
+   "license": "MIT-0"
+  },
+  {
+   "repo": "PacktPublishing/Mastering-Terraform",
+   "sha": "2e260a27e1a898aa323d2d2b06f05b61291afe1b",
+   "stars": 109,
+   "license": "MIT"
+  },
+  {
+   "repo": "ekesti/limn",
+   "sha": "7b5cf2b20a441fd526079728edd183230f5f04db",
+   "stars": 108,
+   "license": "MIT"
+  },
+  {
+   "repo": "natsukium/dotfiles",
+   "sha": "d06157f4a20954bbaa3a4afefd88edf5d48abfaa",
+   "stars": 106,
+   "license": "CC0-1.0"
+  },
+  {
+   "repo": "chadgeary/cloudoffice",
+   "sha": "3703f52639752c6aa98872855c5040e2f134ce4e",
+   "stars": 103,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "aws-samples/amazon-elasticache-samples",
+   "sha": "9b190b44e27706cc9bfcf191775a3b3d0732bfa5",
+   "stars": 100,
+   "license": "MIT-0"
+  },
+  {
+   "repo": "jmglov/blambda",
+   "sha": "0d3537e4b9b3abad8522fdd9c95523b13cb9f21d",
+   "stars": 93,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "ministryofjustice/cloud-platform-environments",
+   "sha": "ed42e031d5e0e407da4e78e6d9ed94c8cd74db5f",
+   "stars": 90,
+   "license": "MIT"
+  },
+  {
+   "repo": "forpublicai/chat.publicai.co",
+   "sha": "3a40e6bb11b9ff048008ebe5e7915edcca1355dc",
+   "stars": 86,
+   "license": "MIT"
+  },
+  {
+   "repo": "BuoyantIO/service-mesh-academy",
+   "sha": "36d37e78aac2de55d1f5648564721aa53232e1db",
+   "stars": 78,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "garutilorenzo/k8s-aws-terraform-cluster",
+   "sha": "4ca6a93b88041a2075c40bf917548a22fef836c5",
+   "stars": 76,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "riboseinc/terraform-aws-s3-cloudfront-website",
+   "sha": "678a55b87265b7a29cd3900ad08a8c057bd39005",
+   "stars": 76,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "chanzuckerberg/cztack",
+   "sha": "fa801074ea373f0cdab39841771b20e16cf42ad5",
+   "stars": 71,
+   "license": "MIT"
+  },
+  {
+   "repo": "grahamgilbert/terraform-aws-munki-repo",
+   "sha": "20557a382a0665eb1000159c48dcb3451cb15b31",
+   "stars": 64,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "lm-academy/terraform-course-example-terraform-cloud",
+   "sha": "b0072a9f686012cbcfce5196eb9a4d00ab437438",
+   "stars": 64,
+   "license": "MIT"
+  },
+  {
+   "repo": "genieincodebottle/rag-app-on-aws",
+   "sha": "192729bd59e87ef1357edcbfd6594aadf15578d0",
+   "stars": 62,
+   "license": "MIT"
+  },
+  {
+   "repo": "DataDog/serverless-sample-app",
+   "sha": "c27b6f2c8bfd1a21754960b5de3dc41cd05363fa",
+   "stars": 61,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "gnokoheat/ecs-with-codepipeline-example-by-terraform",
+   "sha": "9c86ca677c49c03ffb7ac637877ced97241ddc40",
+   "stars": 58,
+   "license": "MIT"
+  },
+  {
+   "repo": "cloud-custodian/tfparse",
+   "sha": "5dd6dca8b4fef07ad1072400c7ae227ce4b6b8e3",
+   "stars": 57,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "HariSekhon/Terraform",
+   "sha": "fe7f7e0c348945a93051c98d0e1968051c6261b2",
+   "stars": 54,
+   "license": "MIT"
+  },
+  {
+   "repo": "infrablocks/terraform-aws-ecs-cluster",
+   "sha": "2c6a76e6460fe5f6b763188c9733ef3f88a8986a",
+   "stars": 52,
+   "license": "MIT"
+  },
+  {
+   "repo": "ministryofjustice/modernisation-platform-environments",
+   "sha": "81accf508d2836ee85d65b2c6ecf086fdadd8045",
+   "stars": 52,
+   "license": "MIT"
+  },
+  {
+   "repo": "solana-foundation/solana-microscope",
+   "sha": "dcbe48de12a44fe45bc9b9d89d7ffbf6b88490bb",
+   "stars": 52,
+   "license": "MIT"
+  },
+  {
+   "repo": "DNXLabs/terraform-aws-client-vpn",
+   "sha": "a844370350a8fa6f483e31960223550d8497a43f",
+   "stars": 50,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "greensheep/terraform-aws-rancher-server",
+   "sha": "f617c636b28b62e97f6dc0ca1622a8ac5e8a396e",
+   "stars": 50,
+   "license": "MIT"
+  },
+  {
+   "repo": "flosell/terraform-sqs-lambda-trigger-example",
+   "sha": "782894a447def64b97cca416de60648a1daa45de",
+   "stars": 49,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "jupyter-infra/jupyter-deploy",
+   "sha": "a025457cc994a0143ce5a0d83cfd1ed2f827355b",
+   "stars": 48,
+   "license": "MIT"
+  },
+  {
+   "repo": "jaehyeon-kim/flink-demos",
+   "sha": "f8ca3c1424391e551b95201035a08055ab50e266",
+   "stars": 47,
+   "license": "MIT"
+  },
+  {
+   "repo": "uc-cdis/cloud-automation",
+   "sha": "4328deff15902a6f78f3a8b1e97e3c6c27e2cd51",
+   "stars": 45,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "aws-samples/terraform-aws-pipeline",
+   "sha": "eda4c2f3ca38bf3f3a1260ea25e6fd087cba8699",
+   "stars": 44,
+   "license": "MIT-0"
+  },
+  {
+   "repo": "bridgecrewio/terraform-aws-session-manager",
+   "sha": "cc305c261f10b093c2e70037f869ed12f4a99af3",
+   "stars": 42,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "cloudposse/terraform-aws-efs-backup",
+   "sha": "36ba8cfdebf32caed133c08af88bd268bb897c09",
+   "stars": 42,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "sorah/publikes",
+   "sha": "095cffb6cc26bb002b56dcabdfc0fda604102d50",
+   "stars": 42,
+   "license": "MIT"
+  },
+  {
+   "repo": "ipspace/pubcloud",
+   "sha": "e6fdc1f3bd4bcd65323feae080b22317ce3fb754",
+   "stars": 41,
+   "license": "MIT"
+  },
+  {
+   "repo": "redpanda-data/openmessaging-benchmark",
+   "sha": "05f3761a7c0b1f39241eee632d107f3bae9e742c",
+   "stars": 40,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "dfds/infrastructure-modules",
+   "sha": "466d1274daa4206dc8478d07f2ae0cfd91d36efb",
+   "stars": 38,
+   "license": "MIT"
+  },
+  {
+   "repo": "hashicorp/vault-selinux-policies",
+   "sha": "627b9ccd406f3abd88ddb5edbc220adad4ae891b",
+   "stars": 37,
+   "license": "MPL-2.0"
+  },
+  {
+   "repo": "iknowjason/CMLab",
+   "sha": "4041bd88d851bd3f8b1645cd0029287b278da9d1",
+   "stars": 33,
+   "license": "MIT"
+  },
+  {
+   "repo": "techservicesillinois/terraform-aws-ecs-service",
+   "sha": "f0a87a5489f5c7541931cccebf11f9896fb126af",
+   "stars": 33,
+   "license": "MIT"
+  },
+  {
+   "repo": "cloudposse/terraform-aws-eks-iam-role",
+   "sha": "0c2347ca06fb54579a0e57d03e20aed3c1045157",
+   "stars": 31,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "C2Devel/terraform-examples",
+   "sha": "8d16efdc83f271760aee7e49a49120be438a8a62",
+   "stars": 30,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "zillowgroup/kong-terraform",
+   "sha": "512d754c8889f7849034e13501ba91e6b2df4c44",
+   "stars": 30,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "heydevopsorg/terrform_threetierarch",
+   "sha": "1dc264f9ab47472a661acf6664dee03d6818fbae",
+   "stars": 29,
+   "license": "MIT"
+  },
+  {
+   "repo": "cloudposse/terraform-aws-ses-lambda-forwarder",
+   "sha": "aab621897dada4e20df64fba70567b89559252b1",
+   "stars": 28,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "robertdebock/terraform-aws-vault",
+   "sha": "800b2f3798d581660c71a0a9218b1f69dc83a064",
+   "stars": 28,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "DFE-Digital/teaching-vacancies",
+   "sha": "ddd482af0cbc304d9c747b29c34d520705132a69",
+   "stars": 27,
+   "license": "MIT"
+  },
+  {
+   "repo": "aws-samples/automated-role-entitlements-in-aws-iam-identity-center",
+   "sha": "72521d024296d317414a324cb0f293400cb5c863",
+   "stars": 26,
+   "license": "MIT-0"
+  },
+  {
+   "repo": "aws-samples/terraform-aws-multi-account-pipeline",
+   "sha": "6f5a3d6e3cb54da34508c43ef416c99f85ee67ed",
+   "stars": 26,
+   "license": "MIT-0"
+  },
+  {
+   "repo": "DNXLabs/terraform-aws-eks-efs-csi-driver",
+   "sha": "ce2021e1c28bf5a24f3b157ce4d68e27f0442b61",
+   "stars": 26,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "hoangsonww/PetSwipe-Match-App",
+   "sha": "b8573eead531c68a4e2a551883c3a17828b30826",
+   "stars": 26,
+   "license": "MIT"
+  },
+  {
+   "repo": "kunduso/ec2-userdata-terraform",
+   "sha": "74c8f681f00b626c72bb9a56f3b5555a82e0c45c",
+   "stars": 26,
+   "license": "Unlicense"
+  },
+  {
+   "repo": "worldofprasanna/terraform-aws-staticwebsite",
+   "sha": "40ce4b2dcbf7fe9ba5153332e1f886abe6b3924a",
+   "stars": 26,
+   "license": "MIT"
+  },
+  {
+   "repo": "nirmata/kyverno-policies",
+   "sha": "e5404f92e5c80288634becb029be87f4ec86eef1",
+   "stars": 25,
+   "license": "AGPL-3.0"
+  },
+  {
+   "repo": "Snowflake-Labs/terraform-snowflake-api-integration-with-geff-aws",
+   "sha": "df16659e7cf4f92eff73a6eb80aa87d794ac6a60",
+   "stars": 25,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "aws/amazon-cloudwatch-agent-test",
+   "sha": "a3337db6b9c45fc06de6a0dc9cc4cf290a0cb765",
+   "stars": 24,
+   "license": "MIT-0"
+  },
+  {
+   "repo": "boiyama/gitlab-ecs-terraform",
+   "sha": "4f8786b77a0126983464218c071efd1f6822a68b",
+   "stars": 24,
+   "license": "MPL-2.0"
+  },
+  {
+   "repo": "vainkop/terraform-aws-wireguard",
+   "sha": "30b63134d4981125c2ef33b2868706916a5bdfd4",
+   "stars": 24,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "clouddrove/terraform-aws-eks-addons",
+   "sha": "0b301b47e990685d1fdb73f48bf95bcfe81b2fcc",
+   "stars": 23,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "spack/spack-infrastructure",
+   "sha": "a00aff92076c1811c62ca4220770d1c0e961429e",
+   "stars": 22,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "blue-harvest/terraform-aws-blueharvest-eks",
+   "sha": "8c8d67386fcaa4bbf88fbcb8d5e4d985493c4f4a",
+   "stars": 21,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "everest-engineering/terraform-aws-mongodb-ec2",
+   "sha": "418b87ef54a7c453c6b1f0e57773acb8cd085376",
+   "stars": 21,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "GiamPy5/terraform-aws-directus",
+   "sha": "6629c698a32824ef8dbb65ea6832da9f1715f6e6",
+   "stars": 21,
+   "license": "MIT"
+  },
+  {
+   "repo": "hashicorp/terraform-aws-terraform-enterprise-hvd",
+   "sha": "b0a3436194cd4b4acd49a56dc32640d02a37d690",
+   "stars": 21,
+   "license": "MPL-2.0"
+  },
+  {
+   "repo": "aws-samples/sample-apj-sup-sa",
+   "sha": "93271ee40d4968aeb43dc004ad95afe7aa51ca17",
+   "stars": 20,
+   "license": "MIT-0"
+  },
+  {
+   "repo": "cds-snc/terraform-modules",
+   "sha": "dc7346bbf621c749f05a98e6fdb1a62431f46985",
+   "stars": 20,
+   "license": "MIT"
+  },
+  {
+   "repo": "Its-All-About-the-Journey/AWS-Advanced-Networking",
+   "sha": "bc9f9a48ad5d59587ef9097958bdc59caf8c4d28",
+   "stars": 20,
+   "license": "MIT"
+  },
+  {
+   "repo": "qualor-dev/qualor",
+   "sha": "7db38192b20c122088ab5b1ca05b46b83049e8c0",
+   "stars": 20,
+   "license": "MIT"
+  },
+  {
+   "repo": "aws-samples/amazon-vpc-lattice-blueprints",
+   "sha": "e5da8590363df999f0bc7e13d3bf4d533fa9a297",
+   "stars": 19,
+   "license": "MIT-0"
+  },
+  {
+   "repo": "BlackbirdWorks/gopherstack",
+   "sha": "cde9bb0d6026c56dda2687491a689a43309462e8",
+   "stars": 19,
+   "license": "MIT"
+  },
+  {
+   "repo": "ExpediaGroup/apiary-data-lake",
+   "sha": "65c03a71ad8fbd4d8a02dbe207497c82da95fb6b",
+   "stars": 19,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "yashpimple/Terraform-AWS-Architecture",
+   "sha": "90340062c6eb31dabcbeed4c45df4819119e111b",
+   "stars": 19,
+   "license": "MIT"
+  },
+  {
+   "repo": "hajowieland/terraform-aws-jitsi",
+   "sha": "a6cefef49aefac5e91d596ee48c646de2b237018",
+   "stars": 18,
+   "license": "MIT"
+  },
+  {
+   "repo": "KotobaMedia/terraform-aws-wordpress-on-lambda-efs",
+   "sha": "339f74b497a56f77fb15a2750889e31d54f3595c",
+   "stars": 18,
+   "license": "MIT"
+  },
+  {
+   "repo": "AaronForce1/terraform-aws-infrastructure-eks",
+   "sha": "c78116b0e8cd1bbbcd2aa098242a45521dbaf85c",
+   "stars": 17,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "d-velop/dvelop-app-template-cs",
+   "sha": "44a29893263811bb43eb58e3fbca420169dd37de",
+   "stars": 17,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "DNXLabs/terraform-aws-eks-external-secrets",
+   "sha": "8a45f7cf605269793252c4a8680c23c58be7423e",
+   "stars": 17,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "Flaconi/terraform-aws-microservice",
+   "sha": "1c26c04f2947395422a705475bd0b93a31f1039a",
+   "stars": 17,
+   "license": "MIT"
+  },
+  {
+   "repo": "riboseinc/terraform-aws-s3-cloudfront-redirect",
+   "sha": "90ea1d2ad93d083ed58ae9d7e869b61e130f0a69",
+   "stars": 17,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "AutoMQ/kafka-provider-comparison",
+   "sha": "b9604538477b6066a513701d3c46662a65c35f7c",
+   "stars": 16,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "aws-ia/terraform-aws-sce-tf-community",
+   "sha": "05a87369ce22b238b6f154ac089e0fab22c401a2",
+   "stars": 16,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "aws-ia/terraform-aws-storagegateway",
+   "sha": "7f6c0849da714ffd11c896b4066f02e624022865",
+   "stars": 16,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "Diogomrol/gocd-s3-artifact-plugin",
+   "sha": "60a4a8f539eed9d4580a651a461379c4f56f5f50",
+   "stars": 16,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "joestack/tfc-aws-hashistack",
+   "sha": "f571b36c33ae2695bcf0e9ed3390b2091ece9420",
+   "stars": 16,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "StayWell/terraform-aws-metabase",
+   "sha": "ac9a0a6659fc3637b37f2a25544ed1b43bce3cdc",
+   "stars": 16,
+   "license": "Unlicense"
+  },
+  {
+   "repo": "aws-samples/spark-streaming-sql-s3-connector",
+   "sha": "00429214a2262937cf9fe0cc80335e22a7060dd2",
+   "stars": 15,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "Be-FaaS/BeFaaS-framework",
+   "sha": "805743e67c3354c14ff6412e7049d13dc9271e6b",
+   "stars": 15,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "cloudposse/terraform-aws-rds-db-proxy",
+   "sha": "3876a93a12b8970de7d401a462ca8cacfe363c09",
+   "stars": 15,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "covidgreen/covid-green-infra",
+   "sha": "864d159afca9367db21cca05b1e8eb58038bdbd6",
+   "stars": 15,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "infraweave-io/infraweave",
+   "sha": "a043bbca07b47f9221fe58e03df1502718e4b232",
+   "stars": 15,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "k9securityio/terraform-aws-s3-bucket",
+   "sha": "bc342bcb5288db76c6f519fb913404db652fb03f",
+   "stars": 15,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "Medik-GH/sounds-of-middle-earth",
+   "sha": "892cddb9fd7596b82022426541a24f0face7ca68",
+   "stars": 15,
+   "license": "MIT"
+  },
+  {
+   "repo": "terraform-cookbook/recipes",
+   "sha": "999efa847fe4b5441cce3e4091c4ab21190c7a5f",
+   "stars": 15,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "y-miyazaki/terraform-aws-base",
+   "sha": "590acbf2c9b8fdfa41b77af5516806bbdcf92782",
+   "stars": 15,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "7Factor/terraform-aws-concourse",
+   "sha": "e4e5ac34ac838646edf3a2854a8e8d033088efbe",
+   "stars": 14,
+   "license": "MIT"
+  },
+  {
+   "repo": "aws-samples/sample-agentic-governance-platform",
+   "sha": "4718e31d1eec4ba8b68650ca165ebc53f053d95e",
+   "stars": 14,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "awslabs/agentic-developer-platform",
+   "sha": "4f16835705d930973435170f0cd7313ad6e3565a",
+   "stars": 14,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "benoutram/terraform-aws-vpc-example",
+   "sha": "9607f079200e28fab276e7f08190cce2940394f7",
+   "stars": 14,
+   "license": "MIT"
+  },
+  {
+   "repo": "GSA/grace-inventory",
+   "sha": "3f54d220cceeef2b926983b4b2f2ac5abdca6b42",
+   "stars": 14,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "SCB-TechX-Saber-Labs/terraform-aws-ecs-private-ethereum-blockchain",
+   "sha": "ea0a313a59d93347bceba6b7fdfeb57ce6a6526d",
+   "stars": 14,
+   "license": "MIT"
+  },
+  {
+   "repo": "cagov/caldata-mdsa-caltrans-pems",
+   "sha": "0bfbd03906c4f7263b2012f6b16613f463ac0cfa",
+   "stars": 13,
+   "license": "MIT"
+  },
+  {
+   "repo": "claranet/terraform-aws-asg-instance-alarms",
+   "sha": "9ed77df5b910f56ce24279bb9a48a89f3e28b573",
+   "stars": 13,
+   "license": "MIT"
+  },
+  {
+   "repo": "claranet/terraform-aws-s3-yum-repo",
+   "sha": "64b1020f7f0467628132fc4f0c3af0889774da02",
+   "stars": 13,
+   "license": "MIT"
+  },
+  {
+   "repo": "DNXLabs/terraform-aws-eks-cluster-autoscaler",
+   "sha": "a899e1ba6d8d4bfc9f68ebb822fbcfc60b46fea8",
+   "stars": 13,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "msfidelis/linuxtips-curso-containers-ecs-cluster",
+   "sha": "067ece8395aaac62c0bc27ca535e0513fb25a348",
+   "stars": 13,
+   "license": "MIT"
+  },
+  {
+   "repo": "bumahkib7/qryon",
+   "sha": "227241f2e0f8b256787d2b08b603287175d7ecda",
+   "stars": 12,
+   "license": "MIT"
+  },
+  {
+   "repo": "deanwilson/unixdaemon_terraform_experiments",
+   "sha": "264f4462678122a6b9b93247a0a5c8bef59a699a",
+   "stars": 12,
+   "license": "GPL-2.0"
+  },
+  {
+   "repo": "Neutrollized/hashicorp-vault-with-fargate",
+   "sha": "594463ba32e905d04a34ac5470884136067f0416",
+   "stars": 12,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "topotal/terraform-aws-datadog-metric-stream",
+   "sha": "35ac06c5b26ec9b486906c9d9ca11331cb271875",
+   "stars": 12,
+   "license": "MIT"
+  },
+  {
+   "repo": "fmasuhr/terraform-aws-cloudfront-logs",
+   "sha": "fc63d5d517a6e2d2c0d1841bd8bf36fa3d1d84f9",
+   "stars": 11,
+   "license": "MIT"
+  },
+  {
+   "repo": "in4it/terraform-aws-cis-controls",
+   "sha": "5b66ac48677d9b4a5be0f4fe3af7f78480a530ab",
+   "stars": 11,
+   "license": "MIT"
+  },
+  {
+   "repo": "seifrajhi/eks-auditing-bot-module",
+   "sha": "c8bb266255bceb17d8a0e4681e8d429172a29156",
+   "stars": 11,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "storacha/bluesky-backup-webapp-server",
+   "sha": "8ac2caa0f0605f6f04dd5b48ef753c08313191e9",
+   "stars": 11,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "theuves/docdb-autoscaling",
+   "sha": "9dd077b7e1da62135d4e9543e7e2e5f2c5018141",
+   "stars": 11,
+   "license": "MIT"
+  },
+  {
+   "repo": "atpoirie/terraform-aws-wordpress-ecs",
+   "sha": "e3d7c3a9d75fe20c4629e8c8e21c168807bb5552",
+   "stars": 10,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "AWS-Devops-Projects/terraform-gatsby-aws",
+   "sha": "71538439172a47b7ed08210a96e7af4d25b7a995",
+   "stars": 10,
+   "license": "MIT"
+  },
+  {
+   "repo": "CircleCI-Public/server-terraform",
+   "sha": "99bf1f4963efc92bedc0da2b792a12d8d402dd97",
+   "stars": 10,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "DanielRDias/remote-development",
+   "sha": "c6c2f355dc0207c8525367a16d4f6b4cddecba8b",
+   "stars": 10,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "elasticscale/terraform-aws-cloudflare-tunnel-fargate",
+   "sha": "1ba2a0299eff2df0021e0f6cfc05a513c412fc9a",
+   "stars": 10,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "esxr/coverlettergen",
+   "sha": "95187a530ea2dbc10fbc5fe7efe1af0eaef5a8ad",
+   "stars": 10,
+   "license": "MIT"
+  },
+  {
+   "repo": "HakierGrzonzo/mma",
+   "sha": "84218dd63a7e99be50e879a7353404384bccac98",
+   "stars": 10,
+   "license": "GPL-2.0"
+  },
+  {
+   "repo": "MoisesTapia/Infra-Basic",
+   "sha": "b4618f6c5017183410e3317235ca262a617ad969",
+   "stars": 10,
+   "license": "MIT"
+  },
+  {
+   "repo": "obytes/terraform-aws-cloudflare-argo-tunnel-access",
+   "sha": "8eb9ca5cdb9fb60f3b508a49a15a3b0ffa358eb9",
+   "stars": 10,
+   "license": "MIT"
+  },
+  {
+   "repo": "provectus/sak-incubator",
+   "sha": "2a9f9f2c2e76c4fd303a3e4f3b05b14f4ff9528c",
+   "stars": 10,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "psantus/terraform-aws-WAFJa3FingerPrintBlacklist",
+   "sha": "86fa56443ba61bf728f5a2fc40ce9d9027e9998b",
+   "stars": 10,
+   "license": "MIT"
+  },
+  {
+   "repo": "radzionc/crypto",
+   "sha": "67d0b6f7a920e7e8b2a1f3fbde101e57fe93bbd2",
+   "stars": 10,
+   "license": "MIT"
+  },
+  {
+   "repo": "SM4527/EKS-Terraform",
+   "sha": "c0005bc957d8c36a29dfd693498ca83f00ca6ed9",
+   "stars": 10,
+   "license": "MIT"
+  },
+  {
+   "repo": "aws-samples/sample-agentic-ai-platform-with-agentcore",
+   "sha": "a0b0d48323573a5eda79763fb3ccb6f481755d97",
+   "stars": 9,
+   "license": "MIT-0"
+  },
+  {
+   "repo": "billet-dev/billet",
+   "sha": "4f60269dc1b2c7ad61ba0e12315cd1483b8c06d0",
+   "stars": 9,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "Caliburn-Security/screenshot-service",
+   "sha": "b39a3f1852271e39b1be085970434550996d1537",
+   "stars": 9,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "cisagov/dmarc-import-tf-module",
+   "sha": "bde444907b7e79988d4d8490b3ed29671496d6d0",
+   "stars": 9,
+   "license": "CC0-1.0"
+  },
+  {
+   "repo": "dannylinden/terraform-aws-website-serverless",
+   "sha": "8128c7734b8a928ca830b9abde03d254e8775e2a",
+   "stars": 9,
+   "license": "MIT"
+  },
+  {
+   "repo": "DNXLabs/terraform-aws-openvpn",
+   "sha": "caaf7c5e50a134a07f2adf095a840a3677bb8d67",
+   "stars": 9,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "erankitcs/EventDrivenPythonAWS",
+   "sha": "397afdf38fefec8f23b1d6794e28fbb4eea58b21",
+   "stars": 9,
+   "license": "MIT"
+  },
+  {
+   "repo": "etiennechabert/terraform-aws-sp-autopilot",
+   "sha": "9a28c53cc902312b8fce8cce6af393e831d195f2",
+   "stars": 9,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "gfkse/terraform-aws-airflow-ecs",
+   "sha": "a86b07649dced4204e66babedf058bd9d4268880",
+   "stars": 9,
+   "license": "MIT"
+  },
+  {
+   "repo": "hari-devops-flow/ecs-with-terraform",
+   "sha": "2ceba011c8985f41dfc1d8e17155c7c513cb4195",
+   "stars": 9,
+   "license": "MIT"
+  },
+  {
+   "repo": "iknowjason/MacLab",
+   "sha": "6e75666f74f278f04e1f76ec315cc4ebe34ffde4",
+   "stars": 9,
+   "license": "MIT"
+  },
+  {
+   "repo": "Lmh-java/CloudGym",
+   "sha": "d086872e9a11c1277705a45acda4d309dd18ae07",
+   "stars": 9,
+   "license": "MIT"
+  },
+  {
+   "repo": "Smartbrood/terraform-aws-s3-bucket",
+   "sha": "d99919fd4aa0c1ed0f08e56949c741130e6de286",
+   "stars": 9,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "thomsonreuters/secrets-finder",
+   "sha": "9b2c668405d3f3b1dc3089ce0b0a282412a441fd",
+   "stars": 9,
+   "license": "MIT"
+  },
+  {
+   "repo": "VectorInstitute/ai-deployment",
+   "sha": "f45a6903c1a8dc6a545955125a5b8a3d675833ce",
+   "stars": 9,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "DNXLabs/terraform-aws-eks-cert-manager",
+   "sha": "be2133091b69779815ece5811c0d05e805afe3de",
+   "stars": 8,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "GSA/grace-cloudcustodian",
+   "sha": "fb75f8ea0864a4788d3b80d703658f5a923ce6ec",
+   "stars": 8,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "infrablocks/terraform-aws-vpc-auto-peering-lambda",
+   "sha": "7f2ff6388832b445035faeb376bf3bdd252a6865",
+   "stars": 8,
+   "license": "MIT"
+  },
+  {
+   "repo": "INTENTIUS/choudoufu",
+   "sha": "e5d8947fa3845d9a41c92f2278fd9058c169b9f6",
+   "stars": 8,
+   "license": "MPL-2.0"
+  },
+  {
+   "repo": "JassoftLtd/terraform-aws-concourse",
+   "sha": "84b695dca068beb850ba0c014bc603c28093f1b2",
+   "stars": 8,
+   "license": "MIT"
+  },
+  {
+   "repo": "Nelsonlin0321/ml-bst-movielens1m-recommender-serving",
+   "sha": "83976874fdc747f2f38d3a9db4c59f181ae7a51e",
+   "stars": 8,
+   "license": "MIT"
+  },
+  {
+   "repo": "orionstaking/terraform-aws-chainlink-node",
+   "sha": "6ebbabb0fa83558376e430f4893476a230677f36",
+   "stars": 8,
+   "license": "MIT"
+  },
+  {
+   "repo": "scribd/terraform-aws-recycle-eks",
+   "sha": "713a66f99b5c74468e6692b650b83b7ab46acccf",
+   "stars": 8,
+   "license": "MIT"
+  },
+  {
+   "repo": "SPHTech-Platform/terraform-aws-eks",
+   "sha": "ab32b793b326d8643b0e419eafa91c7981b42a97",
+   "stars": 8,
+   "license": "MIT"
+  },
+  {
+   "repo": "thoughtworks/byor-voting-infrastructure",
+   "sha": "ab21b85de1f90e788aa40f176a0fce67a9df12fd",
+   "stars": 8,
+   "license": "AGPL-3.0"
+  },
+  {
+   "repo": "anthaathi/anthaathi-next",
+   "sha": "48bbe9ec7653a1654b610953d2cc6610909dfdd7",
+   "stars": 7,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "AutoMQ/openmessaging-benchmark",
+   "sha": "3548dda5f9238ce1971b8d7ed3d0d00a3df9673b",
+   "stars": 7,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "axinorm/k3s-multi-master",
+   "sha": "469dde7358d277bb9d7672f127d7a145486eeb2b",
+   "stars": 7,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "cohesity/terraform-provider-cohesity",
+   "sha": "b908264274729e6936326ee35dc804e111c07920",
+   "stars": 7,
+   "license": "MPL-2.0"
+  },
+  {
+   "repo": "DanielDaCosta/cloudwatch-alarms",
+   "sha": "a66ef23cd1bac726ae7ea58faeba627f5e24968a",
+   "stars": 7,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "gchamon/terraform-aws-firezone-vpn",
+   "sha": "07c738bbef20b83bf2a9da7c165b1eb2a3c5c3d0",
+   "stars": 7,
+   "license": "MIT"
+  },
+  {
+   "repo": "imgabrieldev/terraform-aws-self-managed-k8s",
+   "sha": "b0f0d45294743e650610e5d2d1c6a9fc205e8d4e",
+   "stars": 7,
+   "license": "MIT"
+  },
+  {
+   "repo": "joatmon08/terraform-aws-boundary",
+   "sha": "718a2ccc92b92125dc56acc7c18eff0d58226f3b",
+   "stars": 7,
+   "license": "MPL-2.0"
+  },
+  {
+   "repo": "koshian2/terraform-aws-book",
+   "sha": "df5f12f788daea58d3b1791608fc7f132d49e07f",
+   "stars": 7,
+   "license": "MIT"
+  },
+  {
+   "repo": "miketwenty1/terraform-aws-bitcoind",
+   "sha": "08b130073dbe7c9ea9b604b68b9418e8d412ef8f",
+   "stars": 7,
+   "license": "MIT"
+  },
+  {
+   "repo": "namnh240795/populate-aws-service-with-terraform",
+   "sha": "cb1876948d7edfb07db277db1f531f7b55bc02fc",
+   "stars": 7,
+   "license": "MIT"
+  },
+  {
+   "repo": "paulmarsicloud/terraform-aws-openvpn-ephemeral",
+   "sha": "777ba568c882045becc27b79dde0e23ce6dfd63c",
+   "stars": 7,
+   "license": "MIT"
+  },
+  {
+   "repo": "UKHomeOffice/dq-tf-internal-tableau",
+   "sha": "cfc1eaeb2551e35ed6a80a7b531d4410f4f47e6a",
+   "stars": 7,
+   "license": "MIT"
+  },
+  {
+   "repo": "Vitesco-Technologies/tf-traffic-mirror",
+   "sha": "41abc97cc8bb972cbab6806b6cec98b46a34c685",
+   "stars": 7,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "cordonscan/cordon",
+   "sha": "d51c90189cee67e356c0a422a1e2f999fa4cef23",
+   "stars": 6,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "cytopia/terraform-aws-iam-cross-account",
+   "sha": "5439a51611cdb6c45af3dcd3583de8012b01ad6e",
+   "stars": 6,
+   "license": "MIT"
+  },
+  {
+   "repo": "dbl-works/terraform",
+   "sha": "bb9360304d3e4f53bbb6d90ffec5aa233a586279",
+   "stars": 6,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "DNXLabs/terraform-aws-eks-external-dns",
+   "sha": "e6c3f15bede9c9dff3c6ed53b0fdf29687dc7259",
+   "stars": 6,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "giuliocalzo/terraform-aws-es-cleanup",
+   "sha": "a280fa2a6e1c33cd3c970dce7fc781c52367c207",
+   "stars": 6,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "gohypergiant/terraform-aws-s3-static-site",
+   "sha": "3905d6e521a4f89b67868f4621998e626732be80",
+   "stars": 6,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "hendrixroa/terraform-aws-cognito-elasticsearch",
+   "sha": "1b326429a4eefb522101e9a8c19d528d7aa4adf5",
+   "stars": 6,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "infrahouse/terraform-aws-iso27001",
+   "sha": "acd62dfd05ef85f6b830cf71ff42f0c3249bc6dd",
+   "stars": 6,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "insight-infrastructure/terraform-aws-superset",
+   "sha": "1ef14d463abffd7007345276f801ce633fe8f06a",
+   "stars": 6,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "JudeQuintana/cloud-infra-lab",
+   "sha": "31825d0c8f9da57c62b4c95b62976839aa157d3d",
+   "stars": 6,
+   "license": "MIT"
+  },
+  {
+   "repo": "lacework/terraform-aws-agentless-scanning",
+   "sha": "50d0b8b111ff7f22e38d9798281069453f9862f0",
+   "stars": 6,
+   "license": "MIT"
+  },
+  {
+   "repo": "mycroblog/my",
+   "sha": "4ec2583074d5f7fc21baa93c9b6c5ce17822c2d5",
+   "stars": 6,
+   "license": "AGPL-3.0"
+  },
+  {
+   "repo": "oasys/terraform-aws-cloudfront-auth",
+   "sha": "37c19d5e93a7e3d8d070f67baa3d7e6fa3590f8d",
+   "stars": 6,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "OctopusDeploy/HCLParser",
+   "sha": "c573eaffd4b1a392e6c564b8018ace0398981170",
+   "stars": 6,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "OvertureMaps/terraform-aws-overture-tiles",
+   "sha": "007047f9d90838adea49461d1ba5cc66bfb10f39",
+   "stars": 6,
+   "license": "MIT"
+  },
+  {
+   "repo": "rhythmictech/terraform-aws-nexus",
+   "sha": "f8f0c5d24dc29a9f27d7983ca12a686dc98d2da7",
+   "stars": 6,
+   "license": "MIT"
+  },
+  {
+   "repo": "roylines/terraform-ecs",
+   "sha": "91cbcddf6a9a043783ee873432f355d6ebebd968",
+   "stars": 6,
+   "license": "MIT"
+  },
+  {
+   "repo": "teamclairvoyant/terraform-hadoop-talk",
+   "sha": "6e4f930dea61d2e6796bbf8f7ca9dc3b65c174e5",
+   "stars": 6,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "tedivm/terraform-aws-lambda",
+   "sha": "a419eda025d4e686beff1a2ed4c8fb6abc9e9031",
+   "stars": 6,
+   "license": "MIT"
+  },
+  {
+   "repo": "umgc/2025_fall",
+   "sha": "60b968bc124d27831b3a3b28bf88661e7c96da37",
+   "stars": 6,
+   "license": "CC0-1.0"
+  },
+  {
+   "repo": "alizadasaleh/bron_business_api",
+   "sha": "424bb1d67900f637b48598260c1207be4bf2bee2",
+   "stars": 5,
+   "license": "MIT"
+  },
+  {
+   "repo": "asfadmin/CIRRUS-DAAC",
+   "sha": "5aa4992996c5e0c73eb2b81ad759aef7f739fdfe",
+   "stars": 5,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "aws-samples/aft-account-suspend-close-solution",
+   "sha": "54fa95220381203411147e01b6798baacb6ad02d",
+   "stars": 5,
+   "license": "MIT-0"
+  },
+  {
+   "repo": "awslabs/well-architected-lab300-aws-compute-optimiser-collector-terraform-module",
+   "sha": "cafe460cddd3a364308b8c8e01c07da4b3a35a55",
+   "stars": 5,
+   "license": "MIT-0"
+  },
+  {
+   "repo": "babbel/terraform-aws-athena",
+   "sha": "e6d24e6f56aea21e4f6096200085c728bf1cd07e",
+   "stars": 5,
+   "license": "MIT"
+  },
+  {
+   "repo": "Chronote-gg/Chronote",
+   "sha": "591fee6e0cbae85318df72c914204734dc7bc6d3",
+   "stars": 5,
+   "license": "AGPL-3.0"
+  },
+  {
+   "repo": "cisagov/cool-accounts",
+   "sha": "88c2d7c24a98318a317da93ca67d50a88e3e0bad",
+   "stars": 5,
+   "license": "CC0-1.0"
+  },
+  {
+   "repo": "ExpediaGroup/apiary-federation",
+   "sha": "f4980eb65539f3158783f5962605dcdc400796d6",
+   "stars": 5,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "iknowjason/Velociraptorbbc",
+   "sha": "d0bbdcc41c9090a5865c1bc97421a1b07a18adf3",
+   "stars": 5,
+   "license": "MIT"
+  },
+  {
+   "repo": "isovalent/terraform-aws-eks",
+   "sha": "d884b50c88a90659700a7e9c0cff43c7a62bec11",
+   "stars": 5,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "JayNewstrom/recipes",
+   "sha": "1ba6c5e2486aeef28258e93a71adff5d770a5917",
+   "stars": 5,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "jd-116/klemis-kitchen-api",
+   "sha": "261755618d5a6813c97805f46521279f5a412722",
+   "stars": 5,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "msfidelis/linuxtips-curso-containers-ecs-service-module",
+   "sha": "0ae87f8c46fa1dd36fe64d8be8319fb58b258ef8",
+   "stars": 5,
+   "license": "MIT"
+  },
+  {
+   "repo": "navapbc/strata-documentai-api-enterprise",
+   "sha": "84ff3c75f8c63474f9bc9f7596b2da7119d1f273",
+   "stars": 5,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "neillturner/terraform-aws-elb-logs-to-elasticsearch",
+   "sha": "b2adb5e7d5b6948c30d07afb41881efbed7f792a",
+   "stars": 5,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "ninejuan/eks-ai-threat-detection-and-response",
+   "sha": "1dead7e5db28b84a3180f9d2eeaca0aa6433cdf3",
+   "stars": 5,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "OnerInce/telegram-crypto_bot",
+   "sha": "b95db1f705eb8ecd7f83f6d784f45edf9e6ceef3",
+   "stars": 5,
+   "license": "MIT"
+  },
+  {
+   "repo": "oozou/terraform-aws-pritunl-vpn",
+   "sha": "2ff75f742d8eb8225781b75c6486a8c30fbf3a4d",
+   "stars": 5,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "rhythmictech/terraform-aws-datadog",
+   "sha": "bd5ddf1a239f417049b974d3d900958af4ba8b9e",
+   "stars": 5,
+   "license": "MIT"
+  },
+  {
+   "repo": "robolaunch/kubernetes-infrastructure",
+   "sha": "f18d938c56349638b04295ca10609bd92d87dc42",
+   "stars": 5,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "weyderfs/terraform-aws-modules",
+   "sha": "88b613b7122e3eb6da35a53383ed868ee9eb5aa9",
+   "stars": 5,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "0xdeadbeefJERKY/slaw-terraform",
+   "sha": "3ea5663245c94614bd445db3e07ea03fdeae0efe",
+   "stars": 4,
+   "license": "MIT"
+  },
+  {
+   "repo": "AAH20/GRC_Claw",
+   "sha": "221eb1e0043419215d05ff6cf8e927686855affb",
+   "stars": 4,
+   "license": "MIT"
+  },
+  {
+   "repo": "alangley345/aws-prod-infrastructure",
+   "sha": "95e8dfefb791a7c14db2295217db4bbe57912db8",
+   "stars": 4,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "AlexanderRMcNeill/terraform-aws-secured-static-website",
+   "sha": "f1a9cd7311ecdf0ab715f04c078d4ea398643a4a",
+   "stars": 4,
+   "license": "MIT"
+  },
+  {
+   "repo": "bincyber/terraform-aws-remote-state",
+   "sha": "6d18124f9e125b6957e72e00794daa81850ded55",
+   "stars": 4,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "CDCgov/terraform-aws-dibbs-ecr-viewer",
+   "sha": "57f7aa28fb1966416d7a49edf894fa4d65e68204",
+   "stars": 4,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "cisagov/cool-dns-certboto",
+   "sha": "e79746c23fad065bce37cfcccdc7a0f2eb0490e3",
+   "stars": 4,
+   "license": "CC0-1.0"
+  },
+  {
+   "repo": "cisagov/cool-sharedservices-cdm",
+   "sha": "805fa7da47aa10f2ba186bec2757a75f12f0200b",
+   "stars": 4,
+   "license": "CC0-1.0"
+  },
+  {
+   "repo": "cobusbernard/github-meetup-africa-demo",
+   "sha": "a0d3964dffa31715d1bcd77fc2343fcc17647f40",
+   "stars": 4,
+   "license": "MIT"
+  },
+  {
+   "repo": "dgamboaestrada/prowler-terraform-POC",
+   "sha": "354d6ebe6d37f4524f0a6bf7b5549c8e237e87e6",
+   "stars": 4,
+   "license": "MIT"
+  },
+  {
+   "repo": "dsohk/workshops",
+   "sha": "32a16444a604173e7093c39e2efe58441653b8d1",
+   "stars": 4,
+   "license": "MIT"
+  },
+  {
+   "repo": "ExpediaGroup/apiary-lifecycle",
+   "sha": "307b5e754996f7de75c34df74be50920a22c5e1b",
+   "stars": 4,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "hashicorp/terraform-aws-boundary-enterprise-controller-hvd",
+   "sha": "c6fc3a55504e86647121b4128e172a1bf85f6b7c",
+   "stars": 4,
+   "license": "MPL-2.0"
+  },
+  {
+   "repo": "kunduso/amazon-elasticache-redis-tf",
+   "sha": "c531a550b7f08da892673f7dcf2fec0c551e1941",
+   "stars": 4,
+   "license": "Unlicense"
+  },
+  {
+   "repo": "kyle9021/wbc-demo",
+   "sha": "6674cef4055aa525209b98d96db16e77ef46f172",
+   "stars": 4,
+   "license": "MIT"
+  },
+  {
+   "repo": "limorl/monorepo-python-sample",
+   "sha": "d53aba215e5fb69b08d7d771d9f781dca5722966",
+   "stars": 4,
+   "license": "MIT"
+  },
+  {
+   "repo": "lokesh0186/iac-guard-v",
+   "sha": "369b6d00b3248192edee2463384ab12c052479a7",
+   "stars": 4,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "mojomast/swarmussy",
+   "sha": "5914d36a128da1696d9d65af71b9dadeae7e26d0",
+   "stars": 4,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "morbidsteve/dsop",
+   "sha": "4b258d711273557d8617a2cd9920e3ae77642e6e",
+   "stars": 4,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "msfidelis/linuxtips-curso-containers-ecs-cluster-fargate",
+   "sha": "9bde61254d7ee80e2fe7549cb7f716fbbf04108e",
+   "stars": 4,
+   "license": "MIT"
+  },
+  {
+   "repo": "neillturner/terraform-aws-alb-logs-to-elasticsearch",
+   "sha": "94d211fd660821507342bd29ae459a564f472192",
+   "stars": 4,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "OlegGorj/tf-modules-crossclouds-vpc",
+   "sha": "37fdf91899bcb2a50cd7f9d2933d31a359a97888",
+   "stars": 4,
+   "license": "MIT"
+  },
+  {
+   "repo": "polsala/ApocalypsAI",
+   "sha": "1a77af08c8ac753625f86ac922c1c7d465a20d27",
+   "stars": 4,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "portefaix/portefaix-infrastructure",
+   "sha": "881df14b073ff451f8d4d913a2752b72c1acaf89",
+   "stars": 4,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "QuiNovas/terraform-aws-redshift",
+   "sha": "68e4381c2ff0cf0e789ee4128f86e01848f57ff2",
+   "stars": 4,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "steamhaus/kelk-example",
+   "sha": "9e04cc7a4a10a8a0b64a9419e3519cbf8bd7f99d",
+   "stars": 4,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "tenaciousdlg/teleport-terraform",
+   "sha": "1203b520ddcf58c644c5a1458911a0d1ad1f2008",
+   "stars": 4,
+   "license": "AGPL-3.0"
+  },
+  {
+   "repo": "tichex-project/go-tichex",
+   "sha": "4a8347ac8c7cf64fc05e0f2c025015c581a880c4",
+   "stars": 4,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "UKHomeOffice/dq-tf-infra",
+   "sha": "0984b1e4f6bc287430803d7bdc7513d95d1ff842",
+   "stars": 4,
+   "license": "MIT"
+  },
+  {
+   "repo": "zoitech/terraform-aws-concourse",
+   "sha": "79f55ccf6ed459d296c3ecfa898afd8b83db57a7",
+   "stars": 4,
+   "license": "MIT"
+  },
+  {
+   "repo": "amplify-security/opengrep-rules",
+   "sha": "e7643a008ec9027c96dfef7bdf5aedcac3847da8",
+   "stars": 3,
+   "license": "NOASSERTION"
+  },
+  {
+   "repo": "arunvel1988/ANTON",
+   "sha": "d09887fa44a415ca1c5a0b80f0eef090dfb692f7",
+   "stars": 3,
+   "license": "MIT"
+  },
+  {
+   "repo": "aws-ia/terraform-aws-sce-core",
+   "sha": "481e8d1a40f2a6b62710bd95f69884e0c0082d41",
+   "stars": 3,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "aws-samples/sample-private-link-dr-with-r53",
+   "sha": "2573730efeae62778410ccff491102ff4b5c8d27",
+   "stars": 3,
+   "license": "MIT-0"
+  },
+  {
+   "repo": "brokedba/vllm-lab",
+   "sha": "ccbb525332596805c4c9e6e5ea321ab3ae6dfc7f",
+   "stars": 3,
+   "license": "MIT"
+  },
+  {
+   "repo": "camillonunez1998/DevOps-project",
+   "sha": "c38e01173565bfc38eca786592af2b19f4c8ddef",
+   "stars": 3,
+   "license": "MIT"
+  },
+  {
+   "repo": "cisagov/cool-assessment-images-manager-iam",
+   "sha": "0dc0e0db1ce3800084dd4f884a37acd2ca369b64",
+   "stars": 3,
+   "license": "CC0-1.0"
+  },
+  {
+   "repo": "cisagov/publish-egress-ip-terraform",
+   "sha": "80c56aea8cf520d42a4744353061bc119e4382cf",
+   "stars": 3,
+   "license": "CC0-1.0"
+  },
+  {
+   "repo": "cityofasheville/bedrock2",
+   "sha": "292319554472ae1f3365e092e9ad877ac2a69171",
+   "stars": 3,
+   "license": "GPL-3.0"
+  },
+  {
+   "repo": "csr1000v/Terraform_CSR_AWS_HAv3",
+   "sha": "46447dadac41a8c9ed9a8cea2e47bb891dccb83d",
+   "stars": 3,
+   "license": "MIT"
+  },
+  {
+   "repo": "DoSomethingArchive/infrastructure",
+   "sha": "dd3aad909b7c62862dec9f726dbd98bea52f09dc",
+   "stars": 3,
+   "license": "MIT"
+  },
+  {
+   "repo": "dwp/dataworks-aws-corporate-data-ingestion",
+   "sha": "b8147d5983d587375880eaab53a734adf13f3398",
+   "stars": 3,
+   "license": "ISC"
+  },
+  {
+   "repo": "ebu/mcma-projects-dotnet",
+   "sha": "115adcc97fa5af8c47bd36845aac636212038504",
+   "stars": 3,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "ExpediaGroup/apiary-authorization",
+   "sha": "7241366940226d44d96f7c0ea0d8ce5d3f112c8f",
+   "stars": 3,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "expel-io/terraform-aws-cloudtrail",
+   "sha": "e23ed3847c4a69303c1e85b369b5a22ee4c7621e",
+   "stars": 3,
+   "license": "MIT"
+  },
+  {
+   "repo": "giuliocalzo/terraform-aws-vault-raft",
+   "sha": "0b1edb66e55f32b59b53092b44ca919687b16bd1",
+   "stars": 3,
+   "license": "WTFPL"
+  },
+  {
+   "repo": "graymeta/terraform-aws-irisanywhere",
+   "sha": "ae6966d1eb81a4124727dc120c161be376f6575d",
+   "stars": 3,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "hi1280/aws-lambda-container-cicd-example",
+   "sha": "c516f18d3c7015eb9c16dc3288410a740f661d2f",
+   "stars": 3,
+   "license": "MIT"
+  },
+  {
+   "repo": "honeycombio/field-utils",
+   "sha": "d976feb158ae847f264ab58181b666c1a8ca57f6",
+   "stars": 3,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "humanmade/shield-custom-aws-config-rule",
+   "sha": "0288faaa1c7d8947dbc22d3ab8414ea58a2cd286",
+   "stars": 3,
+   "license": "MIT"
+  },
+  {
+   "repo": "infrablocks/terraform-aws-ecs-route53-registration",
+   "sha": "984e0ed64fa44c05db63782f5d23534667844bcc",
+   "stars": 3,
+   "license": "MIT"
+  },
+  {
+   "repo": "jetbrains-infra/terraform-aws-s3-bucket-as-readonly-cloudfront-origin",
+   "sha": "b1ddf48c428b2b91e68ae08c58e06479f2dbdd73",
+   "stars": 3,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "kierandidi/terraform-aws-emrserverless",
+   "sha": "ac245058f37e55ba66dd971a68442221ac335ba8",
+   "stars": 3,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "loganmarchione/homelab-infra-terraform",
+   "sha": "e561a3f228844e1d8359972dbe76462a39f34820",
+   "stars": 3,
+   "license": "MIT"
+  },
+  {
+   "repo": "lyang/aws-dev-env-template",
+   "sha": "79111872d23b3602c849da4dc6059a0f071476a9",
+   "stars": 3,
+   "license": "MIT"
+  },
+  {
+   "repo": "MadAppGang/meroku",
+   "sha": "416126b10a83fce2064f3a2294d2d9efa89cebb0",
+   "stars": 3,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "massdriver-cloud/iac-bench",
+   "sha": "e8aba233dcc1596db9d01044d85b9d46176017e8",
+   "stars": 3,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "mattermost/mattermost-cloud-monitoring",
+   "sha": "ee7e8e715de7ee9f1a0d565334a476c85aaff31f",
+   "stars": 3,
+   "license": "Apache-2.0"
+  },
+  {
+   "repo": "ministryofjustice/coat-tag-validator",
+   "sha": "5542390f2196634a02ea0ed210ac661c4a2331af",
+   "stars": 3,
+   "license": "MIT"
+  },
+  {
+   "repo": "pdz1804/capstone-project",
+   "sha": "8ac760f83f2e2c4c5b50706175ab8f19934b1a29",
+   "stars": 3,
+   "license": "MIT"
+  }
+ ]
+}

@@ -6,8 +6,11 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ### Fixed
 - `contract check --source` (and the Claude Code hook that runs it on each edit) now judges separate rule resources (`aws_vpc_security_group_ingress_rule`, `aws_security_group_rule`) beside a contracted security group (#102). Before, a rule added in another file, such as `rules.tf`, wasn't checked when only that file was edited, and one that named the group through a variable or data source wasn't seen at all. A rule that names the group is judged with its inline rules (BLOCK when it opens a denied source); one whose target or values can't be read is UNKNOWN, never PASS. The fix path still stops on groups with separate rule resources.
+- Locate stops when a resource is declared more than once in its directory and lists each place. Before, it took the first declaration, which could be the wrong file (found by the benchmark's real-world corpus).
+- The security-group fix now also stops when a separate rule resource names the group by index (`aws_security_group.web[0].id`). Before, it didn't see that rule.
 
 ### Added
+- Benchmark v2 (`bench/`): a pinned corpus of 300 public Terraform repos (`bench.wild`), 52 labeled agent changes for the gate (`bench.gate`), an LLM-baseline harness (not run yet), a weekly workflow that signs its results, and a report in `docs/reports/benchmark-v2-2026-12.md`.
 - The MCP server is listed in the official MCP Registry after each release: `.github/workflows/mcp-registry.yml` runs when Release succeeds, signs in with GitHub OIDC (no stored token) and publishes `server.json` with a pinned, signature-checked `mcp-publisher`.
 - README badges: PyPI version, CI, Python versions and license.
 

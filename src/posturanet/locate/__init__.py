@@ -13,7 +13,7 @@ from typing import Any
 from posturanet.errors import StageStop
 from posturanet.locate.backend import S3Fetch, find_s3_backend
 from posturanet.locate.codeowners import find_codeowners, owners_for
-from posturanet.locate.hcl_index import find_module_source, find_resource_block, is_local_source
+from posturanet.locate.hcl_index import find_module_source, find_resource_blocks, is_local_source
 from posturanet.locate.tfstate import (
     StateMatch,
     addresses_named,
@@ -149,14 +149,21 @@ def resolve_block(
 ) -> tuple[Path, int, Path, list[str]]:
     """(module directory, block line, block file, reasoning) for a state match."""
     directory, steps = module_dir(match, repo, config)
-    block = find_resource_block(directory, match.type, match.name)
-    if block is None:
+    blocks = find_resource_blocks(directory, match.type, match.name)
+    if not blocks:
         raise StageStop(
             "locate",
             f'resource "{match.type}" "{match.name}" not found in {_rel(directory, repo)}/',
             ["check that the state matches this checkout (right branch or workspace)"],
         )
-    return directory, block.line, block.file, steps
+    if len(blocks) > 1:
+        where = ", ".join(f"{b.file.name}:{b.line}" for b in blocks)
+        raise StageStop(
+            "locate",
+            f'resource "{match.type}" "{match.name}" is declared {len(blocks)} times: {where}',
+            ["keep one declaration (override files and commented-out copies count), then re-run"],
+        )
+    return directory, blocks[0].line, blocks[0].file, steps
 
 
 # Resources whose fix acts on another resource: read that resource's id from state instead.
