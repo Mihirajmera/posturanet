@@ -77,6 +77,7 @@ class SourceRule:
     target: Literal["this", "other", "unknown"]
     rules: list[Rule] | None  # None: not literal values, so PosturaNet can't read them
     files: list[str]  # its own file, and the module calls that lead to it
+    indexed: bool = False  # names the group through count or for_each: maybe another instance
 
     def opens(self, c: BehaviorContract) -> list[NetRule]:
         from posturanet.validate.invariants import deny_holds  # `validate` imports this module
@@ -103,6 +104,10 @@ def source_rules(repo: Path, tree: Tree, group: str) -> list[SourceRule]:
             return "other"
         return "unknown" if t.indexed else "this"
 
+    def indexed(inst: Instance, expr: str | None) -> bool:
+        t = tree.resolve(inst, expr)
+        return t is not None and t.indexed and (t.path, t.resource) == (path, local)
+
     for inst in tree.instances:
         calls = [_rel(repo, h.file) for h in inst.calls]
         for file, text in inst.texts:
@@ -118,6 +123,7 @@ def source_rules(repo: Path, tree: Tree, group: str) -> list[SourceRule]:
                         target(inst, attr_expr(header, "security_group_id")),
                         _literal_rules(text, line, m.group(1)),
                         [rel, *calls],
+                        indexed(inst, attr_expr(header, "security_group_id")),
                     )
                 )
     for inst, h in tree.remote:
@@ -336,6 +342,14 @@ def read_group(
     inline = parse_security_group(file, line, rtype, name)
     every = source_rules(repo, read_tree(root, repo), address)
     mine = [r for r in every if r.target == "this" and r.rules != []]
+    by_index = next((r for r in every if r.indexed and r.rules != []), None)
+    if by_index:
+        raise StageStop(
+            "fix",
+            f"{by_index.address} ({by_index.file_rel}:{by_index.line}) names the group by index "
+            "(count or for_each); not supported",
+            ["fix this group by hand"],
+        )
     if not mine:
         maybe = [r for r in every if r.target == "unknown" and _may_open(r)]
         if maybe and not any(b.is_open for b in inline.blocks):
