@@ -256,7 +256,7 @@ Wiz, Orca and Prisma Cloud exports (FR-4d, `ingest/vendors.py`) become a `Findin
 | Internal, rare or one-off | `needs_review` (kept, labeled) |
 | Internet, rare or one-off | `not_kept`, reason "likely a scanner" |
 | Internet, average under 2,000 bytes per flow | `not_kept`, reason "scan-sized flows" |
-| Any other internet source | `needs_review`, reason "confirm who owns it" |
+| Any other internet source | `needs_review`, reason "confirm who owns it"; the PR is a draft and the contract check UNKNOWN until a person decides (#110) |
 
 `not_kept` sources are left out of the fix and listed in the PR. A human keeps one by moving it to `must_allow`; regeneration keeps that choice. Byte counts are optional: without them only the rare/one-off rule applies.
 
@@ -421,7 +421,7 @@ Offline export (`--evidence-file`): `{"account", "window": {"from", "to"}, "buck
   - deny: ∀ d ∈ must_deny, ∀ r: use_r → ¬overlap_beyond_allowed(r, d)
   - quota: Σ use_r ≤ rules_quota − rules_not_in_scope
 - **Objective (Optimize, lexicographic):** minimize total exposed addresses, then the number of rules.
-- **Result:** the rule set → `hcl_render.py` rewrites only the target's `ingress` blocks or the `aws_vpc_security_group_ingress_rule` resources, keeping the repo's style (inline vs separate resources, descriptions).
+- **Result:** the rule set → `hcl_render.py` rewrites only the target's `ingress` blocks; `rule_resources.py` rewrites only the open `aws_vpc_security_group_ingress_rule` and `aws_security_group_rule` resources (#115), keeping the repo's style (inline vs separate resources, descriptions).
 - **UNSAT** → StageStop ("observed traffic needs rules that would violate must_deny: …").
 
 ### 8.2 IAM least privilege (R3)
@@ -433,7 +433,7 @@ No LLM is called today: explanations in the PR body come from templates. If one 
 ## 9. Validation runner
 Runs in a temp copy of the repo. Steps: write the diff → `terraform fmt -check` → `terraform init -backend=…` (read-only credentials) → `validate` → `plan -out` → `show -json` → plan-scope analysis → invariants (Z3 on the planned SG config) → finding re-check (the reused check logic on the planned attributes) → optional tflint/checkov → guardrails. Timeouts per step (default 300 s). A timeout means INCOMPLETE.
 
-**Plan scope rule:** `resource_changes` must contain only the target address (or its rule child resources) with `actions` ⊆ {`update`} or, for separate rule resources, {`create`,`delete`} of rules belonging to the target. Anything else → FAIL.
+**Plan scope rule:** `resource_changes` must contain only the target address (or its rule child resources) with `actions` ⊆ {`update`} or, for separate rule resources, exactly the expected `create`, `update`, replace or `delete` of each rule resource, with the group itself unchanged. Drift is then checked against the group's live ingress in the plan, and the planned rules are read from the rule resources. Anything else → FAIL.
 
 ## 10. Delivery
 - Branch: `posturanet/<fix_type>/<short-address>-<idempotency[:8]>`.
@@ -467,7 +467,7 @@ posturanet contract build <resource> [--evidence-file flows.json] [--window 90d]
 posturanet contract check --plan tfplan.json          # exit 5 on BLOCK, 3 on UNKNOWN
 posturanet contract check --source [--file x.tf]      # offline, from HCL; same exit codes
            [--github-check --sha <commit>]            # publish a "PosturaNet contract" check run
-posturanet hook claude-code                           # Claude Code hook (stdin event): PostToolUse on edits, PreToolUse on Bash
+posturanet hook claude-code                           # Claude Code hook (stdin event): PostToolUse on edits, PreToolUse on Bash and on edits to contracts/config
 posturanet mcp                                        # read-only MCP server (stdio)
 posturanet verify <pr-url|owner/repo#n|n> [--open-pr] [--state s.json] [--rejects-file r.json] [--applied-at ISO] [--window 72h] [--offline]
 posturanet outcomes preview <run.json>...              # what the opt-in outcome share would send; sends nothing
@@ -613,11 +613,11 @@ Without `missing_hours`, coverage counts only hours that have records (conservat
 
 **Plans read only.** `terraform plan` runs with `-lock=false -input=false` in a temp copy. A state lock would be a write to the backend.
 
-**Contract check, two inputs (R1.5).** `gate.check_plan` judges `terraform show -json` output and is exact within `model_scope`. `gate.check_source` judges the HCL in the checkout with the same Z3 allow check and deny set check, offline, for editor and agent hooks. It resolves each contract's address through local `module` blocks to the resource block; remote modules, `dynamic` blocks and non-literal values are UNKNOWN, never PASS. Separate rule resources (`aws_vpc_security_group_ingress_rule`, `aws_security_group_rule`) in the group's directory are judged with it: one that names the group (`aws_security_group.<name>.id`) adds its literal rules to the group's, so it can break `must_deny` or keep a `must_allow` source; one that names no group it can resolve and would open a `must_deny` source, or whose values aren't literal, is UNKNOWN. With `--file`, an edit to such a rule file brings the group's contract into scope (#102). Rules declared in other modules aren't judged yet (#103). A group is checked only if it has a contract. Results carry the contract line of each broken rule and the resource's file:line, used for check-run annotations and the `caused by` line.
+**Contract check, two inputs (R1.5).** `gate.check_plan` judges `terraform show -json` output and is exact within `model_scope`. `gate.check_source` judges the HCL in the checkout with the same Z3 allow check and deny set check, offline, for editor and agent hooks. It resolves each contract's address through local `module` blocks to the resource block; remote modules, `dynamic` blocks, non-literal values, prefix lists, a second definition of the resource, and override, `.tf.json` or `.tofu` files in its directory are UNKNOWN, never PASS. So is an edited file whose directory should hold the contracted resource and doesn't. An unexpected error while judging one contract makes that contract UNKNOWN. Separate rule resources (`aws_vpc_security_group_ingress_rule`, `aws_security_group_rule`) in any module reachable through local sources (`locate/modules.py`) are judged with it: one that names the group, directly or through a variable, local or module output, adds its literal rules to the group's, so it can break `must_deny` or keep a `must_allow` source; one that names no group it can resolve and would open a `must_deny` source, or whose values aren't literal, is UNKNOWN. With `--file`, an edit to such a rule file brings the group's contract into scope (#102), and so does an edit to a module call that leads to it (#103). A remote module given the group's id is UNKNOWN. A contract follows its resource through `moved` blocks and a plan's `previous_address`, and stays UNKNOWN until it names the new address (#104). For `iam` contracts, other policies attached to the same principals are judged as well (`iamfix/attach.py`, #105): unreadable ones are UNKNOWN unless a person lists them in the contract's `reviewed_policies`; group membership isn't modeled. A group is checked only if it has a contract. Results carry the contract line of each broken rule and the resource's file:line, used for check-run annotations and the `caused by` line.
 
 **Check runs.** One `PosturaNet contract` check run per commit (the PR head SHA, not the merge commit). PASS → `success`, BLOCK → `failure`, UNKNOWN → `neutral` with an explanation. At most 50 annotations. Needs `checks: write`; nothing else is written.
 
-**Agent hook.** `posturanet hook claude-code` reads only `tool_input.file_path` from the event, runs the source check on that file, and answers with `{"decision": "block", "reason": …}` on BLOCK or `additionalContext` on UNKNOWN. It always exits 0, so a PosturaNet error never breaks the agent's session. The repo root is the nearest directory above the file holding `.posturanet.yml`.
+**Agent hook.** `posturanet hook claude-code` reads only `tool_input.file_path` from the event, runs the source check on that file, and answers with `{"decision": "block", "reason": …}` on BLOCK or `additionalContext` on UNKNOWN. It always exits 0, so a PosturaNet error never breaks the agent's session; an unexpected error is reported as UNKNOWN after an edit, or asks the user before a tool runs. Before `Edit`, `Write` or `MultiEdit` on a contract, `.posturanet.yml` or the exceptions file it asks the user. Threats and limits: [security/threat-model.md](security/threat-model.md). The repo root is the nearest directory above the file holding `.posturanet.yml`.
 
 **Idempotency.** Key = `sha256(finding_id + contract_sha + diff_sha)`, where `contract_sha` covers only the rules (not counts or dates). The PR body carries the key and a finding marker; an open PR for the same finding is updated (or left alone if the key matches), never duplicated. Before writing, the base branch's copy of each changed file must equal the local original.
 

@@ -7,6 +7,13 @@ Claude Code calls `posturanet hook claude-code`:
 - as a PreToolUse hook on Bash (FR-55). A command that destroys infrastructure or data
   (`terraform destroy`, `apply -auto-approve`, `aws rds delete-db-instance`, ...) is sent back
   to the user to approve instead of running on the agent's say-so.
+- as a PreToolUse hook on Edit/Write. An edit to a contract, `.posturanet.yml` or the
+  accepted-risk exceptions is sent to the user to approve, so an agent can't weaken the rules
+  it is checked against.
+
+Limits: an edit made through Bash (`sed -i`, `cat >`) isn't seen by the PostToolUse check, and
+the command patterns are a guard rail, not a sandbox. `contract check --plan` in CI is the
+check to rely on.
 
 The event JSON is untrusted data: only `hook_event_name`, `tool_name`, `tool_input.file_path`
 and `tool_input.command` are read from it.
@@ -22,9 +29,12 @@ from posturanet.destructive import destructive_command
 from posturanet.errors import PosturaNetError
 from posturanet.gate import GateResult, check_source
 from posturanet.models.config import load_config
+from posturanet.outcomes import EXCEPTIONS_FILE
 from posturanet.output.console import render_gate
 
 CONFIG_FILE = ".posturanet.yml"
+TF_SUFFIXES = (".tf", ".tf.json", ".tofu", ".tofu.json")
+EDIT_TOOLS = ("Edit", "Write", "MultiEdit")
 
 
 def find_repo(file: Path, fallback: Path) -> Path:
@@ -38,20 +48,62 @@ def find_repo(file: Path, fallback: Path) -> Path:
 def _event(event_text: str) -> dict[str, object]:
     try:
         event = json.loads(event_text)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, RecursionError):
         return {}
     return event if isinstance(event, dict) else {}
 
 
-def _edited_file(event: dict[str, object]) -> Path | None:
+def _target(event: dict[str, object]) -> Path | None:
     tool_input = event.get("tool_input")
     path = tool_input.get("file_path") if isinstance(tool_input, dict) else None
-    if not isinstance(path, str):
+    return Path(path) if isinstance(path, str) and path else None
+
+
+def _edited_file(event: dict[str, object]) -> Path | None:
+    file = _target(event)
+    if file is None:
         return None
-    file = Path(path)
-    if file.suffix == ".tf" or cfn_template.maybe_template(file) is not None:
+    # .tf.json and OpenTofu files are Terraform too; the gate reports them UNKNOWN
+    if file.name.endswith(TF_SUFFIXES) or cfn_template.maybe_template(file) is not None:
         return file
     return None  # any other file, including YAML/JSON that isn't a CloudFormation template
+
+
+def _guards_file(file: Path, repo: Path) -> bool:
+    """True for the files that decide what the gate allows: the config (allow_destroy), the
+    accepted-risk exceptions and the contracts. An agent shouldn't change them on its own."""
+    root = find_repo(file, repo)
+    try:
+        config, _ = load_config(root)
+        contracts = config.contracts.dir
+    except PosturaNetError:
+        contracts = "posturanet/contracts"
+    target = file.resolve()
+    guarded = [root / CONFIG_FILE, root / EXCEPTIONS_FILE]
+    return target in {p.resolve() for p in guarded} or target.is_relative_to(
+        (root / contracts).resolve()
+    )
+
+
+def _ask(reason: str) -> str:
+    out = {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "ask",
+            "permissionDecisionReason": reason,
+        }
+    }
+    return json.dumps(out) + "\n"
+
+
+def _pre_edit(event: dict[str, object], repo: Path) -> str:
+    file = _target(event)
+    if file is None or not _guards_file(file, repo):
+        return ""
+    return _ask(
+        f"PosturaNet: {file.name} decides what the contract check allows. A person should "
+        "approve this change; an agent must not weaken a contract or allow_destroy on its own."
+    )
 
 
 def _context(text: str) -> str:
@@ -75,25 +127,31 @@ def _pre_bash(event: dict[str, object]) -> str:
     what = destructive_command(command) if isinstance(command, str) else None
     if what is None:
         return ""
-    reason = (
+    return _ask(
         f"PosturaNet: this command {what}. A person should approve it after reading the plan. "
         "Prefer a plan the user reviews (terraform plan -out, then terraform apply of that plan)."
     )
-    out = {
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "ask",
-            "permissionDecisionReason": reason,
-        }
-    }
-    return json.dumps(out) + "\n"
 
 
 def claude_code(event_text: str, repo: Path) -> str:
-    """Hook stdout. Empty when there is nothing to say."""
+    """Hook stdout. Empty when there is nothing to say. Never raises: an unexpected error is
+    reported as UNKNOWN (after an edit) or a question to the user (before a tool runs), since a
+    crashed hook would let the tool call through unchecked."""
     event = _event(event_text)
+    try:
+        return _claude_code(event, repo)
+    except Exception as exc:  # noqa: BLE001 (fail closed, see docstring)
+        why = f"PosturaNet could not check this ({type(exc).__name__}); review it by hand."
+        if event.get("hook_event_name") == "PreToolUse":
+            return _ask(why)
+        return _context(why) + "\n"
+
+
+def _claude_code(event: dict[str, object], repo: Path) -> str:
     if event.get("hook_event_name") == "PreToolUse":
-        return _pre_bash(event) if event.get("tool_name") == "Bash" else ""
+        if event.get("tool_name") == "Bash":
+            return _pre_bash(event)
+        return _pre_edit(event, repo) if event.get("tool_name") in EDIT_TOOLS else ""
     file = _edited_file(event)
     if file is None or not file.is_file():
         return ""

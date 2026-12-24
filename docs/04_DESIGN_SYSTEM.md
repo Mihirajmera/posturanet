@@ -250,7 +250,7 @@ PosturaNet re-checks the finding and watches for blocked traffic from kept sourc
 ```
 
 ### 6.3 Labels
-`posturanet` (always) · `security` · `risk:low|medium|high` · `needs-review` (when any needs-review source exists).
+`posturanet` (always) · `security` · `risk:low|medium|high` · `needs-review` (when any needs-review source exists). A PR with an unconfirmed internet source opens as a draft, with a **Not ready to merge** line above the summary table.
 
 ### 6.4 Contract-update PR (Pro, FR-52)
 Title `PosturaNet: update contract for <contract file stem>` (no emoji: nothing in AWS changes). Body: the FR-28 markers (issue `contract-refresh@<address>`), one sentence saying nothing in AWS changed, a Contract / Evidence table, `New since approval (proposed additions)` (Section · Entry · Seen), `Not seen in the window (flagged, not removed)` with the rare-job warning, and `Before you merge`: confirm owners, decide on flagged entries, set `status: approved`, `approved_by`, `approved_at`. Labels `posturanet`, `contract-update`.

@@ -4,13 +4,48 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
-### Fixed
-- `contract check --source` (and the Claude Code hook that runs it on each edit) now judges separate rule resources (`aws_vpc_security_group_ingress_rule`, `aws_security_group_rule`) beside a contracted security group (#102). Before, a rule added in another file, such as `rules.tf`, wasn't checked when only that file was edited, and one that named the group through a variable or data source wasn't seen at all. A rule that names the group is judged with its inline rules (BLOCK when it opens a denied source); one whose target or values can't be read is UNKNOWN, never PASS. The fix path still stops on groups with separate rule resources.
-- Locate stops when a resource is declared more than once in its directory and lists each place. Before, it took the first declaration, which could be the wrong file (found by the benchmark's real-world corpus).
-- The security-group fix now also stops when a separate rule resource names the group by index (`aws_security_group.web[0].id`). Before, it didn't see that rule.
-
 ### Added
 - Benchmark v2 (`bench/`): a pinned corpus of 300 public Terraform repos (`bench.wild`), 52 labeled agent changes for the gate (`bench.gate`), an LLM-baseline harness (not run yet), a weekly workflow that signs its results, and a report in `docs/reports/benchmark-v2-2026-12.md`.
+- Security-group fixes for rules declared as separate resources (#115): the open `aws_vpc_security_group_ingress_rule` or `aws_security_group_rule` is narrowed in place, more rules are added next to it when needed, and an unused one is removed. Same evidence, contract and checks as inline rules; the plan may change only those rules. It stops when a group has both inline and separate rules, when values aren't literal, or when an open rule uses `count`, `for_each` or a lifecycle rule that can block the change. AWS may refuse new connections for a few seconds while Terraform swaps the rules, and the PR says so.
+- A stop for a value set through a variable or local names the file and line of its literal, when the same module has one (#116).
+
+### Fixed
+- Locate stops when a resource is declared more than once in its directory and lists each place. Before, it took the first declaration, which could be the wrong file (found by the benchmark's real-world corpus).
+- Quoted numbers such as `from_port = "22"` are read (#116).
+
+### Fixed (safety: the gate gaps listed in 0.5.7)
+- `ingress = [...]` written as a list is no longer read as "no rules" (#117). The fix stops with that reason, and the source contract check is UNKNOWN.
+- Contract gate, other modules (#103): a security-group rule in any local module is judged against the group's contract, whether it names the group directly or through a variable, local or module output. One that can't be traced and would open a denied source is UNKNOWN, and so is a remote module that is given the group's id.
+- Contract gate, moved resources (#104): a contract follows its resource through `moved` blocks, `count` and `for_each`. The result is never PASS until the contract names the new address, so later changes aren't missed.
+- Contract gate, IAM attachments (#105): other managed or inline policies on a contracted policy's roles, users and groups are judged too. One that brings back a removed wildcard, or denies a needed action, BLOCKs; one that can't be read, and detaching the contracted policy, is UNKNOWN. List a policy you have checked under `reviewed_policies` in the contract. Group membership isn't judged.
+- Security-group fixes with an internet source nobody has confirmed (#110): the fix still keeps the source, so nothing breaks by accident, but the pull request opens as a draft and the contract check is UNKNOWN until a person confirms or removes each one. **This also applies to contracts you already have:** one with an internet source under `needs_review` is UNKNOWN the next time its group changes. Move the source to `must_allow` with an owner, or delete it from the contract and the code.
+
+## [0.5.7] - 2026-12-24
+
+**Security release. Upgrade from 0.5.6 or earlier.** Some changes that used to PASS the contract gate are now BLOCK or UNKNOWN, so a CI job that was green can stop. Known gaps: rules in other modules (#103), `moved` blocks (#104), IAM policy attachments (#105) and unconfirmed internet sources in a draft fix (#110).
+
+### Fixed (safety, from the 2026-12 internal security assessment)
+0.5.6 and earlier are affected; upgrade. Details: [docs/security/internal-assessment-2026-12.md](docs/security/internal-assessment-2026-12.md).
+- Contract gate, network: a wide range split into many narrow ones, protocol `all`, and Cloud Control (`awscc`) ingress rules now BLOCK. Prefix lists, rule values or groups known only at apply, and a separate rule that is narrowed or moved to another group are UNKNOWN. All of these could PASS before.
+- Contract gate, IAM: every spelling of a removed wildcard BLOCKs (`s3:**`, `*:*`). A `Deny` with `NotAction` or a resource pattern is UNKNOWN.
+- Contract gate, S3: a policy that allows everyone except some (`NotPrincipal`) BLOCKs. One that allows everyone under a condition, one for a bucket known only at apply, and a second public access block for the bucket are UNKNOWN.
+- `contract check --source` is UNKNOWN when an override file, `.tf.json` or OpenTofu file sits beside a contracted resource, when the resource is defined twice (one may be in a comment), when an edit deletes or renames it, and when a CloudFormation template uses a macro, a prefix list or a duplicate key. Unquoted and commented resource headers are read.
+- `contract check --plan` refuses JSON that isn't a plan, and is UNKNOWN for a plan that failed or deferred changes. Contracts named `*.yml` are read too.
+- An unexpected error while checking a contract is UNKNOWN, and a crash in the Claude Code hook asks the user or reports UNKNOWN, instead of letting the change through.
+- A contract, module source or symlink that leads outside the repo stops the run.
+- Malformed, very deep or alias-expanding findings, plans, contracts and templates end in a clear error, not a traceback.
+
+### Changed
+- The Claude Code hook asks a person before an agent edits a contract, `.posturanet.yml` or `.posturanet/exceptions.yaml`, and recognises more destroy and unreviewed-apply commands (`pulumi up --yes`, `cdk deploy --require-approval never`, `TF_CLI_ARGS`, plan and apply in one command, more AWS CLI deletes). If you copied `integrations/claude-code/settings.json`, copy it again: the PreToolUse matcher is now `Bash|Edit|Write|MultiEdit`.
+
+### Fixed
+- `contract check --source` (and the Claude Code hook that runs it on each edit) now judges separate rule resources (`aws_vpc_security_group_ingress_rule`, `aws_security_group_rule`) beside a contracted security group (#102). Before, a rule added in another file, such as `rules.tf`, wasn't checked when only that file was edited, and one that named the group through a variable or data source wasn't seen at all. A rule that names the group is judged with its inline rules (BLOCK when it opens a denied source); one whose target or values can't be read is UNKNOWN, never PASS. The fix path still stops on groups with separate rule resources.
+- Windows: redirected output with characters outside the locale code page, such as `posturanet fix ... --format json > run.json`, is written as UTF-8 (#111). Before, it crashed with `UnicodeEncodeError` and left an empty file.
+- Windows: `TF_VAR_*` variables with lowercase names now reach PosturaNet's own `terraform plan`, and `cdk synth` gets variable names in their original case too. Before, the names were upper-cased and Terraform said "No value for required variable".
+
+### Added
+- `docs/security/`: a threat model and the December 2026 internal security assessment (not a penetration test).
+- Fuzz targets for findings, HCL and the gate, run in CI with ClusterFuzzLite, and a Bandit scan with a reviewed baseline.
 - The MCP server is listed in the official MCP Registry after each release: `.github/workflows/mcp-registry.yml` runs when Release succeeds, signs in with GitHub OIDC (no stored token) and publishes `server.json` with a pinned, signature-checked `mcp-publisher`.
 - README badges: PyPI version, CI, Python versions and license.
 

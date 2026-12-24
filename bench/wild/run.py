@@ -56,6 +56,7 @@ from posturanet.locate.hcl_index import find_resource_block
 from posturanet.models.config import load_config
 from posturanet.pipeline import Context, run_fix
 from posturanet.s3fix import FLAG_NAMES
+from posturanet.synth.rule_resources import _literal_rules, rule_side
 from posturanet.synth.sg_rules import Rule, parse_security_group
 from posturanet.validate.tf import TfResult
 
@@ -116,8 +117,10 @@ def _values(root: Path) -> dict[str, Any]:
             address = f"{rtype}.{name}"
             try:
                 if rtype == "aws_security_group":
-                    sg = parse_security_group(tf, line, rtype, name, separate_rules_ok=True)
-                    out[address] = {"ingress": _ingress(sg.rules())}
+                    sg = parse_security_group(tf, line, rtype, name)
+                    out[address] = {"id": f"sg-{name}", "ingress": _ingress(sg.rules())}
+                elif rtype in _RULES:
+                    out[address] = _rule_values(rtype, text, line)
                 elif rtype == "aws_s3_bucket_public_access_block":
                     out[address] = {
                         f: (None if (v := lookup(text, line, f)) in (ABSENT, BLOCK) else v)
@@ -135,6 +138,32 @@ def _values(root: Path) -> dict[str, Any]:
             except (StageStop, Unsupported, ValueError):
                 continue
     return out
+
+
+def _rule_values(rtype: str, text: str, line: int) -> dict[str, Any]:
+    """A separate ingress rule as the provider reports it, on the group it names."""
+    group = {"security_group_id": f"sg-{owner_name(rtype, text, line)}"}
+    rules = _literal_rules(text, line, rtype)
+    if not rules:
+        raise ValueError("not an ingress rule from literal address ranges")
+    if rtype == "aws_security_group_rule":
+        entries = _ingress(rules)
+        merged = {k: sum((e[k] for e in entries), []) for k in ("cidr_blocks", "ipv6_cidr_blocks")}
+        return {**entries[0], **merged, **group, "type": "ingress"}
+    (r,) = rules
+    ports = {"from_port": r.from_port, "to_port": r.to_port, "ip_protocol": r.proto}
+    return {"cidr_ipv6" if ":" in r.cidr else "cidr_ipv4": r.cidr, **ports, **group}
+
+
+def _live(values: dict[str, Any], address: str) -> dict[str, Any]:
+    """A group as AWS shows it: its inline rules and its separate ones."""
+    group = values[address]
+    ingress = list(group["ingress"])
+    for a, v in values.items():
+        if a.split(".")[0] in _RULES and v["security_group_id"] == group["id"]:
+            rules = rule_side({"type": a.split(".")[0], "change": {"before": v}}, "before")
+            ingress += _ingress(rules)
+    return {**group, "ingress": ingress}
 
 
 def _ingress(rules: list[Rule]) -> list[dict[str, Any]]:
@@ -181,6 +210,8 @@ class WildTerraform:
             if a == b:
                 continue
             actions = ["create"] if b is None else ["delete"] if a is None else ["update"]
+            if address.startswith("aws_security_group_rule.") and b and a:
+                actions = ["delete", "create"]  # its sources can't change in place
             changes.append(
                 {
                     "address": self.indexed if _INDEX.sub("", self.indexed) == address else address,
@@ -189,6 +220,13 @@ class WildTerraform:
                     "change": {"actions": actions, "before": b, "after": a},
                 }
             )
+        for address, value in self.before.items():  # unchanged groups with separate rules
+            if address.split(".")[0] == "aws_security_group" and value == after.get(address):
+                live = _live(self.before, address)
+                if live != value:
+                    same = {"actions": ["no-op"], "before": live, "after": live}
+                    kind = {"mode": "managed", "type": "aws_security_group"}
+                    changes.append({"address": address, **kind, "change": same})
         return TfResult(True, ""), {"format_version": "1.2", "resource_changes": changes}
 
 
@@ -261,7 +299,7 @@ def synthesize(row: Row, root: Path, work: Path) -> tuple[Path, Path]:
         resources.append(("aws_s3_bucket", owner, attrs))
     if rtype == "aws_security_group":
         try:
-            sg = parse_security_group(block.file, block.line, rtype, name, separate_rules_ok=True)
+            sg = parse_security_group(block.file, block.line, rtype, name)
             rules = sg.rules()
         except (StageStop, Unsupported):
             rules = []  # unreadable here too: PosturaNet has to say so itself
@@ -547,7 +585,10 @@ _REASONS = [
     (r"blocker\(s\)", "IAM: a person must decide what full admin was for"),
     (r"is declared \d+ times", "resource declared more than once"),
     (r"not found in", "resource not declared in that directory"),
-    (r"also has rules in|separate rule", "group with rules in separate resources"),
+    (
+        r"also has rules in|separate rule|names the group by index|group it belongs to",
+        "group with rules in separate resources",
+    ),
     (r"dynamic", "dynamic block"),
     (r"no ingress block open", "open rule not written as an ingress block"),
     (r"no literal Effect|no Allow statement", "IAM statement not readable as an Allow"),

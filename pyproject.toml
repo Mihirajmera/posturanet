@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "posturanet"
-version = "0.5.6"
+version = "0.5.7"
 description = "Fixes AWS security findings without breaking prod: evidence-backed PRs to Terraform, CloudFormation, CDK and Pulumi. Read-only in AWS."
 readme = "README.md"
 license = "FSL-1.1-ALv2"
@@ -85,3 +85,9 @@ plugins = ["pydantic.mypy"]
 [[tool.mypy.overrides]]
 module = ["z3", "z3.*"]
 ignore_missing_imports = true
+
+[tool.bandit]
+# B101: asserts narrow types for mypy; no check depends on them at run time. Every other
+# finding present today is reviewed in .bandit-baseline.json (docs/security/
+# internal-assessment-2026-12.md); CI fails on any new one.
+skips = ["B101"]

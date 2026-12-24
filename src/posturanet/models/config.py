@@ -226,7 +226,7 @@ def load_config(repo: Path) -> tuple[Config, Path | None]:
         return Config(), None
     try:
         data = YAML(typ="safe").load(path.read_text(encoding="utf-8")) or {}
-    except YAMLError as exc:
+    except (YAMLError, UnicodeDecodeError, RecursionError) as exc:
         raise UsageError(f"{CONFIG_FILENAME} is not valid YAML: {exc}") from exc
     try:
         return Config.model_validate(data), path

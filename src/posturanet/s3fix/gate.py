@@ -79,9 +79,18 @@ def judge_policy(
     unknowns: list[str] = []
     needles: list[str] = []
     sts = statements(after)
+    old = statements(before)
     for s in sts:
         ps = principals(s)
-        if s.get("Effect") == "Allow" and ps is not None and "*" in ps and not conditional(s):
+        if s.get("Effect") != "Allow" or not (ps is None or "*" in ps):  # None: NotPrincipal
+            continue
+        if conditional(s):
+            if s not in old:  # a statement the change doesn't touch isn't this change's doing
+                unknowns.append(
+                    f"the {bucket} policy allows everyone under a condition PosturaNet doesn't "
+                    "evaluate; check it isn't public"
+                )
+        else:
             violations.append(
                 f"breaks must_block: the {bucket} policy allows everyone (Principal *); "
                 f"Block Public Access also rejects it{draft}"

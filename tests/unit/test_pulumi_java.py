@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from fakes import confirmed
 from posturanet import pulumi
 from posturanet.cdk.source import mask
 from posturanet.contracts import dump_contract
@@ -245,7 +246,7 @@ def test_contract_check_source_on_java(java: Path) -> None:
     assert proposal is not None
     cpath = java / proposal.contract_file
     cpath.parent.mkdir(parents=True, exist_ok=True)
-    cpath.write_text(dump_contract(proposal.contract), "utf-8")
+    cpath.write_text(dump_contract(confirmed(proposal.contract)), "utf-8")
     assert check_source(java, config).status == "BLOCK"
     main = java / SRC / "App.java"
     main.write_bytes(proposal.diff.files[0].new_content.encode("utf-8"))
