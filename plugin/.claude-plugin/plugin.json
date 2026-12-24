@@ -20,7 +20,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|Edit|Write|MultiEdit",
         "hooks": [{ "type": "command", "command": "posturanet hook claude-code", "timeout": 10 }]
       }
     ]

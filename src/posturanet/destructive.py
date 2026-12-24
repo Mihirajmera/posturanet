@@ -127,13 +127,39 @@ _COMMANDS = [
         rf"\b(terraform|tofu){_SEP}\bapply\b{_SEP}-auto-approve\b",
         "applies without a human reviewing the plan",
     ),
-    (rf"\bpulumi{_SEP}(?<!-)\bdestroy\b", "destroys every resource in the stack"),
+    # TF_CLI_ARGS / TF_CLI_ARGS_apply add flags without them appearing after `apply`
+    (
+        r"\bTF_CLI_ARGS\w*=\S*-(auto-approve|destroy)\b",
+        "applies without a human reviewing the plan",
+    ),
+    # plan and apply chained in one command: nobody reads the plan in between
+    (
+        rf"\b(terraform|tofu){_SEP}\bplan\b.*[;&|\n].*\b(terraform|tofu){_SEP}\bapply\b",
+        "applies a plan in the same command that made it, before a human reviewed it",
+    ),
+    (rf"\bpulumi{_SEP}(?<!-)\b(destroy|down)\b", "destroys every resource in the stack"),
+    (
+        rf"\bpulumi{_SEP}\b(up|update)\b{_SEP}(\s-y\b|--yes\b|--skip-preview\b)",
+        "applies without a human reviewing the preview",
+    ),
     (rf"\bcdk{_SEP}(?<!-)\bdestroy\b", "deletes the CloudFormation stacks"),
+    (
+        rf"\bcdk{_SEP}\bdeploy\b{_SEP}--require-approval[ =]never\b",
+        "deploys without a human approving the changes",
+    ),
     (rf"\baws{_SEP}\bcloudformation\s+delete-stack\b", "deletes a CloudFormation stack"),
     (
-        rf"\baws{_SEP}\b(rds\s+delete-db-(instance|cluster)|dynamodb\s+delete-table"
-        r"|ec2\s+delete-volume|efs\s+delete-file-system|kms\s+schedule-key-deletion"
-        r"|s3\s+rb|s3api\s+delete-bucket)\b",
+        # the services in STATEFUL, by their delete calls
+        rf"\baws{_SEP}\b(rds\s+delete-db-(instance|cluster|snapshot|cluster-snapshot)"
+        r"|(docdb|neptune)\s+delete-db-cluster|dynamodb\s+delete-(table|backup)"
+        r"|ec2\s+delete-(volume|snapshot|vpc)|efs\s+delete-file-system"
+        r"|fsx\s+delete-file-system|kms\s+schedule-key-deletion"
+        r"|s3\s+rb|s3api\s+delete-(bucket|objects)|backup\s+delete-(backup-vault|recovery-point)"
+        r"|logs\s+delete-log-group|cloudtrail\s+delete-trail|ecr\s+delete-repository"
+        r"|secretsmanager\s+delete-secret|elasticache\s+delete-(cache-cluster|replication-group)"
+        r"|memorydb\s+delete-cluster|redshift\s+delete-cluster|kinesis\s+delete-stream"
+        r"|sqs\s+delete-queue|route53\s+delete-hosted-zone|opensearch\s+delete-domain"
+        r"|es\s+delete-elasticsearch-domain)\b",
         "deletes stored data",
     ),
     (rf"\baws{_SEP}\bs3\s+rm\b{_SEP}--recursive\b", "deletes every object under the prefix"),

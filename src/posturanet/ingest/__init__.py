@@ -91,8 +91,15 @@ def read_findings(path: Path, rules: Rules | None = None) -> FindingsFile:
                 f"Copy-paste commands: {VENDOR_EXPORTS_DOC}"
             ) from exc
         raise UsageError(f"{path} is not valid JSON: {exc.msg} (line {exc.lineno})") from exc
+    except RecursionError as exc:
+        raise UsageError(f"{path} is nested too deeply to be a findings file") from exc
+    except ValueError as exc:  # bytes that aren't UTF-8, or a number thousands of digits long
+        raise UsageError(f"{path} is not valid JSON: {exc}") from exc
     sha = hashlib.sha256(raw).hexdigest()
-    fmt, items = _items(doc)
+    try:
+        fmt, items = _items(doc)
+    except _SHAPE_ERRORS as exc:  # a scanner's format with a field of the wrong type
+        raise UsageError(f"{path} doesn't match any findings format PosturaNet reads") from exc
     entries = [_entry(i, item, fmt, sha, rules) for i, item in enumerate(items)]
     return FindingsFile(path=path, format=fmt, raw_sha256=sha, entries=entries)
 
@@ -139,7 +146,10 @@ def ingest(target: str, rules: Rules | None = None) -> Finding:
         e = found.entries[0]
         if e.finding is not None and e.reason:  # an unmapped vendor rule
             raise StageStop("ingest", e.reason, [f"see `posturanet findings list {path} --all`"])
-        return parse_item(e.item, found.format, raw_sha256=found.raw_sha256, rules=rules)
+        try:
+            return parse_item(e.item, found.format, raw_sha256=found.raw_sha256, rules=rules)
+        except _SHAPE_ERRORS as exc:
+            raise StageStop("ingest", str(e.reason), ["check the scanner's export"]) from exc
     if not found.entries:
         raise UsageError(f"{path} holds no failed findings: nothing to fix")
     fixable = found.fixable
@@ -171,7 +181,31 @@ def _items(doc: Any) -> tuple[Format, list[dict[str, Any]]]:
     return "asff", asff.findings_in(doc)
 
 
+# Finding files are untrusted input: a field of an unexpected type is a malformed finding, not
+# a crash (internal assessment 2026-12, found by fuzzing).
+_SHAPE_ERRORS = (
+    AttributeError,
+    TypeError,
+    KeyError,
+    IndexError,
+    ValueError,
+    RecursionError,
+    OverflowError,  # a timestamp outside the platform's range (OSError on Windows)
+    OSError,
+)
+
+
 def _entry(index: int, item: dict[str, Any], fmt: Format, sha: str, rules: Rules | None) -> Entry:
+    try:
+        return _parse_entry(index, item, fmt, sha, rules)
+    except _SHAPE_ERRORS as exc:
+        reason = f"malformed {fmt} finding ({type(exc).__name__}); skipped"
+        return Entry(index, item, None, reason, None)
+
+
+def _parse_entry(
+    index: int, item: dict[str, Any], fmt: Format, sha: str, rules: Rules | None
+) -> Entry:
     try:
         finding = parse_item(item, fmt, raw_sha256=sha, rules=rules)
         reason = None

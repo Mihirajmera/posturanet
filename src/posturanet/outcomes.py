@@ -45,7 +45,7 @@ def load_exceptions(path: Path) -> list[AcceptedRisk]:
     try:
         doc = YAML(typ="safe").load(path.read_text(encoding="utf-8")) or {}
         return ExceptionsFile.model_validate(doc).exceptions
-    except (YAMLError, ValidationError) as exc:
+    except (YAMLError, ValidationError, UnicodeDecodeError, RecursionError) as exc:
         raise UsageError(f"{path}: not a valid exceptions file: {exc}") from exc
 
 
