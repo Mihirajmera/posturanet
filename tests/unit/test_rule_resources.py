@@ -151,8 +151,18 @@ def test_all_traffic_rule_gets_ports(tmp_path: Path) -> None:
             "lifecycle",
         ),
         (VPC_RULE.replace("aws_security_group.web.id", "var.sg"), GROUP, "doesn't show which"),
+        (VPC_RULE.replace("web.id", "web[0].id"), None, "by index"),
+        (VPC_RULE.replace("0.0.0.0/0", "10.0.0.1/99"), GROUP, "invalid address"),
     ],
-    ids=["inline-too", "non-literal", "count", "ignore-changes", "unknown-group"],
+    ids=[
+        "inline-too",
+        "non-literal",
+        "count",
+        "ignore-changes",
+        "unknown-group",
+        "indexed",
+        "bad-cidr",
+    ],
 )
 def test_stops(tmp_path: Path, rules: str, group: str | None, match: str) -> None:
     inline = (
