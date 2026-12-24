@@ -582,6 +582,8 @@ Copy code in. **Don't import from `postura-backend`.** Keep a header comment `# 
 | Terraform | fixture repos under `tests/fixtures/tf/*` with local state | Locator, plan scope, render style |
 | Integration (nightly) | Real AWS sandbox on credits | End-to-end on a live SG with traffic generators |
 | Benchmark | `bench/` | PosturaNet vs baseline fixes on 35 synthetic SG, S3 and IAM cases with written ground truth: outages, unneeded stops, scope (`python -m bench`, verdicts pinned in `tests/unit/test_bench.py`) |
+| Replay | `replay/` | Real attack traffic (Hornet 40, not in the repo) plus synthetic legit users: legit sources blocked, captured sources still allowed (`python -m replay.hornet40`) |
+| Mock AWS smoke | `sandbox/ci/smoke.sh` + moto | Fix, real `terraform plan`, apply, clean plan. Mechanics only: no real flow logs |
 
 **Release gate:** zero wrongly-reported-safe results across unit, property, integration and benchmark.
 

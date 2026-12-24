@@ -8,6 +8,8 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 - `contract check --source` (and the Claude Code hook that runs it on each edit) now judges separate rule resources (`aws_vpc_security_group_ingress_rule`, `aws_security_group_rule`) beside a contracted security group (#102). Before, a rule added in another file, such as `rules.tf`, wasn't checked when only that file was edited, and one that named the group through a variable or data source wasn't seen at all. A rule that names the group is judged with its inline rules (BLOCK when it opens a denied source); one whose target or values can't be read is UNKNOWN, never PASS. The fix path still stops on groups with separate rule resources.
 
 ### Added
+- `replay/`: 40 days of real internet attack traffic (Hornet 40, CC BY 4.0) replayed through the security-group fix, with synthetic legitimate users. [Results](replay/RESULTS.md) include the misses: two users chosen to look like scanners are blocked in every case.
+- `sandbox/ci/`: a smoke test in CI that applies the sandbox to moto (a local AWS mock), runs `posturanet fix` with a real `terraform plan`, applies the fix and checks the result. No AWS account; it tests mechanics, not evidence.
 - The MCP server is listed in the official MCP Registry after each release: `.github/workflows/mcp-registry.yml` runs when Release succeeds, signs in with GitHub OIDC (no stored token) and publishes `server.json` with a pinned, signature-checked `mcp-publisher`.
 - README badges: PyPI version, CI, Python versions and license.
 

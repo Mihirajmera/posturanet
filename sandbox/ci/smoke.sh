@@ -16,8 +16,13 @@ cp ci/moto_override.tf .
 
 export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1
 export AWS_ENDPOINT_URL=http://127.0.0.1:5055
-export TF_VAR_trusted_principal_arn=arn:aws:iam::123456789012:user/ci
 export TF_IN_AUTOMATION=1
+# PosturaNet inits its own copy of the repo; the cache saves a second provider download.
+export TF_PLUGIN_CACHE_DIR="${TF_PLUGIN_CACHE_DIR:-$work/plugins}"
+mkdir -p "$TF_PLUGIN_CACHE_DIR"
+# A tfvars file, not TF_VAR_*: Python upper-cases environment names on Windows, so PosturaNet's
+# own `terraform plan` would not see the variable there.
+echo 'trusted_principal_arn = "arn:aws:iam::123456789012:user/ci"' >terraform.tfvars
 
 curl -sSf -X POST "$AWS_ENDPOINT_URL/moto-api/reset" >/dev/null # start from an empty mock
 
@@ -63,7 +68,7 @@ if run["result"] != "VALIDATED" or sys.argv[1] != "0":
 diff = run["diff"]
 print(diff["summary"])
 for f in diff["files"]:
-    pathlib.Path(f["path"]).write_text(f["new_content"], encoding="utf-8")
+    pathlib.Path(f["path"]).write_bytes(f["new_content"].encode())  # keep its line endings
 PY
 terraform apply -auto-approve -input=false -no-color >/dev/null
 

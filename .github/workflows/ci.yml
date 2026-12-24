@@ -45,7 +45,7 @@ jobs:
           terraform_version: "1.9.8"
           terraform_wrapper: false
       - run: python -m pip install -e ".[dev,mcp]"
-      - run: ruff check src tests receiver && ruff format --check src tests receiver
+      - run: ruff check src tests receiver replay && ruff format --check src tests receiver replay
       - run: mypy src && mypy --strict receiver/api/outcomes.py
       - run: pytest -q
       - run: shellcheck action/entrypoint.sh
