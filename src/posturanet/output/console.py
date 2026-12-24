@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from io import TextIOWrapper
 from typing import TYPE_CHECKING, TextIO
 
 from posturanet import __version__
@@ -140,7 +141,11 @@ def render_json(record: RunRecord) -> str:
 
 
 def write(text: str, stream: TextIO | None = None) -> None:
-    (stream or sys.stdout).write(text)
+    out = stream or sys.stdout
+    # A redirected stream on Windows uses the locale code page, which has no `→` (#111).
+    if not text.isascii() and isinstance(out, TextIOWrapper):
+        out.reconfigure(encoding="utf-8")
+    out.write(text)
 
 
 def render_gate(

@@ -845,7 +845,7 @@ def findings_split(
     skipped = len(fixable) - len(to_fix)
     names = ", ".join(p.name for p in paths)
     if not to_fix:
-        typer.echo(f"{names}: no failed findings PosturaNet can fix; nothing written")
+        console.write(f"{names}: no failed findings PosturaNet can fix; nothing written\n")
         raise typer.Exit(0)
     out.mkdir(parents=True, exist_ok=True)
     used: set[str] = set()
