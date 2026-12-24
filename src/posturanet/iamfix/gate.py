@@ -48,6 +48,39 @@ def judge(contract: IamContract, doc: dict[str, Any]) -> tuple[list[str], list[s
                 f"{a} is denied for some resources or conditions PosturaNet doesn't evaluate"
             )
 
+    _wildcards_back(contract, allows, violations, needles)
+    return violations, sorted(dict.fromkeys(unknowns)), needles
+
+
+def judge_extra(contract: IamContract, doc: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """(violations, unknowns) for another policy on a contracted principal. It can bring back a
+    removed wildcard or deny a needed action; it can't take away what the contracted one allows."""
+    sts = statements(doc)
+    allows = [s for s in sts if s.get("Effect") == "Allow"]
+    violations: list[str] = []
+    unknowns: list[str] = []
+    if any("NotAction" in s for s in sts):
+        unknowns.append("uses NotAction; PosturaNet can't judge it")
+    _wildcards_back(contract, allows, violations, [])
+    draft = "" if contract.status == "approved" else " (draft contract)"
+    for item in contract.must_allow:
+        denied = [
+            s
+            for s in sts
+            if s.get("Effect") == "Deny"
+            and any(covers(p, item.action) for p in as_list(s.get("Action")))
+        ]
+        if any(not conditional(s) and "*" in as_list(s.get("Resource")) for s in denied):
+            violations.append(f"breaks must_allow: {item.action} is denied{draft}")
+        elif denied:
+            unknowns.append(f"denies {item.action} for some resources or conditions")
+    return violations, unknowns
+
+
+def _wildcards_back(
+    contract: IamContract, allows: list[dict[str, Any]], violations: list[str], needles: list[str]
+) -> None:
+    draft = "" if contract.status == "approved" else " (draft contract)"
     for wildcard in contract.must_remove:
         back = [
             p
@@ -59,7 +92,6 @@ def judge(contract: IamContract, doc: dict[str, Any]) -> tuple[list[str], list[s
         if back:
             violations.append(f"breaks must_remove: {back[0]} is allowed again{draft}")
             needles.append(wildcard)
-    return violations, sorted(dict.fromkeys(unknowns)), needles
 
 
 def _who(owner: str | None) -> str:

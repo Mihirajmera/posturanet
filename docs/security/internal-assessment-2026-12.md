@@ -77,9 +77,9 @@ Block Public Access, which the S3 contract also requires, still stops most publi
 | Finding | Severity | Tracked in |
 |---|---|---|
 | An unconfirmed internet source that keeps coming back stays open in the draft fix until a person decides. It is listed in the contract and the PR is labelled `needs-review` | Medium | [#110](https://github.com/Mihirajmera/posturanet/issues/110), a design decision |
-| Separate rules declared in another module aren't judged from source | High | [#103](https://github.com/Mihirajmera/posturanet/issues/103), known before |
-| A contracted resource that moves to a new address (`moved`, `count`, `for_each`) isn't followed in a plan | High | [#104](https://github.com/Mihirajmera/posturanet/issues/104), known before |
-| Extra IAM policies attached to a contracted principal aren't judged | High | [#105](https://github.com/Mihirajmera/posturanet/issues/105), known before |
+| Separate rules declared in another module aren't judged from source | High | [#103](https://github.com/Mihirajmera/posturanet/issues/103), known before; fixed after 0.5.7 |
+| A contracted resource that moves to a new address (`moved`, `count`, `for_each`) isn't followed in a plan | High | [#104](https://github.com/Mihirajmera/posturanet/issues/104), known before; fixed after 0.5.7 |
+| Extra IAM policies attached to a contracted principal aren't judged | High | [#105](https://github.com/Mihirajmera/posturanet/issues/105), known before; fixed after 0.5.7 |
 
 Each has a strict expected-failure test, so the test suite tells us when the gap closes.
 

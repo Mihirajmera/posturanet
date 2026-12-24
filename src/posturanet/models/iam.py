@@ -92,6 +92,8 @@ class IamContract(BaseModel):
     must_allow: list[IamAllowed] = Field(default_factory=list)
     must_remove: list[str] = Field(default_factory=list)  # wildcard actions the fix replaces
     reviewed_services: list[str] = Field(default_factory=list)
+    # other policies on the same principals a person has checked: ARNs or resource addresses
+    reviewed_policies: list[str] = Field(default_factory=list)
     needs_review: list[str] = Field(default_factory=list)  # one line per blocker
     unknown_risk: str = ""
     status: Literal["draft", "approved"] = "draft"

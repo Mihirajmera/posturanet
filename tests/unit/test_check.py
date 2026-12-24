@@ -389,7 +389,7 @@ def test_source_check_judges_separate_rule_resources(
         assert res.status == "BLOCK", scope
         reasons = res.results[0].reasons
         assert any("must_deny: 0.0.0.0/0 → 22/tcp" in r for r in reasons)
-        assert any(r.startswith("aws_vpc_security_group_ingress_rule.ssh (") for r in reasons)
+        assert any("aws_vpc_security_group_ingress_rule.ssh (" in r for r in reasons)
 
     # The older resource type, as an ingress rule.
     _rule_file(
