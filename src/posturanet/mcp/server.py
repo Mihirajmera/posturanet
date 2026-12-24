@@ -99,8 +99,8 @@ def check_change(
         plan = json.loads(text)
         config, _ = load_config(root)
         result = check_plan(plan, root, config)
-    except json.JSONDecodeError as exc:
-        return {"status": "UNKNOWN", "summary": f"UNKNOWN · plan is not JSON ({exc.msg})"}
+    except (ValueError, RecursionError) as exc:
+        return {"status": "UNKNOWN", "summary": f"UNKNOWN · plan is not JSON ({exc})"}
     except PosturaNetError as exc:
         return {"status": "UNKNOWN", "summary": f"UNKNOWN · {exc}"}
     return result.to_dict()

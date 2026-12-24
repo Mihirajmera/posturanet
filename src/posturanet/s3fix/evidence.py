@@ -275,7 +275,7 @@ class FileS3Source:
     def _load(self) -> S3Facts:
         try:
             raw: dict[str, Any] = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, ValueError, RecursionError) as exc:
             raise StageStop("evidence", f"cannot read evidence file {self.path}: {exc}") from exc
         try:
             start, end = _parse_day(raw["window"]["from"]), _parse_day(raw["window"]["to"])

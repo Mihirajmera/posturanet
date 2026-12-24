@@ -555,7 +555,7 @@ def contract_check(
                 raise UsageError(f"--plan not found: {plan}")
             try:
                 plan_doc = json.loads(plan.read_text(encoding="utf-8"))
-            except json.JSONDecodeError as exc:
+            except (ValueError, RecursionError) as exc:
                 raise UsageError(f"--plan is not JSON (use `terraform show -json`): {exc}") from exc
             result = check_plan(plan_doc, repo, config)
         else:

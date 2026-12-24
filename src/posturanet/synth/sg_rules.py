@@ -126,7 +126,8 @@ class SecurityGroupSource:
 _INGRESS_HEADER = re.compile(r"^([ \t]*)ingress\s*\{", re.MULTILINE)
 _DYNAMIC_INGRESS = re.compile(r'^\s*dynamic\s+"ingress"\s*\{', re.MULTILINE)
 _ATTR = re.compile(r"^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*", re.MULTILINE)
-_STRING = re.compile(r'"((?:[^"\\$]|\\.)*)"')
+# `${` interpolation and `%{` template directives are not literals.
+_STRING = re.compile(r'"((?:[^"\\$%]|%(?!\{)|\\.)*)"')
 _NUMBER = re.compile(r"-?\d+")
 _RULE_RESOURCES = ("aws_security_group_rule", "aws_vpc_security_group_ingress_rule")
 

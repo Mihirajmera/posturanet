@@ -50,14 +50,56 @@ class Template:
         names = transform if isinstance(transform, list) else [transform]
         return any(isinstance(n, str) and n.startswith("AWS::Serverless") for n in names)
 
+    @property
+    def rewritten(self) -> bool:
+        """A macro (any transform but SAM's own) or Fn::ForEach/Fn::Transform can add or change
+        resources at deploy time, so the text alone doesn't say what gets deployed."""
+        transform = value(get(self.root, "Transform"))
+        names = transform if isinstance(transform, list) else [transform]
+        macro = any(n is not None and not str(n).startswith("AWS::Serverless") for n in names)
+        return macro or "Fn::Transform" in self.text or "!Transform" in self.text
+
     def on_disk(self, text: str) -> str:
         return text.replace("\n", "\r\n") if self.crlf else text
+
+
+_MAX_NODES = 1_000_000  # CloudFormation's own template limit is 1 MB of text
+
+
+def _check_tree(node: Node | None, seen: dict[int, int]) -> int:
+    """Size of the tree with aliases expanded. Raises on a duplicate key (which value would
+    win isn't ours to guess), on a node that contains itself, and on an alias bomb."""
+    if node is None or isinstance(node, ScalarNode):
+        return 1
+    if id(node) in seen:
+        if not seen[id(node)]:
+            raise TemplateError("an alias that contains itself")
+        return seen[id(node)]
+    seen[id(node)] = 0  # in progress
+    if isinstance(node, MappingNode):
+        keys = [k.value for k, _ in node.value if isinstance(k, ScalarNode)]
+        if len(set(keys)) < len(keys):
+            dup = next(k for i, k in enumerate(keys) if k in keys[:i])
+            raise TemplateError(f"the key {dup!r} twice in one mapping")
+        parts = [x for pair in node.value for x in pair]
+    else:
+        parts = list(node.value)
+    size = 1 + sum(_check_tree(x, seen) for x in parts)
+    if size > _MAX_NODES:
+        raise TemplateError("aliases that expand to too many values")
+    seen[id(node)] = size
+    return size
 
 
 def parse(text: str, path: Path) -> Template:
     lf = text.replace("\r\n", "\n")
     try:
         root = YAML().compose(lf)
+        _check_tree(root, {})
+    except TemplateError as exc:
+        raise TemplateError(f"{path.name} has {exc}") from exc
+    except RecursionError as exc:
+        raise TemplateError(f"{path.name} is nested too deeply") from exc
     except YAMLError as exc:
         raise TemplateError(f"{path.name} is not valid YAML or JSON") from exc
     if not isinstance(root, MappingNode) or not isinstance(get(root, "Resources"), MappingNode):

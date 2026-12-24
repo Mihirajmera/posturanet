@@ -1,0 +1,322 @@
+{
+  "errors": [],
+  "generated_at": "",
+  "metrics": {},
+  "results": [
+    {
+      "code": "138         )\n139         with urllib.request.urlopen(req, timeout=5) as resp:  # noqa: S310 (https only, above)\n140             result: list[Any] = json.loads(resp.read())\n",
+      "col_offset": 13,
+      "end_col_offset": 51,
+      "filename": "receiver/api/outcomes.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 22,
+        "link": "https://cwe.mitre.org/data/definitions/22.html"
+      },
+      "issue_severity": "MEDIUM",
+      "issue_text": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+      "line_number": 139,
+      "line_range": [
+        139
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/blacklists/blacklist_calls.html#b310-urllib-urlopen",
+      "test_id": "B310",
+      "test_name": "blacklist"
+    },
+    {
+      "code": "17 import shutil\n18 import subprocess\n19 import tempfile\n",
+      "col_offset": 0,
+      "end_col_offset": 17,
+      "filename": "src/posturanet/cdk/app.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Consider possible security implications associated with the subprocess module.",
+      "line_number": 18,
+      "line_range": [
+        18
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/blacklists/blacklist_imports.html#b404-import-subprocess",
+      "test_id": "B404",
+      "test_name": "blacklist"
+    },
+    {
+      "code": "86         try:\n87             proc = subprocess.run(  # noqa: S603 - fixed binary, list args\n88                 args,\n89                 cwd=app,\n90                 env=env,\n91                 capture_output=True,\n92                 text=True,\n93                 encoding=\"utf-8\",\n94                 errors=\"replace\",\n95                 timeout=self.timeout_s,\n96                 check=False,\n97             )\n98         except subprocess.TimeoutExpired:\n",
+      "col_offset": 19,
+      "end_col_offset": 13,
+      "filename": "src/posturanet/cdk/app.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "subprocess call - check for execution of untrusted input.",
+      "line_number": 87,
+      "line_range": [
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/plugins/b603_subprocess_without_shell_equals_true.html",
+      "test_id": "B603",
+      "test_name": "subprocess_without_shell_equals_true"
+    },
+    {
+      "code": "18 import shutil\n19 import subprocess\n20 import tempfile\n",
+      "col_offset": 0,
+      "end_col_offset": 17,
+      "filename": "src/posturanet/cfn/validate.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Consider possible security implications associated with the subprocess module.",
+      "line_number": 19,
+      "line_range": [
+        19
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/blacklists/blacklist_imports.html#b404-import-subprocess",
+      "test_id": "B404",
+      "test_name": "blacklist"
+    },
+    {
+      "code": "626         try:\n627             proc = subprocess.run(  # noqa: S603 - allowlisted tool, list args\n628                 [exe, str(path)], capture_output=True, text=True, timeout=timeout_s, check=False\n629             )\n630         except subprocess.TimeoutExpired:\n",
+      "col_offset": 19,
+      "end_col_offset": 13,
+      "filename": "src/posturanet/cfn/validate.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "subprocess call - check for execution of untrusted input.",
+      "line_number": 627,
+      "line_range": [
+        627,
+        628,
+        629
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/plugins/b603_subprocess_without_shell_equals_true.html",
+      "test_id": "B603",
+      "test_name": "subprocess_without_shell_equals_true"
+    },
+    {
+      "code": "927         f.step(\"Read Security Hub remediation plans (read-only)\"),\n928         f.step(f\"Wrote {n} remediation plan{'s' if n != 1 else ''} to {out}\", token=\"success\"),\n929         f.bar(),\n",
+      "col_offset": 8,
+      "end_col_offset": 94,
+      "filename": "src/posturanet/cli/app.py",
+      "issue_confidence": "MEDIUM",
+      "issue_cwe": {
+        "id": 259,
+        "link": "https://cwe.mitre.org/data/definitions/259.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Possible hardcoded password: 'success'",
+      "line_number": 928,
+      "line_range": [
+        928
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/plugins/b106_hardcoded_password_funcarg.html",
+      "test_id": "B106",
+      "test_name": "hardcoded_password_funcarg"
+    },
+    {
+      "code": "271         sql = (\n272             \"SELECT eventSource, eventName, max(eventTime) AS last FROM \"\n273             f\"{self.store} WHERE eventTime >= '{start.isoformat()} 00:00:00' \"\n274             f\"AND eventTime < '{end.isoformat()} 00:00:00' AND (\"\n275             \"(userIdentity.sessionContext.sessionIssuer.type = 'Role' AND \"\n276             f\"userIdentity.sessionContext.sessionIssuer.userName IN ({listed(roles)})) OR \"\n277             f\"(userIdentity.type = 'IAMUser' AND userIdentity.userName IN ({listed(users)})))\"\n278             \" GROUP BY eventSource, eventName\"\n279         )\n",
+      "col_offset": 12,
+      "end_col_offset": 73,
+      "filename": "src/posturanet/iamfix/evidence.py",
+      "issue_confidence": "LOW",
+      "issue_cwe": {
+        "id": 89,
+        "link": "https://cwe.mitre.org/data/definitions/89.html"
+      },
+      "issue_severity": "MEDIUM",
+      "issue_text": "Possible SQL injection vector through string-based query construction.",
+      "line_number": 272,
+      "line_range": [
+        272,
+        273,
+        274,
+        275,
+        276,
+        277,
+        278
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/plugins/b608_hardcoded_sql_expressions.html",
+      "test_id": "B608",
+      "test_name": "hardcoded_sql_expressions"
+    },
+    {
+      "code": "30 class CheckResult(StrEnum):\n31     PASS = \"pass\"\n32     FAIL = \"fail\"\n",
+      "col_offset": 11,
+      "end_col_offset": 17,
+      "filename": "src/posturanet/models/validation.py",
+      "issue_confidence": "MEDIUM",
+      "issue_cwe": {
+        "id": 259,
+        "link": "https://cwe.mitre.org/data/definitions/259.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Possible hardcoded password: 'pass'",
+      "line_number": 31,
+      "line_range": [
+        31
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/plugins/b105_hardcoded_password_string.html",
+      "test_id": "B105",
+      "test_name": "hardcoded_password_string"
+    },
+    {
+      "code": "37 class ReportStatus(StrEnum):\n38     PASS = \"PASS\"\n39     FAIL = \"FAIL\"\n",
+      "col_offset": 11,
+      "end_col_offset": 17,
+      "filename": "src/posturanet/models/validation.py",
+      "issue_confidence": "MEDIUM",
+      "issue_cwe": {
+        "id": 259,
+        "link": "https://cwe.mitre.org/data/definitions/259.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Possible hardcoded password: 'PASS'",
+      "line_number": 38,
+      "line_range": [
+        38
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/plugins/b105_hardcoded_password_string.html",
+      "test_id": "B105",
+      "test_name": "hardcoded_password_string"
+    },
+    {
+      "code": "41 STACK = \"pulumi:pulumi:Stack\"\n42 _SECRET_SIG = \"4dabf18193072939515e22adb298388d\"  # Pulumi's marker for a secret value\n43 _NAME = re.compile(r\"[\\w.-]+\")\n",
+      "col_offset": 14,
+      "end_col_offset": 48,
+      "filename": "src/posturanet/pulumi/stack.py",
+      "issue_confidence": "MEDIUM",
+      "issue_cwe": {
+        "id": 259,
+        "link": "https://cwe.mitre.org/data/definitions/259.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Possible hardcoded password: '4dabf18193072939515e22adb298388d'",
+      "line_number": 42,
+      "line_range": [
+        42
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/plugins/b105_hardcoded_password_string.html",
+      "test_id": "B105",
+      "test_name": "hardcoded_password_string"
+    },
+    {
+      "code": "9 import shutil\n10 import subprocess\n11 import tempfile\n",
+      "col_offset": 0,
+      "end_col_offset": 17,
+      "filename": "src/posturanet/validate/runner.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Consider possible security implications associated with the subprocess module.",
+      "line_number": 10,
+      "line_range": [
+        10
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/blacklists/blacklist_imports.html#b404-import-subprocess",
+      "test_id": "B404",
+      "test_name": "blacklist"
+    },
+    {
+      "code": "255         try:\n256             proc = subprocess.run(  # noqa: S603 - allowlisted tool, list args\n257                 [exe, *args.get(name, [])],\n258                 cwd=work,\n259                 capture_output=True,\n260                 text=True,\n261                 timeout=timeout_s,\n262                 check=False,\n263             )\n264         except subprocess.TimeoutExpired:\n",
+      "col_offset": 19,
+      "end_col_offset": 13,
+      "filename": "src/posturanet/validate/runner.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "subprocess call - check for execution of untrusted input.",
+      "line_number": 256,
+      "line_range": [
+        256,
+        257,
+        258,
+        259,
+        260,
+        261,
+        262,
+        263
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/plugins/b603_subprocess_without_shell_equals_true.html",
+      "test_id": "B603",
+      "test_name": "subprocess_without_shell_equals_true"
+    },
+    {
+      "code": "11 import shutil\n12 import subprocess\n13 from dataclasses import dataclass\n",
+      "col_offset": 0,
+      "end_col_offset": 17,
+      "filename": "src/posturanet/validate/tf.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Consider possible security implications associated with the subprocess module.",
+      "line_number": 12,
+      "line_range": [
+        12
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/blacklists/blacklist_imports.html#b404-import-subprocess",
+      "test_id": "B404",
+      "test_name": "blacklist"
+    },
+    {
+      "code": "49         try:\n50             proc = subprocess.run(  # noqa: S603 - fixed binary, list args\n51                 [exe, *args],\n52                 cwd=workdir,\n53                 env=env,\n54                 capture_output=True,\n55                 text=True,\n56                 encoding=\"utf-8\",\n57                 errors=\"replace\",\n58                 timeout=self.timeout_s,\n59                 check=False,\n60             )\n61         except subprocess.TimeoutExpired:\n",
+      "col_offset": 19,
+      "end_col_offset": 13,
+      "filename": "src/posturanet/validate/tf.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "subprocess call - check for execution of untrusted input.",
+      "line_number": 50,
+      "line_range": [
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/plugins/b603_subprocess_without_shell_equals_true.html",
+      "test_id": "B603",
+      "test_name": "subprocess_without_shell_equals_true"
+    }
+  ]
+}
