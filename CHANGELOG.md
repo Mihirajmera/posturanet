@@ -4,6 +4,10 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-12-24
+
+**Security release. Upgrade from 0.5.6 or earlier.** Some changes that used to PASS the contract gate are now BLOCK or UNKNOWN, so a CI job that was green can stop. Known gaps: rules in other modules (#103), `moved` blocks (#104), IAM policy attachments (#105) and unconfirmed internet sources in a draft fix (#110).
+
 ### Fixed (safety, from the 2026-12 internal security assessment)
 0.5.6 and earlier are affected; upgrade. Details: [docs/security/internal-assessment-2026-12.md](docs/security/internal-assessment-2026-12.md).
 - Contract gate, network: a wide range split into many narrow ones, protocol `all`, and Cloud Control (`awscc`) ingress rules now BLOCK. Prefix lists, rule values or groups known only at apply, and a separate rule that is narrowed or moved to another group are UNKNOWN. All of these could PASS before.
