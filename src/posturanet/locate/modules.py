@@ -13,7 +13,13 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
 
-from posturanet.configfix.hcl_attrs import Unsupported, entries, resource_block
+from posturanet.configfix.hcl_attrs import (
+    NonLiteral,
+    Unsupported,
+    entries,
+    parse_literal,
+    resource_block,
+)
 from posturanet.errors import StageStop
 from posturanet.locate.hcl_index import GAP, find_module_source, is_local_source
 
@@ -98,6 +104,40 @@ def attr_expr(header: Header, name: str) -> str | None:
     if len(found) != 1 or found[0].kind != "attr":
         return None
     return header.text[found[0].value_start : found[0].end].strip()
+
+
+def set_at(directory: Path, raw: str) -> str:
+    """Where a `var.x` or `local.x` in `raw` gets its literal value, as a next step (#116).
+    "" when `raw` names neither, or the module doesn't set it to a literal."""
+    m = re.search(r"\b(var|local)\.([\w-]+)", raw)
+    if not m:
+        return ""
+    kind, name = m.groups()
+    inst = Instance((), directory)
+    if kind == "var":
+        found = [
+            (h, attr_expr(h, "default"), "default")
+            for h in inst.headers("variable", re.escape(name))
+        ]
+    else:
+        found = [(h, attr_expr(h, name), name) for h in inst.headers("locals")]
+    for h, value, attr in found:
+        if value is None:
+            continue
+        try:
+            parse_literal(value)
+        except NonLiteral:
+            continue
+        blk = resource_block(h.text, h.line)
+        entry = next(e for e in entries(h.text, blk) if e.name == attr)
+        at = f"{h.file.name}:{h.text.count(chr(10), 0, entry.start) + 1}"
+        if kind == "local":
+            return f"{m.group(0)} is set at {at}; check what else uses it, then change it there"
+        return (
+            f"{m.group(0)} has its default at {at}; check that no module call or tfvars file "
+            "overrides it, then change it there"
+        )
+    return ""
 
 
 def block_text(header: Header) -> str:

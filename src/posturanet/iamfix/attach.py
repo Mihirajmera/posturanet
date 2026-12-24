@@ -14,8 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from posturanet.configfix.hcl_attrs import Unsupported, parse_literal
-from posturanet.configfix.hcl_attrs import _NonLiteral as NonLiteral
+from posturanet.configfix.hcl_attrs import NonLiteral, Unsupported, parse_literal
 from posturanet.errors import StageStop
 from posturanet.iamfix.doc import policy_json
 from posturanet.locate.modules import (

@@ -212,7 +212,7 @@ def _navigate(text: str, blk: Block, parents: list[str]) -> tuple[Block, list[st
 # --- literals
 
 
-class _NonLiteral(Exception):
+class NonLiteral(Exception):
     pass
 
 
@@ -229,7 +229,7 @@ def parse_literal(src: str) -> Value:
     if src.startswith("[") and src.endswith("]"):
         inner = src[1:-1]
         if "#" in inner or "//" in inner or "/*" in inner:
-            raise _NonLiteral
+            raise NonLiteral
         items = [part.strip() for part in _split_commas(inner)]
         values: list[object] = []
         for item in items:
@@ -237,21 +237,21 @@ def parse_literal(src: str) -> Value:
                 continue
             v = parse_literal(item)
             if isinstance(v, list):
-                raise _NonLiteral
+                raise NonLiteral
             values.append(v)
         return values
-    raise _NonLiteral
+    raise NonLiteral
 
 
 def _string(src: str) -> str:
     if len(src) < 2 or not src.endswith('"') or "${" in src or "%{" in src:
-        raise _NonLiteral
+        raise NonLiteral
     try:
         value = json.loads(src)
     except json.JSONDecodeError as exc:
-        raise _NonLiteral from exc
+        raise NonLiteral from exc
     if not isinstance(value, str):
-        raise _NonLiteral
+        raise NonLiteral
     return value
 
 
@@ -311,7 +311,7 @@ def lookup(text: str, line: int, path: str) -> Value | _Absent | _Block:
         return BLOCK
     try:
         return parse_literal(text[e.value_start : e.end])
-    except _NonLiteral as exc:
+    except NonLiteral as exc:
         raise Unsupported(f"{path} is not a literal value ({text[e.value_start : e.end]})") from exc
 
 
@@ -370,7 +370,7 @@ def apply_changes(text: str, line: int, changes: list[Change]) -> EditResult:
         raw = text[e.value_start : e.end]
         try:
             current = _coerce(parse_literal(raw), c.value)
-        except _NonLiteral as exc:
+        except NonLiteral as exc:
             raise Unsupported(f"{c.path} is set to an expression ({raw}); edit it by hand") from exc
         if c.satisfied_by(current):
             already.append(c.describe())

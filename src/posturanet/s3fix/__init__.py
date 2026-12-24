@@ -17,7 +17,7 @@ from typing import Any, Literal
 from posturanet.configfix.catalog import Change, ConfigFix
 from posturanet.configfix.hcl_attrs import Unsupported, apply_changes
 from posturanet.errors import StageStop
-from posturanet.locate import module_dir, resolve_block
+from posturanet.locate import module_dir, modules, resolve_block
 from posturanet.locate.hcl_index import block_span, find_resource_block, offset_of_line
 from posturanet.locate.tfstate import StateMatch, attributes_of, find_by_type
 from posturanet.models import Config, Diff, FileChange, Location
@@ -190,7 +190,12 @@ def apply_fix(repo: Path, target: S3Target) -> tuple[Diff, S3Target, str | None,
             edit = apply_changes(original, target.line, FLAGS)
         except Unsupported as exc:
             raise StageStop(
-                "fix", str(exc), ["set the four Block Public Access flags by hand"]
+                "fix",
+                str(exc),
+                [
+                    modules.set_at(path.parent, str(exc))
+                    or "set the four Block Public Access flags by hand"
+                ],
             ) from exc
         if not edit.changed:
             raise StageStop(

@@ -421,7 +421,7 @@ Offline export (`--evidence-file`): `{"account", "window": {"from", "to"}, "buck
   - deny: ∀ d ∈ must_deny, ∀ r: use_r → ¬overlap_beyond_allowed(r, d)
   - quota: Σ use_r ≤ rules_quota − rules_not_in_scope
 - **Objective (Optimize, lexicographic):** minimize total exposed addresses, then the number of rules.
-- **Result:** the rule set → `hcl_render.py` rewrites only the target's `ingress` blocks or the `aws_vpc_security_group_ingress_rule` resources, keeping the repo's style (inline vs separate resources, descriptions).
+- **Result:** the rule set → `hcl_render.py` rewrites only the target's `ingress` blocks; `rule_resources.py` rewrites only the open `aws_vpc_security_group_ingress_rule` and `aws_security_group_rule` resources (#115), keeping the repo's style (inline vs separate resources, descriptions).
 - **UNSAT** → StageStop ("observed traffic needs rules that would violate must_deny: …").
 
 ### 8.2 IAM least privilege (R3)
@@ -433,7 +433,7 @@ No LLM is called today: explanations in the PR body come from templates. If one 
 ## 9. Validation runner
 Runs in a temp copy of the repo. Steps: write the diff → `terraform fmt -check` → `terraform init -backend=…` (read-only credentials) → `validate` → `plan -out` → `show -json` → plan-scope analysis → invariants (Z3 on the planned SG config) → finding re-check (the reused check logic on the planned attributes) → optional tflint/checkov → guardrails. Timeouts per step (default 300 s). A timeout means INCOMPLETE.
 
-**Plan scope rule:** `resource_changes` must contain only the target address (or its rule child resources) with `actions` ⊆ {`update`} or, for separate rule resources, {`create`,`delete`} of rules belonging to the target. Anything else → FAIL.
+**Plan scope rule:** `resource_changes` must contain only the target address (or its rule child resources) with `actions` ⊆ {`update`} or, for separate rule resources, exactly the expected `create`, `update`, replace or `delete` of each rule resource, with the group itself unchanged. Drift is then checked against the group's live ingress in the plan, and the planned rules are read from the rule resources. Anything else → FAIL.
 
 ## 10. Delivery
 - Branch: `posturanet/<fix_type>/<short-address>-<idempotency[:8]>`.
