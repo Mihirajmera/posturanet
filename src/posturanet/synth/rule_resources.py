@@ -369,6 +369,10 @@ def read_group(
         )
     for r in mine:
         at = f"{r.address} ({r.file_rel}:{r.line})"
+        try:
+            _ = [rule.net for rule in r.rules or []]
+        except ValueError as exc:
+            raise StageStop("fix", f"{at} has an invalid address range: {exc}", []) from exc
         if r.rules is None:
             raise StageStop(
                 "fix",
@@ -394,7 +398,7 @@ def read_group(
 
 
 def _may_open(r: SourceRule) -> bool:
-    return r.rules is None or any(rule.is_world for rule in r.rules)
+    return r.rules is None or any(rule.cidr in WORLD for rule in r.rules)
 
 
 def _editable(text: str, r: SourceRule) -> None:
