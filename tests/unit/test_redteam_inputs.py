@@ -7,6 +7,7 @@ or huge input ends in a PosturaNetError or UNKNOWN, never a crash and never a si
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import time
 from pathlib import Path
@@ -21,7 +22,7 @@ from posturanet.deliver.pr_body import _inline
 from posturanet.destructive import destructive_command
 from posturanet.errors import PosturaNetError, StageStop, UsageError
 from posturanet.hooks import claude_code
-from posturanet.ingest import ingest
+from posturanet.ingest import ingest, read_findings
 from posturanet.locate import locate
 from posturanet.mcp.server import _confine, check_change
 from posturanet.models.config import Config, load_config
@@ -247,6 +248,15 @@ def test_findings_and_config_that_are_not_utf8_end_in_a_clear_error(tmp_path: Pa
     (tmp_path / ".posturanet.yml").write_bytes(b"version: \x8c")
     with pytest.raises(UsageError):
         load_config(tmp_path)
+
+
+@pytest.mark.parametrize("digits", [15, 17, 40, 400])
+def test_out_of_range_timestamps_do_not_crash(tmp_path: Path, digits: int) -> None:
+    raw = Path("tests/fixtures/findings/prisma_alerts.json").read_text(encoding="utf-8")
+    huge = re.sub(r"(?<=: )\d{13}\b", "9" * digits, raw)  # found by the CI fuzzer
+    assert huge != raw
+    (tmp_path / "f.json").write_text(huge, encoding="utf-8")
+    assert read_findings(tmp_path / "f.json").entries
 
 
 def test_deep_plan_json_through_mcp_is_unknown(basic_repo: Path) -> None:

@@ -183,7 +183,16 @@ def _items(doc: Any) -> tuple[Format, list[dict[str, Any]]]:
 
 # Finding files are untrusted input: a field of an unexpected type is a malformed finding, not
 # a crash (internal assessment 2026-12, found by fuzzing).
-_SHAPE_ERRORS = (AttributeError, TypeError, KeyError, IndexError, ValueError, RecursionError)
+_SHAPE_ERRORS = (
+    AttributeError,
+    TypeError,
+    KeyError,
+    IndexError,
+    ValueError,
+    RecursionError,
+    OverflowError,  # a timestamp outside the platform's range (OSError on Windows)
+    OSError,
+)
 
 
 def _entry(index: int, item: dict[str, Any], fmt: Format, sha: str, rules: Rules | None) -> Entry:
