@@ -26,15 +26,13 @@ def judge(contract: IamContract, doc: dict[str, Any]) -> tuple[list[str], list[s
     if any("NotAction" in s for s in allows):
         unknowns.append("an Allow statement uses NotAction; PosturaNet can't judge it")
 
+    if any("NotAction" in s for s in denies):
+        unknowns.append("a Deny statement uses NotAction; PosturaNet can't judge it")
+
     for item in contract.must_allow:
         a = item.action
-        denied = [
-            s
-            for s in denies
-            if any(covers(p, a) for p in as_list(s.get("Action")))
-            and "*" in as_list(s.get("Resource"))
-        ]
-        if any(not conditional(s) for s in denied):
+        denied = [s for s in denies if any(covers(p, a) for p in as_list(s.get("Action")))]
+        if any(not conditional(s) and "*" in as_list(s.get("Resource")) for s in denied):
             violations.append(f"breaks must_allow: {a} is denied{_who(item.owner)}{draft}")
             needles.append(a)
             continue
@@ -43,15 +41,20 @@ def judge(contract: IamContract, doc: dict[str, Any]) -> tuple[list[str], list[s
             who = _who(item.owner)
             violations.append(f"breaks must_allow: {a} is no longer allowed{who}{draft}")
             needles.append(a)
-        elif all(conditional(s) for s in granting) or denied:
+        elif all(conditional(s) for s in granting):
             unknowns.append(f"{a} is allowed only under conditions PosturaNet doesn't evaluate")
+        elif denied:
+            unknowns.append(
+                f"{a} is denied for some resources or conditions PosturaNet doesn't evaluate"
+            )
 
     for wildcard in contract.must_remove:
         back = [
             p
             for s in allows
             for p in as_list(s.get("Action"))
-            if p.lower() == wildcard.lower() or p == "*"
+            # any spelling that grants at least the wildcard: `s3:**`, `s?:*`, `*:*`, `*`
+            if covers(p, wildcard)
         ]
         if back:
             violations.append(f"breaks must_remove: {back[0]} is allowed again{draft}")

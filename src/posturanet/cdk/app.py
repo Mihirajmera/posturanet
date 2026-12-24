@@ -29,6 +29,7 @@ from posturanet.cdk.source import Construct
 from posturanet.cfn.edit import BUCKET_TYPE, POLICY_TYPE, SG_TYPE
 from posturanet.cfn.locate import CfnResource, deployed_id, stack_row
 from posturanet.cfn.template import Template, TemplateError, get, key_node, line_of, load, value
+from posturanet.childenv import original_case
 from posturanet.errors import StageStop
 from posturanet.ingest.iac import split_template_ref
 from posturanet.locate.codeowners import find_codeowners, owners_for
@@ -87,7 +88,7 @@ class SubprocessCdk:
             proc = subprocess.run(  # noqa: S603 - fixed binary, list args
                 args,
                 cwd=app,
-                env=env,
+                env=original_case(env),
                 capture_output=True,
                 text=True,
                 encoding="utf-8",

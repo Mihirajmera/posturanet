@@ -354,3 +354,79 @@ def test_manual_target_can_name_its_control() -> None:
     iam = finding_from_resource_id(f"IAM.21:{arn}")
     assert (iam.resource.id, iam.fix_type) == (arn, FixType.IAM_LEAST_PRIVILEGE)
     assert finding_from_resource_id("sg-0a91f3c2").control_id == "manual"  # plain ids unchanged
+
+
+def _rule_file(repo: Path, body: str) -> Path:
+    path = repo / MODULE.parent / "rules.tf"
+    path.write_text(body, encoding="utf-8")
+    return path
+
+
+def _vpc_rule(target: str, cidr: str, port: int = 22) -> str:
+    return (
+        'resource "aws_vpc_security_group_ingress_rule" "ssh" {\n'
+        f"  security_group_id = {target}\n"
+        f"  cidr_ipv4         = {cidr}\n"
+        f"  from_port         = {port}\n"
+        f"  to_port           = {port}\n"
+        '  ip_protocol       = "tcp"\n'
+        "}\n"
+    )
+
+
+def test_source_check_judges_separate_rule_resources(
+    tmp_repo: Path, flows_path: Path, sg_finding_path: Path
+) -> None:
+    """#102: a separate rule in another file can't reopen what the contract denies."""
+    _with_contract(tmp_repo, flows_path, sg_finding_path)
+    config, _ = load_config(tmp_repo)
+    _set_cidrs(tmp_repo, SOURCES)
+    assert check_source(tmp_repo, config).status == "PASS"
+
+    rules = _rule_file(tmp_repo, _vpc_rule("aws_security_group.this.id", '"0.0.0.0/0"'))
+    for scope in (None, [rules]):  # whole repo, and the hook's view: only rules.tf was edited
+        res = check_source(tmp_repo, config, scope)
+        assert res.status == "BLOCK", scope
+        reasons = res.results[0].reasons
+        assert any("must_deny: 0.0.0.0/0 → 22/tcp" in r for r in reasons)
+        assert any(r.startswith("aws_vpc_security_group_ingress_rule.ssh (") for r in reasons)
+
+    # The older resource type, as an ingress rule.
+    _rule_file(
+        tmp_repo,
+        'resource "aws_security_group_rule" "ssh" {\n'
+        '  type              = "ingress"\n'
+        "  security_group_id = aws_security_group.this.id\n"
+        '  cidr_blocks       = ["0.0.0.0/0"]\n'
+        "  from_port         = 22\n"
+        "  to_port           = 22\n"
+        '  protocol          = "tcp"\n'
+        "}\n",
+    )
+    assert check_source(tmp_repo, config, [rules]).status == "BLOCK"
+
+    # A target the code doesn't name: never PASS when it opens a denied source.
+    _rule_file(tmp_repo, _vpc_rule("var.sg_id", '"0.0.0.0/0"'))
+    res = check_source(tmp_repo, config, [rules])
+    assert res.status == "UNKNOWN"
+    assert any("on a group the code doesn't name" in r for r in res.results[0].reasons)
+
+    # Values that aren't literals can't be judged: UNKNOWN, not PASS.
+    _rule_file(tmp_repo, _vpc_rule("aws_security_group.this.id", "var.cidr"))
+    res = check_source(tmp_repo, config, [rules])
+    assert res.status == "UNKNOWN"
+    assert any("aren't literal values" in r for r in res.results[0].reasons)
+
+    # A rule on another group is ignored, and editing only that file checks nothing here.
+    _rule_file(tmp_repo, _vpc_rule("aws_security_group.other.id", '"0.0.0.0/0"'))
+    assert check_source(tmp_repo, config).status == "PASS"
+    assert check_source(tmp_repo, config, [rules]).results == []
+
+    # A kept source can live in a separate rule: the group's rules are inline plus separate.
+    group = tmp_repo / MODULE
+    group.write_text(
+        group.read_text(encoding="utf-8").replace(f', "{SOURCES[-1]}"', ""), encoding="utf-8"
+    )
+    assert check_source(tmp_repo, config).status == "BLOCK"
+    _rule_file(tmp_repo, _vpc_rule("aws_security_group.this.id", f'"{SOURCES[-1]}"'))
+    assert check_source(tmp_repo, config).status == "PASS"

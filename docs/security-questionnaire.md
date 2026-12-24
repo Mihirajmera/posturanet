@@ -82,7 +82,7 @@ share, which sends five fields and nothing that identifies you.
 | How do I report a vulnerability? | See [SECURITY.md](../SECURITY.md): email with "security" in the subject; reply within 3 business days. |
 | Patch policy | Security fixes ship in the latest release on PyPI; upgrade with `pip install -U posturanet`. |
 | Incident notification | Because PosturaNet holds no customer data, a vendor-side breach can't expose your data. If a vulnerability affects the software you run, we publish a fixed release and a CHANGELOG security entry. |
-| Penetration testing | No third-party penetration test yet. The full source is available for your own review. |
+| Penetration testing | No third-party penetration test yet. We did an [internal security assessment](security/internal-assessment-2026-12.md) in December 2026 and publish a [threat model](security/threat-model.md). The full source is available for your own review. |
 
 ## 8. Company and compliance
 

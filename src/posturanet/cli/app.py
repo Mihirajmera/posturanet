@@ -555,7 +555,7 @@ def contract_check(
                 raise UsageError(f"--plan not found: {plan}")
             try:
                 plan_doc = json.loads(plan.read_text(encoding="utf-8"))
-            except json.JSONDecodeError as exc:
+            except (ValueError, RecursionError) as exc:
                 raise UsageError(f"--plan is not JSON (use `terraform show -json`): {exc}") from exc
             result = check_plan(plan_doc, repo, config)
         else:
@@ -845,7 +845,7 @@ def findings_split(
     skipped = len(fixable) - len(to_fix)
     names = ", ".join(p.name for p in paths)
     if not to_fix:
-        typer.echo(f"{names}: no failed findings PosturaNet can fix; nothing written")
+        console.write(f"{names}: no failed findings PosturaNet can fix; nothing written\n")
         raise typer.Exit(0)
     out.mkdir(parents=True, exist_ok=True)
     used: set[str] = set()

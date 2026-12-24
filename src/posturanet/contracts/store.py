@@ -43,11 +43,21 @@ _RULE_ORDER = ("cidr", "port", "proto", "period", "owner", "ref", "count", "reas
 
 
 def contract_filename(address: str) -> str:
-    return re.sub(r'[\[\]"]', "_", address) + ".yaml"
+    # A for_each key is any string, so path separators (and `:` for Windows drives) go too.
+    return re.sub(r'[\[\]"/\\:]', "_", address) + ".yaml"
 
 
 def contract_path(repo: Path, contracts_dir: str, address: str) -> Path:
-    return repo / contracts_dir / contract_filename(address)
+    """Where the contract for `address` lives. Never outside the repo: `contracts.dir` comes
+    from a file in the repo, which a pull request can change."""
+    path = repo / contracts_dir / contract_filename(address)
+    if not path.resolve().is_relative_to(repo.resolve()):
+        raise StageStop(
+            "contract",
+            f"contracts.dir ({contracts_dir}) points outside the repo",
+            ["set contracts.dir in .posturanet.yml to a folder inside the repo"],
+        )
+    return path
 
 
 def load_contract(path: Path) -> BehaviorContract | None:
