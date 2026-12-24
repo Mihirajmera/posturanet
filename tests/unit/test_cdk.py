@@ -684,6 +684,8 @@ def test_contract_check_source_on_cdk(ts: Path) -> None:
     config.cdk.assembly = "missing"
     unknown = check_source(ts, config)
     assert unknown.status == "UNKNOWN" and "manifest.json" in unknown.results[0].reasons[0]
+    # an edit to the program that leaves the construct unresolvable isn't a silent PASS
+    assert check_source(ts, config, [src]).status == "UNKNOWN"
 
 
 # --- offline smoke test through the CLI

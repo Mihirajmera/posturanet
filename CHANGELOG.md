@@ -4,10 +4,26 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Fixed (safety, from the 2026-12 internal security assessment)
+0.5.6 and earlier are affected; upgrade. Details: [docs/security/internal-assessment-2026-12.md](docs/security/internal-assessment-2026-12.md).
+- Contract gate, network: a wide range split into many narrow ones, protocol `all`, and Cloud Control (`awscc`) ingress rules now BLOCK. Prefix lists, rule values or groups known only at apply, and a separate rule that is narrowed or moved to another group are UNKNOWN. All of these could PASS before.
+- Contract gate, IAM: every spelling of a removed wildcard BLOCKs (`s3:**`, `*:*`). A `Deny` with `NotAction` or a resource pattern is UNKNOWN.
+- Contract gate, S3: a policy that allows everyone except some (`NotPrincipal`) BLOCKs. One that allows everyone under a condition, one for a bucket known only at apply, and a second public access block for the bucket are UNKNOWN.
+- `contract check --source` is UNKNOWN when an override file, `.tf.json` or OpenTofu file sits beside a contracted resource, when the resource is defined twice (one may be in a comment), when an edit deletes or renames it, and when a CloudFormation template uses a macro, a prefix list or a duplicate key. Unquoted and commented resource headers are read.
+- `contract check --plan` refuses JSON that isn't a plan, and is UNKNOWN for a plan that failed or deferred changes. Contracts named `*.yml` are read too.
+- An unexpected error while checking a contract is UNKNOWN, and a crash in the Claude Code hook asks the user or reports UNKNOWN, instead of letting the change through.
+- A contract, module source or symlink that leads outside the repo stops the run.
+- Malformed, very deep or alias-expanding findings, plans, contracts and templates end in a clear error, not a traceback.
+
+### Changed
+- The Claude Code hook asks a person before an agent edits a contract, `.posturanet.yml` or `.posturanet/exceptions.yaml`, and recognises more destroy and unreviewed-apply commands (`pulumi up --yes`, `cdk deploy --require-approval never`, `TF_CLI_ARGS`, plan and apply in one command, more AWS CLI deletes). If you copied `integrations/claude-code/settings.json`, copy it again: the PreToolUse matcher is now `Bash|Edit|Write|MultiEdit`.
+
 ### Fixed
 - `contract check --source` (and the Claude Code hook that runs it on each edit) now judges separate rule resources (`aws_vpc_security_group_ingress_rule`, `aws_security_group_rule`) beside a contracted security group (#102). Before, a rule added in another file, such as `rules.tf`, wasn't checked when only that file was edited, and one that named the group through a variable or data source wasn't seen at all. A rule that names the group is judged with its inline rules (BLOCK when it opens a denied source); one whose target or values can't be read is UNKNOWN, never PASS. The fix path still stops on groups with separate rule resources.
 
 ### Added
+- `docs/security/`: a threat model and the December 2026 internal security assessment (not a penetration test).
+- Fuzz targets for findings, HCL and the gate, run in CI with ClusterFuzzLite, and a Bandit scan with a reviewed baseline.
 - The MCP server is listed in the official MCP Registry after each release: `.github/workflows/mcp-registry.yml` runs when Release succeeds, signs in with GitHub OIDC (no stored token) and publishes `server.json` with a pinned, signature-checked `mcp-publisher`.
 - README badges: PyPI version, CI, Python versions and license.
 
