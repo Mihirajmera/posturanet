@@ -92,7 +92,7 @@ Each has a strict expected-failure test, so the test suite tells us when the gap
 
 ## Fuzzing and static analysis
 
-- Local mutation fuzzing after the first fixes: 14,000 ingest inputs, 6,500 HCL inputs and 3,000 gate and HCL target runs with no unhandled crash. Earlier runs found the crashes in row 26.
+- Local mutation fuzzing after the first fixes: 14,000 ingest inputs, 6,500 HCL inputs and 3,000 gate and HCL target runs with no unhandled crash. Earlier runs found the crashes in row 26, and the first ClusterFuzzLite run in CI found one more, in findings that aren't UTF-8.
 - Three Atheris targets (`fuzz/`) run through ClusterFuzzLite on pull requests and on a schedule.
 - Bandit 1.8.6 runs in CI. The baseline holds 14 reviewed results: list-argument shell-outs to fixed tools, one HTTPS-only request, one query built from validated values, and strings that aren't secrets.
 

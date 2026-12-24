@@ -19,7 +19,7 @@ from posturanet.cfn import template
 from posturanet.contracts.store import contract_path
 from posturanet.deliver.pr_body import _inline
 from posturanet.destructive import destructive_command
-from posturanet.errors import PosturaNetError, StageStop
+from posturanet.errors import PosturaNetError, StageStop, UsageError
 from posturanet.hooks import claude_code
 from posturanet.ingest import ingest
 from posturanet.locate import locate
@@ -221,14 +221,32 @@ def test_mcp_refuses_a_symlink_that_leaves_the_workspace(tmp_path: Path) -> None
         '{"Findings": [null, 3, []]}',
         '{"Findings": [{"Resources": "x"}]}',
         "\x00\x01",
+        '{"a": ' + "9" * 5000 + "}",
     ],
-    ids=["deep-list", "deep-object", "cut-off", "wrong-types", "string-resources", "binary"],
+    ids=[
+        "deep-list",
+        "deep-object",
+        "cut-off",
+        "wrong-types",
+        "string-resources",
+        "binary",
+        "huge-number",
+    ],
 )
 def test_malformed_findings_end_in_a_clear_error(tmp_path: Path, raw: str) -> None:
     path = tmp_path / "f.json"
     path.write_text(raw, encoding="utf-8")
     with pytest.raises(PosturaNetError):
         ingest(str(path))
+
+
+def test_findings_and_config_that_are_not_utf8_end_in_a_clear_error(tmp_path: Path) -> None:
+    (tmp_path / "f.json").write_bytes(b'{"Findings": "\x8c"}')  # found by the CI fuzzer
+    with pytest.raises(UsageError):
+        ingest(str(tmp_path / "f.json"))
+    (tmp_path / ".posturanet.yml").write_bytes(b"version: \x8c")
+    with pytest.raises(UsageError):
+        load_config(tmp_path)
 
 
 def test_deep_plan_json_through_mcp_is_unknown(basic_repo: Path) -> None:

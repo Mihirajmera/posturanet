@@ -93,6 +93,8 @@ def read_findings(path: Path, rules: Rules | None = None) -> FindingsFile:
         raise UsageError(f"{path} is not valid JSON: {exc.msg} (line {exc.lineno})") from exc
     except RecursionError as exc:
         raise UsageError(f"{path} is nested too deeply to be a findings file") from exc
+    except ValueError as exc:  # bytes that aren't UTF-8, or a number thousands of digits long
+        raise UsageError(f"{path} is not valid JSON: {exc}") from exc
     sha = hashlib.sha256(raw).hexdigest()
     try:
         fmt, items = _items(doc)

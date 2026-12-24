@@ -24,7 +24,8 @@ PATHS = ["ingress", "cidr_blocks", "policy", "bucket", "ingress.from_port", "a.b
 def TestOneInput(data: bytes) -> None:
     fdp = atheris.FuzzedDataProvider(data)
     path = PATHS[fdp.ConsumeIntInRange(0, len(PATHS) - 1)]
-    text = fdp.ConsumeUnicodeNoSurrogates(8192)
+    # Start inside the block, or almost no input would reach the attribute readers.
+    text = 'resource "aws_security_group" "x" {\n' + fdp.ConsumeUnicodeNoSurrogates(8192)
     FILE.write_text(text, encoding="utf-8")
     try:
         block = find_resource_block(DIR, "aws_security_group", "x")
