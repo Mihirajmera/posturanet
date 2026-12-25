@@ -41,6 +41,7 @@ import tempfile
 import threading
 import traceback
 from collections import Counter
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -53,6 +54,7 @@ from posturanet.evidence import FileSource
 from posturanet.iamfix import load_document
 from posturanet.ingest.iac import checkov_document, checkov_items
 from posturanet.locate.hcl_index import find_resource_block
+from posturanet.locate.modules import Values, read_tree
 from posturanet.models.config import load_config
 from posturanet.pipeline import Context, run_fix
 from posturanet.s3fix import FLAG_NAMES
@@ -109,6 +111,7 @@ class Row:
 def _values(root: Path) -> dict[str, Any]:
     """What a plan would read for the resource types the three fixes touch, from the HCL."""
     out: dict[str, Any] = {}
+    expand = _defaults(root)
     for tf in sorted(root.glob("*.tf")):
         text = tf.read_text(encoding="utf-8", errors="replace")
         for m in _HEADER.finditer(text):
@@ -117,10 +120,10 @@ def _values(root: Path) -> dict[str, Any]:
             address = f"{rtype}.{name}"
             try:
                 if rtype == "aws_security_group":
-                    sg = parse_security_group(tf, line, rtype, name)
+                    sg = parse_security_group(tf, line, rtype, name, expand)
                     out[address] = {"id": f"sg-{name}", "ingress": _ingress(sg.rules())}
                 elif rtype in _RULES:
-                    out[address] = _rule_values(rtype, text, line)
+                    out[address] = _rule_values(rtype, text, line, expand)
                 elif rtype == "aws_s3_bucket_public_access_block":
                     out[address] = {
                         f: (None if (v := lookup(text, line, f)) in (ABSENT, BLOCK) else v)
@@ -140,10 +143,16 @@ def _values(root: Path) -> dict[str, Any]:
     return out
 
 
-def _rule_values(rtype: str, text: str, line: int) -> dict[str, Any]:
+def _defaults(root: Path) -> Callable[[str], str]:
+    """Variables and locals as a plan of this directory alone reads them."""
+    tree = read_tree(root, root)
+    return Values(tree, tree.instances[0]).expand
+
+
+def _rule_values(rtype: str, text: str, line: int, expand: Callable[[str], str]) -> dict[str, Any]:
     """A separate ingress rule as the provider reports it, on the group it names."""
     group = {"security_group_id": f"sg-{owner_name(rtype, text, line)}"}
-    rules = _literal_rules(text, line, rtype)
+    rules = _literal_rules(text, line, rtype, expand)
     if not rules:
         raise ValueError("not an ingress rule from literal address ranges")
     if rtype == "aws_security_group_rule":
@@ -299,7 +308,7 @@ def synthesize(row: Row, root: Path, work: Path) -> tuple[Path, Path]:
         resources.append(("aws_s3_bucket", owner, attrs))
     if rtype == "aws_security_group":
         try:
-            sg = parse_security_group(block.file, block.line, rtype, name)
+            sg = parse_security_group(block.file, block.line, rtype, name, _defaults(root))
             rules = sg.rules()
         except (StageStop, Unsupported):
             rules = []  # unreadable here too: PosturaNet has to say so itself
@@ -423,6 +432,7 @@ def _iam(arn: str) -> dict[str, Any]:
 
 # --- one finding
 
+_TERRAFORM = (".tf", ".tfvars", ".tf.json", ".tfvars.json", ".tofu")
 _PIPELINE = threading.Lock()  # Z3's global context isn't thread-safe; clones and scans run apart
 
 
@@ -437,12 +447,20 @@ def run_finding(row: Row, repo: Path, item: dict[str, Any], work: Path) -> None:
             "resource not found in the directory",
         )
         return
-    # PosturaNet sees the module directory as the repo, with its own config
-    sub = work / "root"
-    sub.mkdir()
-    for tf in root.glob("*.tf"):  # the root module's own files; nothing else is needed
-        shutil.copy2(tf, sub / tf.name)
-    (sub / ".posturanet.yml").write_text("version: 1\n", encoding="utf-8")
+    # PosturaNet sees the repo's Terraform, with the finding's directory as the root module, so
+    # a tfvars file or another caller that can change a value is in view.
+    full = work / "repo"
+    rel = root.relative_to(repo)
+    for src in repo.rglob("*"):
+        inside = src.relative_to(repo)
+        hidden = any(part.startswith(".") for part in inside.parts[:-1]) and src.parent != root
+        if hidden or not src.name.endswith(_TERRAFORM) or src.is_symlink() or not src.is_file():
+            continue
+        (full / inside).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, full / inside)
+    sub = full / rel
+    config_file = json.dumps({"version": 1, "terraform": {"root": rel.as_posix()}})
+    (full / ".posturanet.yml").write_text(config_file, encoding="utf-8")
     # module prefix dropped: the module dir is the root
     address = f"{rtype}.{name}" + (f"[{row.index}]" if row.index else "")
     finding = work / "finding.json"
@@ -456,7 +474,7 @@ def run_finding(row: Row, repo: Path, item: dict[str, Any], work: Path) -> None:
         row.reason = f"harness: no direct {_OWNER[rtype][1]} reference, so no state to build"
         return
     state, ev = synthesize(row, sub, work)
-    config, _ = load_config(sub)
+    config, _ = load_config(full)
     ctx = Context(
         mode="check",
         state_path=state,
@@ -465,7 +483,7 @@ def run_finding(row: Row, repo: Path, item: dict[str, Any], work: Path) -> None:
         clock=lambda: END,
     )
     with _PIPELINE:
-        record = run_fix(str(finding), sub, config, ctx)
+        record = run_fix(str(finding), full, config, ctx)
     if (loc := record.location) is not None:
         row.located = True
         if (
@@ -481,12 +499,15 @@ def run_finding(row: Row, repo: Path, item: dict[str, Any], work: Path) -> None:
             changed = {Path(fc.path).name for fc in record.diff.files}
             row.locate_matches = Path(row.file.replace("\\", "/")).name in changed
         row.fmt_before = _fmt_ok(
-            sub, [fc.path for fc in record.diff.files if (sub / fc.path).is_file()]
+            full, [fc.path for fc in record.diff.files if (full / fc.path).is_file()]
         )
         for fc in record.diff.files:
-            target = sub / fc.path
+            target = full / fc.path
             target.write_text(fc.new_content, encoding="utf-8", newline="")  # keeps CRLF as is
-        row.fmt_ok = _fmt_ok(sub, [fc.path for fc in record.diff.files])
+        row.fmt_ok = _fmt_ok(full, [fc.path for fc in record.diff.files])
+        (work / "root").mkdir()  # the patched module, for the rescan and `terraform validate`
+        for tf in sub.glob("*.tf"):
+            shutil.copy2(tf, work / "root" / tf.name)
         return
     stop = next((s for s in record.stages if s.status.value in ("fail", "unknown")), None)
     row.outcome = "STOPPED"
@@ -628,7 +649,7 @@ def _clone(repo: str, sha: str, dest: Path) -> bool:
     return (
         _git(dest, "init", "-q")
         and _git(dest, "remote", "add", "origin", f"https://github.com/{repo}.git")
-        and _git(dest, "sparse-checkout", "set", "--no-cone", "*.tf", "*.tfvars")
+        and _git(dest, "sparse-checkout", "set", "--no-cone", *(f"*{s}" for s in _TERRAFORM))
         and _git(dest, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", sha)
         and _git(dest, "checkout", "-q", "FETCH_HEAD")
     )
@@ -696,7 +717,7 @@ def run_repo(
     entry: dict[str, Any], checkov: str, validate: bool, cap: int, rows_raw: list[dict[str, Any]]
 ) -> tuple[str, list[Row]]:
     rows: list[Row] = []
-    with tempfile.TemporaryDirectory(prefix="pn-wild-", ignore_cleanup_errors=True) as tmp:
+    with tempfile.TemporaryDirectory(prefix="w", ignore_cleanup_errors=True) as tmp:
         # a new directory per try: git's read-only files can't always be removed on Windows
         tries = (Path(tmp) / f"s{n}" for n in range(3))
         repo = next((d for d in tries if _clone(entry["repo"], entry["sha"], d)), None)
@@ -727,7 +748,7 @@ def run_repo(
             if not re.fullmatch(r"(module\.[^.]+\.)*aws_[a-z0-9_]+\.[A-Za-z0-9_-]+", row.address):
                 row.outcome, row.reason = "SKIPPED", "scanner address is not a plain resource"
                 continue
-            with tempfile.TemporaryDirectory(prefix="pn-wild-f-") as wtmp:
+            with tempfile.TemporaryDirectory(prefix="f") as wtmp:
                 try:
                     run_finding(row, repo, item, Path(wtmp))
                 except PosturaNetError as exc:
