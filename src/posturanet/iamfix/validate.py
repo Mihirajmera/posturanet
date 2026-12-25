@@ -8,7 +8,6 @@ that the planned policy JSON passes the control and allows exactly the edited ac
 from __future__ import annotations
 
 import json
-import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -19,7 +18,7 @@ from posturanet.iamfix.shrink import ServiceUse, StatementChange, check_invarian
 from posturanet.models import Check, CheckResult, Config, Diff, ValidationReport
 from posturanet.validate.guardrails import check_paths
 from posturanet.validate.plan_scope import check_scope, resource_change
-from posturanet.validate.runner import _IGNORE, _check, fmt_check
+from posturanet.validate.runner import _check, copy_repo, fmt_check
 from posturanet.validate.tf import TerraformRunner, TfResult
 
 
@@ -60,7 +59,7 @@ def validate_iam_fix(
 
     with tempfile.TemporaryDirectory(prefix="posturanet-") as tmp:
         work = Path(tmp) / "repo"
-        shutil.copytree(repo, work, ignore=_IGNORE)
+        copy_repo(repo, work)
         checks.append(fmt_check(tf, work, diff))
         for f in diff.files:
             (work / f.path).write_bytes(f.new_content.encode("utf-8"))
