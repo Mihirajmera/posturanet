@@ -44,7 +44,7 @@ def load_state(path: Path) -> dict[str, Any]:
 def parse_state(raw: bytes) -> dict[str, Any]:
     try:
         doc = json.loads(raw.decode("utf-8"))
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+    except (json.JSONDecodeError, UnicodeDecodeError, RecursionError) as exc:
         raise StageStop("locate", "Terraform state could not be parsed") from exc
     if not isinstance(doc, dict) or doc.get("version") != 4:
         raise StageStop(

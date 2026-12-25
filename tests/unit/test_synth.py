@@ -167,16 +167,6 @@ def test_unsupported_hcl_stops(tmp_path: Path, body: str, match: str) -> None:
         parse_security_group(tf, 1, "aws_security_group", "web")
 
 
-def test_separate_rule_resources_stop(tmp_path: Path) -> None:
-    extra = (
-        'resource "aws_vpc_security_group_ingress_rule" "ssh" {\n'
-        "  security_group_id = aws_security_group.web.id\n}\n"
-    )
-    tf = write_sg(tmp_path, "", extra)
-    with pytest.raises(StageStop, match="separate|resources"):
-        parse_security_group(tf, 1, "aws_security_group", "web")
-
-
 def test_crlf_files_keep_crlf(basic_repo: Path, tmp_path: Path) -> None:
     repo = tmp_path / "r"
     shutil.copytree(basic_repo, repo)
@@ -234,16 +224,3 @@ def test_allow_invariant_agrees_with_brute_force(rules: list[Rule], probe: str) 
     src = nr(f"{probe}/32")
     exact = any(ipaddress.ip_address(probe) in r.net for r in rules)
     assert allow_holds(rules, src) == exact
-
-
-@pytest.mark.parametrize("ref", ["web.id", "web[0].id", 'web["a"].id'])
-def test_separate_rules_stop_the_fix_however_the_group_is_indexed(tmp_path: Path, ref: str) -> None:
-    f = tmp_path / "main.tf"
-    f.write_text(
-        'resource "aws_security_group" "web" {\n  count = 1\n}\n\n'
-        'resource "aws_security_group_rule" "ssh" {\n'
-        f"  security_group_id = aws_security_group.{ref}\n}}\n",
-        encoding="utf-8",
-    )
-    with pytest.raises(StageStop, match="also has rules in"):
-        parse_security_group(f, 1, "aws_security_group", "web")

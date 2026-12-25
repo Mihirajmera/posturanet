@@ -10,6 +10,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from posturanet.errors import StageStop
+
 _RESOURCE_HEADER = re.compile(r'^\s*resource\s+"([^"]+)"\s+"([^"]+)"\s*\{')
 _MODULE_HEADER = re.compile(r'^\s*module\s+"([^"]+)"\s*\{')
 _SOURCE_ATTR = re.compile(r'^\s*source\s*=\s*"([^"]+)"', re.MULTILINE)
@@ -22,18 +24,27 @@ class BlockRef:
 
 
 def find_resource_block(directory: Path, rtype: str, name: str) -> BlockRef | None:
-    return next(iter(find_resource_blocks(directory, rtype, name)), None)
-
-
-def find_resource_blocks(directory: Path, rtype: str, name: str) -> list[BlockRef]:
-    """Every declaration, in file order. Terraform allows one, plus override files."""
-    out = []
     for tf in _tf_files(directory):
         for lineno, line in enumerate(tf.read_text(encoding="utf-8").splitlines(), start=1):
             m = _RESOURCE_HEADER.match(line)
             if m and m.group(1) == rtype and m.group(2) == name:
-                out.append(BlockRef(tf, lineno))
-    return out
+                return BlockRef(tf, lineno)
+    return None
+
+
+# Terraform also accepts unquoted labels and comments between them, and a scanner that reads
+# lines can match a header inside a comment or heredoc.
+# The comment part matches one comment only, so many comments in a row can't backtrack.
+GAP = r"(?:[ \t]|/\*(?:[^*\n]|\*(?!/))*\*/)*"
+
+
+def count_resource_blocks(directory: Path, rtype: str, name: str) -> int:
+    """How many headers for this resource the directory holds, in any spelling. More than one
+    means a decoy: only one can be the block Terraform uses."""
+    header = re.compile(
+        rf'\bresource{GAP}"?{re.escape(rtype)}(?![\w-])"?{GAP}"?{re.escape(name)}(?![\w-])"?{GAP}\{{'
+    )
+    return sum(len(header.findall(tf.read_text(encoding="utf-8"))) for tf in _tf_files(directory))
 
 
 def find_module_source(directory: Path, module_name: str) -> tuple[str, BlockRef] | None:
@@ -73,7 +84,10 @@ def block_span(text: str, start: int) -> tuple[int, int]:
 
     `end` is one past the closing brace, or len(text) if the block is unterminated.
     """
-    i = text.index("{", start)
+    i = text.find("{", start)
+    if i == -1:  # malformed HCL (found by fuzzing): stop, don't crash
+        line = text.count("\n", 0, start) + 1
+        raise StageStop("locate", f"malformed HCL: no block opens after line {line}", [])
     depth, j, n = 0, i, len(text)
     in_str = False
     while j < n:

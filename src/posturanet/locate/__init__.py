@@ -13,7 +13,12 @@ from typing import Any
 from posturanet.errors import StageStop
 from posturanet.locate.backend import S3Fetch, find_s3_backend
 from posturanet.locate.codeowners import find_codeowners, owners_for
-from posturanet.locate.hcl_index import find_module_source, find_resource_blocks, is_local_source
+from posturanet.locate.hcl_index import (
+    count_resource_blocks,
+    find_module_source,
+    find_resource_block,
+    is_local_source,
+)
 from posturanet.locate.tfstate import (
     StateMatch,
     addresses_named,
@@ -140,8 +145,20 @@ def module_dir(match: StateMatch, repo: Path, config: Config) -> tuple[Path, lis
                 ["remote modules arrive in a later release; fix this resource by hand for now"],
             )
         directory = (directory / source).resolve()
+        _inside(directory, repo)
         steps.append(f"module {name} source local: {source}")
     return directory, steps
+
+
+def _inside(path: Path, repo: Path) -> None:
+    """Stop on a module source or symlink that leads out of the repo: PosturaNet reads and
+    changes only the checkout it was given."""
+    if not path.resolve().is_relative_to(repo.resolve()):
+        raise StageStop(
+            "locate",
+            f"{path.name} is outside the repo",
+            ["run PosturaNet with --repo set to the directory that holds all the modules"],
+        )
 
 
 def resolve_block(
@@ -149,21 +166,22 @@ def resolve_block(
 ) -> tuple[Path, int, Path, list[str]]:
     """(module directory, block line, block file, reasoning) for a state match."""
     directory, steps = module_dir(match, repo, config)
-    blocks = find_resource_blocks(directory, match.type, match.name)
-    if not blocks:
+    block = find_resource_block(directory, match.type, match.name)
+    if block is None:
         raise StageStop(
             "locate",
             f'resource "{match.type}" "{match.name}" not found in {_rel(directory, repo)}/',
             ["check that the state matches this checkout (right branch or workspace)"],
         )
-    if len(blocks) > 1:
-        where = ", ".join(f"{b.file.name}:{b.line}" for b in blocks)
+    _inside(block.file, repo)
+    if count_resource_blocks(directory, match.type, match.name) > 1:
         raise StageStop(
             "locate",
-            f'resource "{match.type}" "{match.name}" is declared {len(blocks)} times: {where}',
-            ["keep one declaration (override files and commented-out copies count), then re-run"],
+            f'resource "{match.type}" "{match.name}" appears more than once in '
+            f"{_rel(directory, repo)}/ (one may be in a comment)",
+            ["keep one definition of the resource, then re-run"],
         )
-    return directory, blocks[0].line, blocks[0].file, steps
+    return directory, block.line, block.file, steps
 
 
 # Resources whose fix acts on another resource: read that resource's id from state instead.

@@ -168,5 +168,5 @@ def test_a_resource_declared_twice_stops(
     shutil.copytree(basic_repo, repo)
     module = repo / "modules" / "bastion"
     shutil.copy2(module / "main.tf", module / "copy.tf")
-    with pytest.raises(StageStop, match="is declared 2 times: copy.tf:"):
+    with pytest.raises(StageStop, match="appears more than once in"):
         locate(ingest(str(sg_finding_path)), repo, load_config(repo)[0])

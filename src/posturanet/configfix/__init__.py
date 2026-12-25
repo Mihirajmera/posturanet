@@ -12,6 +12,7 @@ from pathlib import Path
 from posturanet.configfix.catalog import ConfigFix, catalog, controls, fixes_for
 from posturanet.configfix.hcl_attrs import EditResult, Unsupported, applies, apply_changes
 from posturanet.errors import StageStop
+from posturanet.locate import modules
 from posturanet.models import Diff, FileChange
 from posturanet.synth.hcl_render import unified_diff
 
@@ -33,7 +34,8 @@ def edit_resource(
             )
         edit = apply_changes(original, line, fix.changes)
     except Unsupported as exc:
-        raise StageStop("fix", str(exc), [_BY_HAND]) from exc
+        hint = modules.set_at((repo / file).parent, str(exc))
+        raise StageStop("fix", str(exc), [hint or _BY_HAND]) from exc
     if not edit.changed:
         raise StageStop(
             "fix",

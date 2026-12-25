@@ -27,6 +27,11 @@ def _q(text: str) -> str:
     return quote(text, safe="")
 
 
+def _title(title: str, draft: bool) -> str:
+    """GitLab marks a merge request as a draft by its title."""
+    return f"Draft: {title}" if draft else title
+
+
 class GitLab:
     def __init__(
         self, token: str, project: str, url: str = DEFAULT_URL, client: httpx.Client | None = None
@@ -189,7 +194,9 @@ class GitLab:
             f"delete {path}",
         )
 
-    def create_pr(self, title: str, body: str, head: str, base: str) -> dict[str, Any]:
+    def create_pr(
+        self, title: str, body: str, head: str, base: str, *, draft: bool = False
+    ) -> dict[str, Any]:
         mr = self._ok(
             self._req(
                 "POST",
@@ -197,7 +204,7 @@ class GitLab:
                 json={
                     "source_branch": head,
                     "target_branch": base,
-                    "title": title,
+                    "title": _title(title, draft),
                     "description": body,
                     "remove_source_branch": True,
                 },
@@ -206,10 +213,12 @@ class GitLab:
         )
         return self._as_pr(mr)
 
-    def update_pr(self, number: int, title: str, body: str) -> None:
+    def update_pr(self, number: int, title: str, body: str, *, draft: bool = False) -> None:
         self._ok(
             self._req(
-                "PUT", f"/merge_requests/{number}", json={"title": title, "description": body}
+                "PUT",
+                f"/merge_requests/{number}",
+                json={"title": _title(title, draft), "description": body},
             ),
             "update the merge request",
         )

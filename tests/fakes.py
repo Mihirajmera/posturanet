@@ -10,8 +10,10 @@ from typing import Any
 import httpx
 
 from posturanet.configfix.hcl_attrs import ABSENT, BLOCK, lookup
+from posturanet.contracts.store import load_contract, write_contract
 from posturanet.iamfix import load_document
 from posturanet.locate.hcl_index import find_resource_block
+from posturanet.models import BehaviorContract
 from posturanet.s3fix import FLAG_NAMES
 from posturanet.synth.sg_rules import Rule, parse_security_group
 from posturanet.validate.tf import TfResult
@@ -317,3 +319,17 @@ class FakeGitHub:
         return httpx.Client(
             base_url="https://api.github.com", transport=httpx.MockTransport(self.handler)
         )
+
+
+def confirmed(contract: BehaviorContract) -> BehaviorContract:
+    """The contract after a person has confirmed every source that was waiting (#110)."""
+    return contract.model_copy(
+        update={"must_allow": [*contract.must_allow, *contract.needs_review], "needs_review": []}
+    )
+
+
+def confirm_sources(repo: Path) -> None:
+    for path in (repo / "posturanet" / "contracts").glob("*.yaml"):
+        contract = load_contract(path)
+        assert contract is not None
+        write_contract(path, confirmed(contract))

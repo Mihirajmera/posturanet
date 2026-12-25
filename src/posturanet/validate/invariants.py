@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import z3
 
 from posturanet.models import BehaviorContract, NetRule
-from posturanet.synth.sg_rules import Rule, norm_proto, overlaps
+from posturanet.synth.sg_rules import INTERNAL, Net, Rule, is_internal, norm_proto, overlaps
 
 MODEL_SCOPE = (
     "Z3 models the target security group's ingress rules only. NACLs, routing, proxies "
@@ -66,18 +66,43 @@ def allow_holds(rules: list[Rule], src: NetRule) -> bool:
 def deny_holds(rules: list[Rule], deny: NetRule) -> bool:
     dnet = ipaddress.ip_network(deny.cidr, strict=False)
     proto = norm_proto(deny.proto)
-    for r in rules:
-        if not _port_match(r, deny.port, proto):
-            continue
-        rnet = r.net
-        if rnet.version != dnet.version:
-            continue
-        if dnet.prefixlen < _BROAD_PREFIX:
-            if rnet.prefixlen < _BROAD_PREFIX:
-                return False
-        elif overlaps(rnet, dnet):
+    nets = [
+        r.net for r in rules if _port_match(r, deny.port, proto) and r.net.version == dnet.version
+    ]
+    if dnet.prefixlen < _BROAD_PREFIX:
+        if any(n.prefixlen < _BROAD_PREFIX for n in nets):
             return False
-    return True
+        # Judge the rules together too, so a wide range split into many narrow rules (every /8,
+        # or alternate /9s) can't pass: they may expose at most one /8 of public addresses.
+        return bool(_public_addresses(nets) <= 2 ** (dnet.max_prefixlen - _BROAD_PREFIX))
+    return not any(overlaps(n, dnet) for n in nets)
+
+
+def _public_addresses(nets: list[Net]) -> int:
+    """How many non-internal addresses the union of `nets` (one IP version) holds."""
+    total = 0
+    for net in ipaddress.collapse_addresses(nets):  # type: ignore[type-var]
+        parts = [net]
+        for block in INTERNAL:
+            nxt: list[Net] = []
+            for p in parts:
+                if p.version != block.version or not p.overlaps(block):
+                    nxt.append(p)
+                elif not p.subnet_of(block):  # type: ignore[arg-type]
+                    nxt += p.address_exclude(block)  # type: ignore[arg-type]
+            parts = nxt
+        total += sum(p.num_addresses for p in parts)
+    return total
+
+
+def unconfirmed(contract: BehaviorContract) -> list[NetRule]:
+    """Internet sources no person has confirmed or removed yet (#110). The fix keeps them so
+    nothing breaks by accident, but it isn't ready to merge while any remain."""
+    return [
+        r
+        for r in contract.needs_review
+        if not is_internal(ipaddress.ip_network(r.cidr, strict=False))
+    ]
 
 
 def check_contract(rules: list[Rule], contract: BehaviorContract) -> list[InvariantResult]:

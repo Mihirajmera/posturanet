@@ -144,7 +144,7 @@ class FileSource:
     def fetch(self, group_id: str, start: datetime, end: datetime) -> FlowData:
         try:
             raw: dict[str, Any] = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, ValueError, RecursionError) as exc:
             raise StageStop("evidence", f"cannot read evidence file {self.path}: {exc}") from exc
         try:
             w_start = parse_ts(raw["window"]["from"])

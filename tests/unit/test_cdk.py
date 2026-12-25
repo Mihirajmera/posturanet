@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
+from fakes import confirmed
 from posturanet import cdk
 from posturanet.aws.readonly import ReadOnlyClient, iam_action, is_allowed
 from posturanet.cdk import source
@@ -666,7 +667,7 @@ def test_contract_check_source_on_cdk(ts: Path) -> None:
     assert proposal is not None
     cpath = ts / proposal.contract_file
     cpath.parent.mkdir(parents=True, exist_ok=True)
-    cpath.write_text(dump_contract(proposal.contract), "utf-8")
+    cpath.write_text(dump_contract(confirmed(proposal.contract)), "utf-8")
 
     open_now = check_source(ts, config)
     assert open_now.status == "BLOCK"
@@ -684,6 +685,8 @@ def test_contract_check_source_on_cdk(ts: Path) -> None:
     config.cdk.assembly = "missing"
     unknown = check_source(ts, config)
     assert unknown.status == "UNKNOWN" and "manifest.json" in unknown.results[0].reasons[0]
+    # an edit to the program that leaves the construct unresolvable isn't a silent PASS
+    assert check_source(ts, config, [src]).status == "UNKNOWN"
 
 
 # --- offline smoke test through the CLI
