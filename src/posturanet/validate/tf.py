@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
+from posturanet.childenv import original_case
+
 
 @dataclass
 class TfResult:
@@ -50,7 +52,7 @@ class SubprocessTerraform:
             proc = subprocess.run(  # noqa: S603 - fixed binary, list args
                 [exe, *args],
                 cwd=workdir,
-                env=env,
+                env=original_case(env),
                 capture_output=True,
                 text=True,
                 encoding="utf-8",

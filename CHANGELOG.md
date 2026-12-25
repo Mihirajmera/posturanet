@@ -4,6 +4,24 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Added
+- Security-group fixes for rules declared as separate resources (#115): the open `aws_vpc_security_group_ingress_rule` or `aws_security_group_rule` is narrowed in place, more rules are added next to it when needed, and an unused one is removed. Same evidence, contract and checks as inline rules; the plan may change only those rules. It stops when a group has both inline and separate rules, when values aren't literal, or when an open rule uses `count`, `for_each` or a lifecycle rule that can block the change. AWS may refuse new connections for a few seconds while Terraform swaps the rules, and the PR says so.
+- A stop for a value set through a variable or local names the file and line of its literal, when the same module has one (#116).
+
+### Fixed
+- Quoted numbers such as `from_port = "22"` are read (#116).
+
+### Fixed (safety: the gate gaps listed in 0.5.7)
+- `ingress = [...]` written as a list is no longer read as "no rules" (#117). The fix stops with that reason, and the source contract check is UNKNOWN.
+- Contract gate, other modules (#103): a security-group rule in any local module is judged against the group's contract, whether it names the group directly or through a variable, local or module output. One that can't be traced and would open a denied source is UNKNOWN, and so is a remote module that is given the group's id.
+- Contract gate, moved resources (#104): a contract follows its resource through `moved` blocks, `count` and `for_each`. The result is never PASS until the contract names the new address, so later changes aren't missed.
+- Contract gate, IAM attachments (#105): other managed or inline policies on a contracted policy's roles, users and groups are judged too. One that brings back a removed wildcard, or denies a needed action, BLOCKs; one that can't be read, and detaching the contracted policy, is UNKNOWN. List a policy you have checked under `reviewed_policies` in the contract. Group membership isn't judged.
+- Security-group fixes with an internet source nobody has confirmed (#110): the fix still keeps the source, so nothing breaks by accident, but the pull request opens as a draft and the contract check is UNKNOWN until a person confirms or removes each one. **This also applies to contracts you already have:** one with an internet source under `needs_review` is UNKNOWN the next time its group changes. Move the source to `must_allow` with an owner, or delete it from the contract and the code.
+
+## [0.5.7] - 2026-12-24
+
+**Security release. Upgrade from 0.5.6 or earlier.** Some changes that used to PASS the contract gate are now BLOCK or UNKNOWN, so a CI job that was green can stop. Known gaps: rules in other modules (#103), `moved` blocks (#104), IAM policy attachments (#105) and unconfirmed internet sources in a draft fix (#110).
+
 ### Fixed (safety, from the 2026-12 internal security assessment)
 0.5.6 and earlier are affected; upgrade. Details: [docs/security/internal-assessment-2026-12.md](docs/security/internal-assessment-2026-12.md).
 - Contract gate, network: a wide range split into many narrow ones, protocol `all`, and Cloud Control (`awscc`) ingress rules now BLOCK. Prefix lists, rule values or groups known only at apply, and a separate rule that is narrowed or moved to another group are UNKNOWN. All of these could PASS before.
@@ -20,6 +38,8 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ### Fixed
 - `contract check --source` (and the Claude Code hook that runs it on each edit) now judges separate rule resources (`aws_vpc_security_group_ingress_rule`, `aws_security_group_rule`) beside a contracted security group (#102). Before, a rule added in another file, such as `rules.tf`, wasn't checked when only that file was edited, and one that named the group through a variable or data source wasn't seen at all. A rule that names the group is judged with its inline rules (BLOCK when it opens a denied source); one whose target or values can't be read is UNKNOWN, never PASS. The fix path still stops on groups with separate rule resources.
+- Windows: redirected output with characters outside the locale code page, such as `posturanet fix ... --format json > run.json`, is written as UTF-8 (#111). Before, it crashed with `UnicodeEncodeError` and left an empty file.
+- Windows: `TF_VAR_*` variables with lowercase names now reach PosturaNet's own `terraform plan`, and `cdk synth` gets variable names in their original case too. Before, the names were upper-cased and Terraform said "No value for required variable".
 
 ### Added
 - `replay/`: 40 days of real internet attack traffic (Hornet 40, CC BY 4.0) replayed through the security-group fix, with synthetic legitimate users. [Results](replay/RESULTS.md) include the misses: two users chosen to look like scanners are blocked in every case.

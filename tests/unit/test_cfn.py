@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from test_readonly import Recorder
 
+from fakes import confirmed
 from posturanet import cfn
 from posturanet.aws.readonly import ReadOnlyClient, is_allowed
 from posturanet.cfn.template import TemplateError, parse, value
@@ -437,7 +438,7 @@ def test_contract_check_source_on_templates(repo: Path) -> None:
     assert proposal is not None
     cpath = repo / proposal.contract_file
     cpath.parent.mkdir(parents=True, exist_ok=True)
-    cpath.write_text(dump_contract(proposal.contract), "utf-8")
+    cpath.write_text(dump_contract(confirmed(proposal.contract)), "utf-8")
 
     open_now = check_source(repo, config)
     assert open_now.status == "BLOCK"  # the open rule breaks must_deny
@@ -574,7 +575,7 @@ def _contracted(repo: Path) -> str:
     assert proposal is not None
     cpath = repo / proposal.contract_file
     cpath.parent.mkdir(parents=True, exist_ok=True)
-    cpath.write_text(dump_contract(proposal.contract), "utf-8")
+    cpath.write_text(dump_contract(confirmed(proposal.contract)), "utf-8")
     return proposal.diff.files[0].new_content
 
 
