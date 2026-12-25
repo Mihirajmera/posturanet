@@ -3,6 +3,8 @@
 #   terraform apply -> posturanet fix (a real terraform plan) -> apply the fix -> plan is clean and
 #   the security group no longer allows 0.0.0.0/0.
 # It proves the plumbing, not the evidence: moto has no real flow logs, so the flows are a fixture.
+# The first argument is how the open rule is written: inline (default), variable, vpc-rule or
+# old-rule (rewrite_rule.py).
 # Needs: posturanet and boto3 on PATH, terraform, and `moto_server -p 5055` running with
 # MOTO_IAM_LOAD_MANAGED_POLICIES=true.
 set -euo pipefail
@@ -13,6 +15,7 @@ trap 'rm -rf "$work"' EXIT
 cp -r "$here/.." "$work/sandbox"
 cd "$work/sandbox"
 cp ci/moto_override.tf .
+python ci/rewrite_rule.py "${1:-inline}" modules/bastion/main.tf
 
 export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1
 export AWS_ENDPOINT_URL=http://127.0.0.1:5055

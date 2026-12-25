@@ -17,7 +17,11 @@ concurrency:
 
 jobs:
   smoke:
-    name: fix, plan and apply against a mock AWS
+    name: fix, plan and apply against a mock AWS (${{ matrix.rule }})
+    strategy:
+      fail-fast: false
+      matrix:
+        rule: [inline, variable, vpc-rule, old-rule]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -39,6 +43,6 @@ jobs:
         run: |
           moto_server -H 127.0.0.1 -p 5055 > moto.log 2>&1 &
           curl -sSf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:5055/moto-api/
-      - run: bash sandbox/ci/smoke.sh
+      - run: bash sandbox/ci/smoke.sh ${{ matrix.rule }}
       - run: tail -50 moto.log
         if: failure()
