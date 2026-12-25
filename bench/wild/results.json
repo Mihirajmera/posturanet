@@ -1,61 +1,40 @@
 {
  "manifest_selected_at": "2026-12-24",
- "repos_run": 26,
+ "repos_run": 1,
  "per_repo_cap": 25,
- "checkov_failed_checks": 547,
+ "checkov_failed_checks": 4,
  "checkov_failed_by_check": {
-  "CKV_AWS_24": 174,
-  "CKV_AWS_25": 130,
-  "CKV_AWS_53": 57,
-  "CKV_AWS_54": 57,
-  "CKV_AWS_55": 57,
-  "CKV_AWS_56": 72
+  "CKV_AWS_24": 2,
+  "CKV_AWS_25": 2
  },
  "repos": {
-  "scanned": 26
+  "scanned": 1
  },
- "findings": 126,
+ "findings": 2,
  "outcomes": {
-  "FIXED": 82,
-  "STOPPED": 40,
-  "SKIPPED": 4
+  "FIXED": 2
  },
  "by_family": {
-  "s3": {
-   "FIXED": 19,
-   "STOPPED": 1,
-   "SKIPPED": 4
-  },
   "security group": {
-   "FIXED": 63,
-   "STOPPED": 39
+   "FIXED": 2
   }
  },
- "located": 119,
- "locate_compared": 89,
+ "located": 2,
+ "locate_compared": 2,
  "locate_mismatches": 0,
- "fixed": 82,
- "fixed_rescanned": 82,
- "fixed_rescan_clean": 82,
- "fixed_fmt_ok": 68,
- "fixed_fmt_ok_before": 68,
+ "fixed": 2,
+ "fixed_rescanned": 2,
+ "fixed_rescan_clean": 2,
+ "fixed_fmt_ok": 2,
+ "fixed_fmt_ok_before": 2,
  "fmt_broken_by_fix": 0,
- "fixed_fmt_checked": 82,
+ "fixed_fmt_checked": 2,
  "validate": {
   "ran": false,
   "valid_before": 0,
   "still_valid_after": 0
  },
- "stopped_by_reason": {
-  "PosturaNet's own validation failed": 2,
-  "other": 23,
-  "resource not declared in that directory": 1,
-  "group with rules in separate resources": 3,
-  "open rule not written as an ingress block": 4,
-  "value from a variable or expression": 4,
-  "resource declared more than once": 2,
-  "dynamic block": 1
- },
+ "stopped_by_reason": {},
  "crashed": 0,
- "skipped": 4
+ "skipped": 0
 }

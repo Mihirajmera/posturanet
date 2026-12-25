@@ -691,7 +691,8 @@ def _checkov(checkov: str, directory: Path) -> list[dict[str, Any]]:
 
 
 def _rescan(checkov: str, fixed: Path, rows: list[Row]) -> None:
-    """Scan every patched module again: the finding (all its checks) must be gone. The same
+    """Scan every patched module again: the finding (all its checks) must be gone, and nothing
+    new may fail, such as a rule the fix added next to the first (`<name>_2`). The same
     files before the fix are scanned too; if Checkov doesn't flag those on their own (the value
     comes from a caller), the recheck proves nothing and stays None."""
     if not fixed.is_dir():
@@ -709,8 +710,11 @@ def _rescan(checkov: str, fixed: Path, rows: list[Row]) -> None:
             continue
         name = ".".join(row.address.split(".")[-2:])
         checks = [c for c in CHECKS if c == row.check or (row.family == "s3" == CHECKS[c])]
-        if any((f"{n}-before", name, c) in failing for c in checks):
-            row.rescan_ok = not any((str(n), name, c) in failing for c in checks)
+        before = {(res, c) for where, res, c in failing if where == f"{n}-before"}
+        after = {(res, c) for where, res, c in failing if where == str(n)}
+        found = {(name, c) for c in checks} & before
+        if found:
+            row.rescan_ok = not found & after and after <= before
 
 
 def run_repo(
