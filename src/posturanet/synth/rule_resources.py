@@ -8,6 +8,7 @@ added next to it, and one with nothing left to allow is removed.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -15,9 +16,11 @@ from typing import Any, Literal
 from posturanet.configfix.hcl_attrs import (
     ABSENT,
     BLOCK,
+    NonLiteral,
     Unsupported,
     entries,
     lookup,
+    parse_literal,
     render,
     resource_block,
 )
@@ -27,6 +30,7 @@ from posturanet.locate.modules import (
     Header,
     Instance,
     Tree,
+    Values,
     attr_expr,
     block_text,
     join,
@@ -90,7 +94,10 @@ class SourceRule:
         return self.target == "this" or self.rules is None or bool(self.opens(c))
 
 
-def source_rules(repo: Path, tree: Tree, group: str) -> list[SourceRule]:
+def source_rules(
+    repo: Path, tree: Tree, group: str, *, follow_values: bool = False
+) -> list[SourceRule]:
+    """`follow_values` reads values set through a variable or local; see `modules.Values`."""
     path, local = split(group)
     if tree.at(path) is None:
         raise StageStop("contract", f"can't read the modules that lead to {group}", [])
@@ -110,6 +117,7 @@ def source_rules(repo: Path, tree: Tree, group: str) -> list[SourceRule]:
 
     for inst in tree.instances:
         calls = [_rel(repo, h.file) for h in inst.calls]
+        expand = Values(tree, inst).expand if follow_values else None
         for file, text in inst.texts:
             for m in _RULE_HEADER.finditer(text):
                 line = text.count("\n", 0, m.start()) + 1
@@ -121,7 +129,7 @@ def source_rules(repo: Path, tree: Tree, group: str) -> list[SourceRule]:
                         rel,
                         line,
                         target(inst, attr_expr(header, "security_group_id")),
-                        _literal_rules(text, line, m.group(1)),
+                        _literal_rules(text, line, m.group(1), expand),
                         [rel, *calls],
                         indexed(inst, attr_expr(header, "security_group_id")),
                     )
@@ -135,13 +143,24 @@ def source_rules(repo: Path, tree: Tree, group: str) -> list[SourceRule]:
     return out
 
 
-def _literal_rules(text: str, line: int, rtype: str) -> list[Rule] | None:
+def _literal_rules(
+    text: str, line: int, rtype: str, expand: Callable[[str], str] | None = None
+) -> list[Rule] | None:
     """The rules a separate rule resource adds, or None if any value isn't a literal."""
     if rtype == AWSCC_RULE_TYPE:
         return None
 
     def get(path: str) -> Any:
-        v = lookup(text, line, path)
+        try:
+            v = lookup(text, line, path)
+        except Unsupported:
+            raw = attr_expr(Header(Path(), text, line, ()), path)
+            if expand is None or raw is None:
+                raise
+            try:
+                return parse_literal(expand(raw))
+            except NonLiteral as exc:
+                raise Unsupported(f"{path} has no single value in the source") from exc
         return None if v is ABSENT or v is BLOCK else v
 
     def present(path: str) -> bool:
@@ -291,10 +310,10 @@ class SeparateRules:
             start = text.rfind("\n", 0, blk.open) + 1
             old = text[start : blk.end]
             rtype = _rtype(r)
-            v4 = [c for c in _cidrs(old, "cidr_blocks") if c not in WORLD]
-            v6 = [c for c in _cidrs(old, "ipv6_cidr_blocks") if c not in WORLD]
-            if v4 or v6 or _get(old, "self"):
-                new = _set(old, {"cidr_blocks": v4 or None, "ipv6_cidr_blocks": v6 or None})
+            now = {k: _cidrs(old, k, r) for k in ("cidr_blocks", "ipv6_cidr_blocks")}
+            left = {k: [c for c in cidrs if c not in WORLD] for k, cidrs in now.items()}
+            if any(left.values()) or _get(old, "self"):
+                new = _set(old, {k: left[k] or None for k in now if left[k] != now[k]})
                 plan[r.address] = "edit"
             elif waiting and any(rule.cidr == "0.0.0.0/0" for rule in r.rules or []):
                 same = [u for u in waiting if u[:3] == _ports(r)]
@@ -339,8 +358,11 @@ def read_group(
 ) -> SecurityGroupSource | SeparateRules:
     """The group's ingress as the fix can rewrite it: inline blocks, or separate resources."""
     rtype, name = split(address)[1].split(".", 1)
-    inline = parse_security_group(file, line, rtype, name)
-    every = source_rules(repo, read_tree(root, repo), address)
+    tree = read_tree(root, repo)
+    inst = tree.at(split(address)[0])
+    expand = Values(tree, inst).expand if inst else str
+    inline = parse_security_group(file, line, rtype, name, expand)
+    every = source_rules(repo, tree, address, follow_values=True)
     mine = [r for r in every if r.target == "this" and r.rules != []]
     by_index = next((r for r in every if r.indexed and r.rules != []), None)
     if by_index:
@@ -376,7 +398,8 @@ def read_group(
         if r.rules is None:
             raise StageStop(
                 "fix",
-                f"{at} has values that aren't literal, so the group's rules can't be read",
+                f"{at} has values that aren't literal and have no single value in the repo, so the "
+                "group's rules can't be read",
                 ["fix this group by hand, or write the rule's sources and ports as literals"],
             )
     opened = [r for r in mine if any(rule.is_world for rule in r.rules or [])]
@@ -448,13 +471,23 @@ def _values(rtype: str, unit: Unit, now: tuple[int, int, str]) -> dict[str, obje
     return values
 
 
+_REFERENCE = object()  # a value that isn't a literal
+
+
 def _get(block: str, name: str) -> Any:
-    v = lookup(block, 1, name)
+    try:
+        v = lookup(block, 1, name)
+    except Unsupported:
+        return _REFERENCE
     return None if v is ABSENT or v is BLOCK else v
 
 
-def _cidrs(block: str, name: str) -> list[str]:
-    return [str(c) for c in _get(block, name) or []]
+def _cidrs(block: str, name: str, r: SourceRule) -> list[str]:
+    value = _get(block, name)
+    if value is _REFERENCE:
+        v6 = name == "ipv6_cidr_blocks"
+        return [rule.cidr for rule in r.rules or [] if (":" in rule.cidr) == v6]
+    return [str(c) for c in value or []]
 
 
 def _set(block: str, values: dict[str, object]) -> str:
