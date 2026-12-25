@@ -7,6 +7,7 @@ those. Anything it can't follow is None, which the gate treats as "could be the 
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -16,8 +17,10 @@ from pathlib import Path
 from posturanet.configfix.hcl_attrs import (
     NonLiteral,
     Unsupported,
+    Value,
     entries,
     parse_literal,
+    render,
     resource_block,
 )
 from posturanet.errors import StageStop
@@ -152,6 +155,19 @@ def block_text(header: Header) -> str:
 class Tree:
     instances: list[Instance]
     remote: list[tuple[Instance, Header]] = field(default_factory=list)  # calls we can't read
+    repo: Path | None = None
+
+    @cached_property
+    def calls(self) -> list[tuple[Path, Path, int]]:
+        """(called directory, file, line) of every local module call in the repo, including
+        those of other root modules."""
+        found = []
+        for d in {p.parent for p in _repo_files(self.repo, "*.tf")}:
+            for h in Instance((), d).headers("module", r"[\w-]+"):
+                source = (attr_expr(h, "source") or "").strip('"')
+                if is_local_source(source):
+                    found.append(((d / source).resolve(), h.file.resolve(), h.line))
+        return found
 
     def at(self, path: ModulePath) -> Instance | None:
         return next((i for i in self.instances if i.path == path), None)
@@ -210,7 +226,7 @@ class Tree:
 def read_tree(root: Path, repo: Path) -> Tree:
     """Every module reachable from `root` through local sources inside the repo."""
     top = Instance((), root.resolve())
-    tree = Tree([top])
+    tree = Tree([top], repo=repo.resolve())
     queue = [top]
     while queue:
         inst = queue.pop(0)
@@ -227,3 +243,109 @@ def read_tree(root: Path, repo: Path) -> Tree:
             tree.instances.append(child)
             queue.append(child)
     return tree
+
+
+def _repo_files(repo: Path | None, *patterns: str) -> list[Path]:
+    if repo is None:
+        return []
+    return [
+        p
+        for pattern in patterns
+        for p in repo.rglob(pattern)
+        if p.is_file() and not any(d.startswith(".") for d in p.relative_to(repo).parts[:-1])
+    ]
+
+
+_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|(?<![\w.\]-])((?:var|local)\.[A-Za-z_][\w-]*)')
+_INTERPOLATION = re.compile(r"(?<!\$)\$\{\s*((?:var|local)\.[A-Za-z_][\w-]*)\s*\}")
+
+
+@dataclass
+class Values:
+    """`var.x` and `local.x` in one module's source, replaced by the literal they stand for (#116).
+
+    Only for a fix that then writes a literal in the resource. A variable counts only if nothing
+    in the repo can give it another value: no tfvars file, no override file and no module call we
+    don't follow. What the repo can't show (`TF_VAR_x`, `-var`) is caught by comparing the rules
+    with the live ones, so callers must do that too. The contract gate doesn't use this: there an
+    override we can't see would turn into a PASS.
+    """
+
+    tree: Tree
+    inst: Instance
+
+    def expand(self, raw: str, depth: int = 0) -> str:
+        """`raw` with each reference that has one known value replaced; the rest stays as is."""
+
+        def scalar(m: re.Match[str]) -> str:
+            v = self._value(m.group(1), depth)
+            if v is None or isinstance(v, list | bool):
+                return m.group(0)
+            return json.dumps(str(v))[1:-1]
+
+        def token(m: re.Match[str]) -> str:
+            if m.group(1) is None:
+                return _INTERPOLATION.sub(scalar, m.group(0))
+            v = self._value(m.group(1), depth)
+            return m.group(0) if v is None else render(v)
+
+        return _TOKEN.sub(token, raw)
+
+    def _value(self, ref: str, depth: int) -> Value:
+        if depth > _MAX_DEPTH or self._merged:
+            return None
+        kind, name = ref.split(".", 1)
+        if kind == "local":
+            found = [v for h in self.inst.headers("locals") if (v := attr_expr(h, name))]
+            return self._literal(found[0], depth) if len(found) == 1 else None
+        declared = list(self.inst.headers("variable", re.escape(name)))
+        if len(declared) != 1 or self._called_elsewhere:
+            return None
+        if not self.inst.calls:
+            if self._in_tfvars(name):
+                return None
+        else:
+            call = self.inst.calls[-1]
+            passed = attr_expr(call, name)
+            parent = self.tree.at(self.inst.path[:-1])
+            if passed is not None:
+                return Values(self.tree, parent)._literal(passed, depth) if parent else None
+            if re.search(rf"\b{re.escape(name)}\s*=", block_text(call) or f"{name}="):
+                return None
+        default = attr_expr(declared[0], "default")
+        return None if default is None else self._literal(default, depth)
+
+    def _literal(self, expr: str, depth: int) -> Value:
+        try:
+            return parse_literal(self.expand(expr, depth + 1))
+        except NonLiteral:
+            return None
+
+    @cached_property
+    def _merged(self) -> bool:
+        """Files Terraform merges over the ones we read, or in a syntax we don't."""
+        return any(
+            p.name == "override.tf"
+            or p.name.endswith(("_override.tf", ".tf.json", ".tofu", ".tofu.json"))
+            for p in self.inst.directory.iterdir()
+        )
+
+    @cached_property
+    def _called_elsewhere(self) -> bool:
+        """Another root module, or a call we don't follow, uses this directory too."""
+        here = self.inst.directory.resolve()
+        followed = {
+            (i.calls[-1].file.resolve(), i.calls[-1].line)
+            for i in self.tree.instances
+            if i.calls and i.directory.resolve() == here
+        }
+        return any(d == here and (f, line) not in followed for d, f, line in self.tree.calls)
+
+    def _in_tfvars(self, name: str) -> bool:
+        here = self.inst.directory.resolve()
+        assigned = re.compile(rf'(?m)(^|[{{,])\s*"?{re.escape(name)}"?\s*[=:]')
+        for p in _repo_files(self.tree.repo, "*.tfvars", "*.tfvars.json"):
+            other_root = p.parent.resolve() != here and any(p.parent.glob("*.tf"))
+            if not other_root and assigned.search(p.read_text(encoding="utf-8", errors="replace")):
+                return True
+        return False

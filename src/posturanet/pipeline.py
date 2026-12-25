@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import ipaddress
 import os
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -65,6 +66,7 @@ from posturanet.locate.tfstate import StateMatch
 from posturanet.models import (
     Confidence,
     Config,
+    Diff,
     Finding,
     FixType,
     Location,
@@ -448,6 +450,16 @@ def _run_sg(
         )
     # A group's state doesn't reliably list its separate rules; the plan's drift check does.
     in_state = match.ingress if match is not None and not isinstance(sg, SeparateRules) else None
+    if isinstance(sg, SecurityGroupSource) and any(b.refs for b in sg.blocks):
+        # A variable's value can come from outside the repo, so only the live rules confirm it.
+        if in_state is None or sorted(set(rules_from_state(in_state))) != current:
+            raise StageStop(
+                "fix",
+                "a variable or local sets this group's rules, and its value in the code doesn't "
+                "match the rules in the Terraform state",
+                ["it may be set outside the repo (TF_VAR_*, -var, a tfvars file); fix it by hand"],
+            )
+        loc.drift = False
     if in_state is not None and not has_non_cidr_sources(in_state):
         if sorted(set(rules_from_state(in_state))) != current:
             loc.drift = True
@@ -535,6 +547,7 @@ def _run_sg(
         unknowns=[
             *_unknowns(record, synth.out_of_scope),
             *([_RULE_SWAP] if rule_changes and synth.added else []),
+            *_unused_refs(diff),
         ],
     )
     record.unknowns = [contract.unknown_risk, *proposal.unknowns]
@@ -1722,6 +1735,24 @@ _RULE_SWAP = (
     "apply: the rules are separate resources, so AWS may refuse new connections for a few "
     "seconds while Terraform swaps them"
 )
+
+
+def _unused_refs(diff: Diff) -> list[str]:
+    """Variables and locals the fixed rules no longer read."""
+    lines = [ln for f in diff.files for ln in f.unified_diff.splitlines()]
+    was, now = (
+        {m for ln in lines if ln.startswith(s) for m in _VALUE_REF.findall(ln)} for s in "-+"
+    )
+    gone = sorted(was - now)
+    if not gone:
+        return []
+    return [
+        f"the rule no longer reads {', '.join(gone)}: changing it, here or in another "
+        "environment that uses this code, no longer changes this rule"
+    ]
+
+
+_VALUE_REF = re.compile(r"\b(?:var|local)\.[A-Za-z_][\w-]*")
 
 
 def _unknowns(record: RunRecord, outside: list[NetRule]) -> list[str]:
