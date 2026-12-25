@@ -7,10 +7,12 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 ### Added
 - Benchmark v2 (`bench/`): a pinned corpus of 300 public Terraform repos (`bench.wild`), 52 labeled agent changes for the gate (`bench.gate`), an LLM-baseline harness (not run yet), a weekly workflow that signs its results, and a report in `docs/reports/benchmark-v2-2026-12.md`.
 - Security-group fixes for rules declared as separate resources (#115): the open `aws_vpc_security_group_ingress_rule` or `aws_security_group_rule` is narrowed in place, more rules are added next to it when needed, and an unused one is removed. Same evidence, contract and checks as inline rules; the plan may change only those rules. It stops when a group has both inline and separate rules, when values aren't literal, or when an open rule uses `count`, `for_each` or a lifecycle rule that can block the change. AWS may refuse new connections for a few seconds while Terraform swaps the rules, and the PR says so.
+- Security-group fixes for rules whose sources, ports or protocol come from a variable or local (#116). The computed sources are written on the rule itself; the variable isn't edited, and ports stay as they were written. It is used only when nothing in the repo can give another value (a tfvars or override file, a second caller) and the live rules match; anything else still stops. The PR names the variables the rule no longer reads. The contract gate still says UNKNOWN for such values, because an override it can't see could change them.
 - A stop for a value set through a variable or local names the file and line of its literal, when the same module has one (#116).
 
 ### Fixed
 - Locate stops when a resource is declared more than once in its directory and lists each place. Before, it took the first declaration, which could be the wrong file (found by the benchmark's real-world corpus).
+- A repo with a file that can't be copied for validation, such as a path over 260 characters on Windows, stops with the file's name instead of a traceback. A dangling symlink no longer matters.
 - Quoted numbers such as `from_port = "22"` are read (#116).
 
 ### Fixed (safety: the gate gaps listed in 0.5.7)

@@ -1,8 +1,9 @@
 """Security group ingress rules as data, and parsing of inline `ingress {}` blocks.
 
-R1 supports inline `ingress` blocks whose values are literals. Anything else that could
-change the effective rules (dynamic blocks, variables, separate rule resources, source
-security groups or prefix lists on an open rule) stops the run instead of being guessed.
+Supports inline `ingress` blocks whose values are literals, or variables and locals the caller
+resolves (`expand`). Anything else that could change the effective rules (dynamic blocks, other
+expressions, source security groups or prefix lists on an open rule) stops the run instead of
+being guessed.
 """
 
 from __future__ import annotations
