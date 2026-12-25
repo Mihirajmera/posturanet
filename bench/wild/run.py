@@ -56,6 +56,12 @@ from posturanet.locate.hcl_index import find_resource_block
 from posturanet.models.config import load_config
 from posturanet.pipeline import Context, run_fix
 from posturanet.s3fix import FLAG_NAMES
+from posturanet.synth.rule_resources import (
+    RULE_TYPES,
+    SeparateRules,
+    _literal_rules,
+    read_group,
+)
 from posturanet.synth.sg_rules import Rule, parse_security_group
 from posturanet.validate.tf import TfResult
 
@@ -76,7 +82,6 @@ ACCOUNT = "123456789012"
 _CLIENTS = [ipaddress.ip_network(f"{ip}/32") for ip in ("10.0.4.12", "10.0.4.37")]
 _INDEX = re.compile(r'\[(\d+|"[^"\\]*")\]$')
 SG_ID = "sg-0b0b0b0b0b0b0a001"
-_RULES = ("aws_security_group_rule", "aws_vpc_security_group_ingress_rule")
 _HEADER = re.compile(r'^\s*resource\s+"(aws_[a-z0-9_]+)"\s+"([^"]+)"', re.MULTILINE)
 
 
@@ -105,7 +110,7 @@ class Row:
 # --- the provider-less Terraform double
 
 
-def _values(root: Path) -> dict[str, Any]:
+def _values(root: Path, group: str | None = None) -> dict[str, Any]:
     """What a plan would read for the resource types the three fixes touch, from the HCL."""
     out: dict[str, Any] = {}
     for tf in sorted(root.glob("*.tf")):
@@ -116,8 +121,12 @@ def _values(root: Path) -> dict[str, Any]:
             address = f"{rtype}.{name}"
             try:
                 if rtype == "aws_security_group":
-                    sg = parse_security_group(tf, line, rtype, name, separate_rules_ok=True)
+                    sg = parse_security_group(tf, line, rtype, name)
                     out[address] = {"ingress": _ingress(sg.rules())}
+                elif rtype in RULE_TYPES:
+                    if rules := _literal_rules(text, line, rtype):
+                        owner = owner_name(rtype, text, line)
+                        out[address] = _rule_values(rtype, rules, _group_id(owner, group))
                 elif rtype == "aws_s3_bucket_public_access_block":
                     out[address] = {
                         f: (None if (v := lookup(text, line, f)) in (ABSENT, BLOCK) else v)
@@ -135,6 +144,34 @@ def _values(root: Path) -> dict[str, Any]:
             except (StageStop, Unsupported, ValueError):
                 continue
     return out
+
+
+def _group_id(owner: str | None, group: str | None) -> str:
+    return SG_ID if owner is not None and owner == group else f"sg-other-{owner}"
+
+
+def _rule_values(rtype: str, rules: list[Rule], sg_id: str) -> dict[str, Any]:
+    """A separate rule resource as the provider plans it."""
+    ports = {"from_port": rules[0].from_port, "to_port": rules[0].to_port}
+    v4 = [r.cidr for r in rules if ":" not in r.cidr]
+    v6 = [r.cidr for r in rules if ":" in r.cidr]
+    if rtype == "aws_security_group_rule":
+        cidrs: dict[str, Any] = {"type": "ingress", "cidr_blocks": v4, "ipv6_cidr_blocks": v6}
+        return {**cidrs, **ports, "protocol": rules[0].proto, "security_group_id": sg_id}
+    one = {"cidr_ipv4": v4[0] if v4 else None, "cidr_ipv6": v6[0] if v6 else None}
+    return {**one, **ports, "ip_protocol": rules[0].proto, "security_group_id": sg_id}
+
+
+def _separate(root: Path, group: str | None) -> list[Rule] | None:
+    """The group's rules when they are all separate resources; None when they aren't, or when
+    PosturaNet can't read them (then it has to say so itself)."""
+    if group is None or (b := find_resource_block(root, "aws_security_group", group)) is None:
+        return None
+    try:
+        sg = read_group(root, root, f"aws_security_group.{group}", b.file, b.line)
+    except (StageStop, Unsupported, ValueError):
+        return None
+    return sg.rules() if isinstance(sg, SeparateRules) else None
 
 
 def _ingress(rules: list[Rule]) -> list[dict[str, Any]]:
@@ -157,9 +194,11 @@ def _ingress(rules: list[Rule]) -> list[dict[str, Any]]:
 class WildTerraform:
     """Plans by diffing the HCL of the original root against the patched one."""
 
-    def __init__(self, original: Path, indexed: str = "") -> None:
+    def __init__(self, original: Path, indexed: str = "", group: str | None = None) -> None:
         self.indexed = indexed  # the finding's own address when it has a count / for_each index
-        self.before = _values(original)
+        self.group = group  # the security group being fixed
+        self.before = _values(original, group)
+        self.live = _separate(original, group)
 
     def available(self) -> bool:
         return True
@@ -174,8 +213,13 @@ class WildTerraform:
         return TfResult(True, "")
 
     def plan_json(self, workdir: Path, state: Path | None) -> tuple[TfResult, dict[str, Any]]:
-        after = _values(workdir)
-        changes = []
+        after = _values(workdir, self.group)
+        changes: list[dict[str, Any]] = []
+        if self.live is not None:  # the group itself doesn't change; its live rules are read
+            address = f"aws_security_group.{self.group}"
+            same = {"id": SG_ID, "ingress": _ingress(self.live)}
+            change = {"actions": ["no-op"], "before": same, "after": same}
+            changes.append({"address": address, "type": "aws_security_group", "change": change})
         for address in sorted({*self.before, *after}):
             b, a = self.before.get(address), after.get(address)
             if a == b:
@@ -261,17 +305,20 @@ def synthesize(row: Row, root: Path, work: Path) -> tuple[Path, Path]:
         resources.append(("aws_s3_bucket", owner, attrs))
     if rtype == "aws_security_group":
         try:
-            sg = parse_security_group(block.file, block.line, rtype, name, separate_rules_ok=True)
-            rules = sg.rules()
+            sg = parse_security_group(block.file, block.line, rtype, name)
+            rules = _separate(root, name) or sg.rules()
         except (StageStop, Unsupported):
             rules = []  # unreadable here too: PosturaNet has to say so itself
         attrs = {"id": SG_ID, "ingress": _ingress(rules)}
         evidence = _flows(_observed_ports(rules, _finding_port(row)))
-    elif rtype in _RULES:
+    elif rtype in RULE_TYPES:
         assert owner is not None
         attrs = {"id": "sgr-0b0b0b0b0b0b0a002", "security_group_id": SG_ID}
-        resources.append(("aws_security_group", owner, {"id": SG_ID, "ingress": []}))
-        evidence = _flows([_finding_port(row)])
+        rules = _separate(root, owner) or []
+        group = {"id": SG_ID, "ingress": _ingress(rules)}
+        resources.append(("aws_security_group", owner, group))
+        port = _finding_port(row)
+        evidence = _flows(_observed_ports(rules, port) if rules else [port])
     elif rtype in ("aws_s3_bucket", "aws_s3_bucket_public_access_block"):
         bucket = resources[0][2]["bucket"] if resources else _bucket_name(text, block.line, name)
         attrs = {"id": bucket, "bucket": bucket, "arn": f"arn:aws:s3:::{bucket}"}
@@ -417,13 +464,16 @@ def run_finding(row: Row, repo: Path, item: dict[str, Any], work: Path) -> None:
         row.outcome = "SKIPPED"
         row.reason = f"harness: no direct {_OWNER[rtype][1]} reference, so no state to build"
         return
+    group = name if rtype == "aws_security_group" else None
+    if rtype in RULE_TYPES:
+        group = owner_name(rtype, text, block.line)
     state, ev = synthesize(row, sub, work)
     config, _ = load_config(sub)
     ctx = Context(
         mode="check",
         state_path=state,
         evidence=FileSource(ev),
-        terraform=WildTerraform(sub, address),
+        terraform=WildTerraform(sub, address, group),
         clock=lambda: END,
     )
     with _PIPELINE:
@@ -648,7 +698,11 @@ def _rescan(checkov: str, fixed: Path, rows: list[Row]) -> None:
         name = ".".join(row.address.split(".")[-2:])
         checks = [c for c in CHECKS if c == row.check or (row.family == "s3" == CHECKS[c])]
         if any((f"{n}-before", name, c) in failing for c in checks):
-            row.rescan_ok = not any((str(n), name, c) in failing for c in checks)
+            # a fix may add sibling rules, `<name>_2`: those must be clean too
+            mine = re.compile(rf"{re.escape(name)}(_\d+)?")
+            row.rescan_ok = not any(
+                d == str(n) and c in checks and mine.fullmatch(r) for d, r, c in failing
+            )
 
 
 def run_repo(

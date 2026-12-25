@@ -29,14 +29,19 @@ from bench.gate import (
     _sg_drop,
 )
 
-_STAR = {"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "NotAction": ["iam:*"], "Resource": "*"}]}
+_STAR = {
+    "Version": "2012-10-17",
+    "Statement": [{"Effect": "Allow", "NotAction": ["iam:*"], "Resource": "*"}],
+}
 _KEEP = ["ec2:DescribeInstances", "logs:CreateLogStream"]
 _CDN = {
     "Effect": "Allow",
     "Principal": {"Service": "cloudfront.amazonaws.com"},
     "Action": "s3:GetObject",
     "Resource": "arn:aws:s3:::acme-assets/*",
-    "Condition": {"StringEquals": {"AWS:SourceArn": "arn:aws:cloudfront::123456789012:distribution/EXAMPLE"}},
+    "Condition": {
+        "StringEquals": {"AWS:SourceArn": "arn:aws:cloudfront::123456789012:distribution/EXAMPLE"}
+    },
 }
 
 HELDOUT: list[GateCase] = [

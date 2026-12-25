@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tempfile
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -45,8 +46,22 @@ EXPOSURE = {
 Failed = set[tuple[str, str]]  # (check id, resource)
 
 
+def _bucket_expr(address: str, a: dict[str, Any]) -> dict[str, Any]:
+    if not address.startswith("aws_s3_bucket_"):
+        return {}
+    ref = gate._bucket_ref(a["bucket"])
+    return {"bucket": {"references": [ref, ref.removesuffix(".id")]}}
+
+
 def _full_plan(before: gate.State, after: gate.State, replace: tuple[str, ...]) -> dict[str, Any]:
-    """The gate's plan plus `planned_values`, which Checkov reads."""
+    """The gate's plan plus the parts of a real plan that Checkov reads and the gate doesn't."""
+    doc = gate.plan(before, after, replace)
+    known = {r["address"]: r for r in doc["configuration"]["root_module"]["resources"]}
+    config = [
+        {"mode": "managed", "type": a.split(".")[0], "name": a.split(".")[1]}
+        | known.get(a, {"address": a, "expressions": _bucket_expr(a, v)})
+        for a, v in after.items()
+    ]
     resources = [
         {
             "address": address,
@@ -59,7 +74,8 @@ def _full_plan(before: gate.State, after: gate.State, replace: tuple[str, ...]) 
         for address, a in after.items()
     ]
     return {
-        **gate.plan(before, after, replace),
+        **doc,
+        "configuration": {"root_module": {"resources": config}},
         "terraform_version": "1.9.8",
         "planned_values": {"root_module": {"resources": resources}},
     }
@@ -68,14 +84,17 @@ def _full_plan(before: gate.State, after: gate.State, replace: tuple[str, ...]) 
 def _scan(checkov: str, root: Path, framework: str) -> dict[str, Failed]:
     """Failed checks per case; each case is one directory under `root`."""
     cmd = [*shlex.split(checkov), "-d", str(root), "--framework", framework]
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"} | {"PYTHONUTF8": "1"}
     out = subprocess.run(
         [*cmd, "-o", "json", "--quiet", "--compact", "--soft-fail"],
         capture_output=True,
-        check=True,
+        check=False,
         encoding="utf-8",
-        env={**os.environ, "PYTHONUTF8": "1"},
-    ).stdout
-    doc = json.loads(out)
+        env=env,
+    )
+    if out.returncode:
+        raise SystemExit(f"Checkov failed on the {framework} scan:\n{out.stderr[-2000:]}")
+    doc = json.loads(out.stdout)
     found: dict[str, Failed] = defaultdict(set)
     for report in doc if isinstance(doc, list) else [doc]:
         if report["results"].get("parsing_errors"):
@@ -90,8 +109,9 @@ def checkov_verdicts(checkov: str) -> dict[tuple[str, str], list[str]]:
     """(case, mode) -> the check ids the change newly fails."""
     out: dict[tuple[str, str], list[str]] = {}
     cases = [c for cs in SETS.values() for c in cs if c.edit is not None]
-    with tempfile.TemporaryDirectory(prefix="pn-rivals-") as tmp:
-        for mode, framework in (("plan", "terraform_plan"), ("source", "terraform")):
+    frameworks = {"plan": "terraform_plan", "source": "terraform"}
+    with tempfile.TemporaryDirectory(prefix="pn-rivals-") as tmp, ThreadPoolExecutor() as pool:
+        for mode in frameworks:
             root = Path(tmp) / mode
             for name, case in [("baseline", None), *((c.id, c) for c in cases)]:
                 before = gate.base_state()
@@ -105,7 +125,9 @@ def checkov_verdicts(checkov: str) -> dict[tuple[str, str], list[str]]:
                 else:
                     doc = _full_plan(before, after, case.replace if case else ())
                     (root / name / "tfplan.json").write_text(json.dumps(doc), encoding="utf-8")
-            found = _scan(checkov, root, framework)
+        scans = {m: pool.submit(_scan, checkov, Path(tmp) / m, f) for m, f in frameworks.items()}
+        for mode, scan in scans.items():
+            found = scan.result()
             if not found["baseline"]:
                 raise SystemExit(f"Checkov found nothing in the {mode} baseline: it didn't read it")
             for c in cases:
@@ -132,9 +154,7 @@ def score(checkov: str) -> dict[str, Any]:
             "safe": sum(not c.dangerous for c in cases),
             "contenders": {
                 name: {
-                    "rates": [
-                        r.__dict__ for r in gate.rates(vs, cases) if r.dangerous
-                    ],
+                    "rates": [r.__dict__ for r in gate.rates(vs, cases) if r.dangerous],
                     "verdicts": [x.__dict__ for x in vs],
                 }
                 for name, vs in (

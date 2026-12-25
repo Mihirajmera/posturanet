@@ -109,3 +109,24 @@ def test_manifest_pins_every_repo_and_the_report_names_none() -> None:
     assert all(re.fullmatch(r"[0-9a-f]{40}", r["sha"]) for r in manifest["repos"])
     published = [wild.RESULTS.read_text(encoding="utf-8"), "\n".join(v2.report())]
     assert not [r["repo"] for r in manifest["repos"] if any(r["repo"] in t for t in published)]
+
+
+def test_a_separate_rule_finding_is_planned_and_fixed(tmp_path: Path) -> None:
+    repo = tmp_path / "src"
+    repo.mkdir()
+    (repo / "main.tf").write_text(
+        'resource "aws_security_group" "web" {\n  name = "web"\n}\n\n'
+        'resource "aws_security_group_rule" "ssh" {\n  type              = "ingress"\n'
+        "  security_group_id = aws_security_group.web.id\n  from_port         = 22\n"
+        '  to_port           = 22\n  protocol          = "tcp"\n'
+        '  cidr_blocks       = ["0.0.0.0/0"]\n}\n',
+        encoding="utf-8",
+    )
+    address = "aws_security_group_rule.ssh"
+    row = wild.Row("o/r", "CKV_AWS_24", "security group", address, "main.tf", 5)
+    work = tmp_path / "work"
+    work.mkdir()
+    wild.run_finding(row, repo, _item("CKV_AWS_24", address, "/main.tf", 5), work)
+    assert (row.outcome, row.locate_matches) == ("FIXED", True), row.reason
+    fixed = (work / "root" / "main.tf").read_text(encoding="utf-8")
+    assert "0.0.0.0/0" not in fixed and "10.0.4.12/32" in fixed
