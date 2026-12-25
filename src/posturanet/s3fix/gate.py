@@ -16,6 +16,7 @@ from posturanet.iamfix.evaluate import (
     as_list,
     conditional,
     covers,
+    misread,
     principal_matches,
     principals,
     statements,
@@ -77,6 +78,8 @@ def judge_policy(
     draft = _draft(contract)
     violations: list[str] = []
     unknowns: list[str] = []
+    if misread(after):
+        unknowns.append(f"the {bucket} policy has parts PosturaNet can't read; check it by hand")
     needles: list[str] = []
     sts = statements(after)
     old = statements(before)

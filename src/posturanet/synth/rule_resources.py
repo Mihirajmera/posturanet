@@ -132,7 +132,26 @@ def source_rules(repo: Path, tree: Tree, group: str) -> list[SourceRule]:
             rel = _rel(repo, h.file)
             address = join(inst.path, f"module.{h.labels[0]}")
             out.append(SourceRule(address, rel, h.line, target(inst, expr), None, [rel]))
+        elif any(_given(e) and target(inst, x) == "this" for e, x in _arguments(h)):
+            address = join(inst.path, f"module.{h.labels[0]}")
+            rel = _rel(repo, h.file)
+            out.append(SourceRule(address, rel, h.line, "this", None, [rel]))
     return out
+
+
+def _arguments(h: Header) -> list[tuple[str, str]]:
+    """(name, source text) of a module call's top-level arguments."""
+    try:
+        found = entries(h.text, resource_block(h.text, h.line))
+    except (Unsupported, StageStop):
+        return []
+    return [(e.name, h.text[e.value_start : e.end].strip()) for e in found if e.kind == "attr"]
+
+
+def _given(name: str) -> bool:
+    """Could a module add rules to the group it gets under this argument name? As a source of
+    traffic it can't."""
+    return not name.startswith(("source_", "referenced_"))
 
 
 def _literal_rules(text: str, line: int, rtype: str) -> list[Rule] | None:
