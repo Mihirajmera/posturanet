@@ -6,6 +6,7 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ### Added
 - Security-group fixes for rules declared as separate resources (#115): the open `aws_vpc_security_group_ingress_rule` or `aws_security_group_rule` is narrowed in place, more rules are added next to it when needed, and an unused one is removed. Same evidence, contract and checks as inline rules; the plan may change only those rules. It stops when a group has both inline and separate rules, when values aren't literal, or when an open rule uses `count`, `for_each` or a lifecycle rule that can block the change. AWS may refuse new connections for a few seconds while Terraform swaps the rules, and the PR says so.
+- Security-group fixes for rules whose sources, ports or protocol come from a variable or local (#116). The computed sources are written on the rule itself; the variable isn't edited, and ports stay as they were written. It is used only when nothing in the repo can give another value (a tfvars or override file, a second caller) and the live rules match; anything else still stops. The PR names the variables the rule no longer reads. The contract gate still says UNKNOWN for such values, because an override it can't see could change them.
 - A stop for a value set through a variable or local names the file and line of its literal, when the same module has one (#116).
 
 ### Fixed
