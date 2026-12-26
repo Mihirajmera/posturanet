@@ -20,7 +20,8 @@ import pytest
 from ruamel.yaml import YAML
 
 from posturanet.errors import StageStop, UsageError
-from posturanet.gate import _POLICY_HEADER, check_plan, check_source
+from posturanet.gate import check_plan, check_source
+from posturanet.locate.modules import Instance
 from posturanet.models.config import Config
 from posturanet.synth.rule_resources import _RULE_HEADER
 
@@ -810,5 +811,7 @@ def test_many_comments_before_a_header_do_not_hang() -> None:
     text = "/**/ " * 5000 + "x\n" + "resource " + "/* a */ " * 5000 + "\n"
     start = time.monotonic()
     assert _RULE_HEADER.search(text) is None
-    assert _POLICY_HEADER.search(text) is None
+    inst = Instance((), Path())
+    inst.texts = [(Path("x.tf"), text)]
+    assert list(inst.headers("resource", "aws_s3_bucket_policy", r"[\w-]+")) == []
     assert time.monotonic() - start < 5

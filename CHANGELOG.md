@@ -17,6 +17,14 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 - The Claude Code hook no longer asks about `grep` or `rg` for a destroy command's text, or `aws s3 rm --dryrun`.
 - Quoted numbers such as `from_port = "22"` are read (#116).
 
+### Fixed (safety, from round 2 of the internal security assessment)
+0.5.7 and earlier are affected. Some changes that used to PASS are now BLOCK or UNKNOWN. Details: [docs/security/internal-assessment-2026-12.md](docs/security/internal-assessment-2026-12.md#round-2).
+- Contract gate, network: separate rules are judged together, so a wide range split over many resources BLOCKs. Another resource that manages the same group, and `aws_vpc_security_group_rules_exclusive`, are UNKNOWN. A `must_deny` with protocol `-1` covers every protocol.
+- Contract gate, IAM: new wildcards that add up to a removed one, new actions that let a principal give itself permissions (such as `iam:PutRolePolicy`), a deleted principal, a new permissions boundary and Cloud Control IAM resources are UNKNOWN. In CloudFormation and CDK, other policies on the contracted principals are judged too; list ones you have checked in `reviewed_policies`.
+- Contract gate, S3: a public access block moved to another bucket BLOCKs. Bucket policies from Cloud Control, the bucket resource and other modules are judged, and a second public access block that leaves settings off is UNKNOWN.
+- `contract check --source`: a contracted resource with `count = 0`, an empty `for_each` or a CloudFormation condition that is always false is UNKNOWN, as is a remote module given the group under any argument name. Terraform files that start with a byte order mark are read.
+- Policy statements in a form PosturaNet doesn't expect are UNKNOWN instead of skipped.
+
 ### Fixed (safety: the gate gaps listed in 0.5.7)
 - `ingress = [...]` written as a list is no longer read as "no rules" (#117). The fix stops with that reason, and the source contract check is UNKNOWN.
 - Contract gate, other modules (#103): a security-group rule in any local module is judged against the group's contract, whether it names the group directly or through a variable, local or module output. One that can't be traced and would open a denied source is UNKNOWN, and so is a remote module that is given the group's id.

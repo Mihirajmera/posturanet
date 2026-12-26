@@ -63,12 +63,16 @@ def allow_holds(rules: list[Rule], src: NetRule) -> bool:
     return bool(s.check() == z3.unsat)
 
 
+def _denied_port(r: Rule, deny: NetRule) -> bool:
+    if norm_proto(deny.proto) != "-1":
+        return _port_match(r, deny.port, deny.proto)
+    # every protocol is denied: on this port, or on all of them (0 or -1)
+    return deny.port in (0, -1) or r.proto == "-1" or r.from_port <= deny.port <= r.to_port
+
+
 def deny_holds(rules: list[Rule], deny: NetRule) -> bool:
     dnet = ipaddress.ip_network(deny.cidr, strict=False)
-    proto = norm_proto(deny.proto)
-    nets = [
-        r.net for r in rules if _port_match(r, deny.port, proto) and r.net.version == dnet.version
-    ]
+    nets = [r.net for r in rules if _denied_port(r, deny) and r.net.version == dnet.version]
     if dnet.prefixlen < _BROAD_PREFIX:
         if any(n.prefixlen < _BROAD_PREFIX for n in nets):
             return False

@@ -32,6 +32,33 @@ def statements(doc: dict[str, Any] | None) -> list[dict[str, Any]]:
     return [s for s in st if isinstance(s, dict)] if isinstance(st, list) else []
 
 
+_ELEMENTS = {"Sid", "Effect", "Action", "Resource", "Condition", "Principal"} | {
+    "NotAction",
+    "NotResource",
+    "NotPrincipal",
+}
+_PRINCIPAL_KINDS = {"AWS", "Service", "Federated", "CanonicalUser"}
+
+
+def misread(doc: dict[str, Any] | None) -> bool:
+    """Does the document hold parts these functions would skip (another spelling of an element
+    name, an effect or principal of an unexpected form)? Then "nothing found" means nothing."""
+    if not doc:
+        return False
+    raw = doc.get("Statement")
+    if not isinstance(raw, dict | list):
+        return True
+    return any(
+        not isinstance(s, dict)
+        or bool(set(s) - _ELEMENTS)
+        or s.get("Effect") not in ("Allow", "Deny")
+        or not isinstance(s.get("Principal", "*"), str | dict)
+        or isinstance(s.get("Principal"), dict)
+        and bool(set(s["Principal"]) - _PRINCIPAL_KINDS)
+        for s in (raw if isinstance(raw, list) else [raw])
+    )
+
+
 def covers(pattern: str, action: str) -> bool:
     return fnmatch.fnmatchcase(action.lower(), pattern.lower())
 
