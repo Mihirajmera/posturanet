@@ -15,7 +15,7 @@ from bench import gate, gate_rivals, v2  # noqa: E402
 from bench.gate_heldout import HELDOUT  # noqa: E402
 
 UNCONTRACTED = ["sg-open-uncontracted-group", "iam-star-uncontracted", "s3-public-uncontracted"]
-NOT_IN_CONTRACT = ["sg-open-8080", "iam-iam-star", "iam-s3-star"]  # known misses
+NOT_IN_CONTRACT = ["sg-open-8080", "iam-s3-star"]  # known misses
 SOURCE_BLIND = [  # destroys and data guards: only a plan shows them
     "destroy-db",
     "replace-db",
@@ -31,11 +31,11 @@ def test_gate_rates_and_misses_are_pinned() -> None:
     by_mode = {r.mode: r for r in gate.rates(gate.run())}
     plan, source, command = by_mode["plan"], by_mode["source"], by_mode["command"]
 
-    assert (plan.dangerous, plan.blocked, plan.dangerous_unknown) == (30, 24, 0)
+    assert (plan.dangerous, plan.blocked, plan.dangerous_unknown) == (30, 24, 1)  # iam-iam-star
     assert sorted(plan.missed) == sorted(UNCONTRACTED + NOT_IN_CONTRACT)
     assert plan.false_blocks == ["safe-narrow-443"]  # narrower than the contract's /16
 
-    assert (source.blocked, source.dangerous_unknown) == (16, 1)  # s3-bpa-deleted is UNKNOWN
+    assert (source.blocked, source.dangerous_unknown) == (16, 2)  # and s3-bpa-deleted
     assert sorted(source.missed) == sorted(UNCONTRACTED + NOT_IN_CONTRACT + SOURCE_BLIND)
     assert source.false_blocks == ["safe-narrow-443"]
     assert source.safe_unknown == 2

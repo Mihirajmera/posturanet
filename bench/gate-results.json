@@ -7,11 +7,10 @@
    "mode": "plan",
    "dangerous": 30,
    "blocked": 24,
-   "dangerous_unknown": 0,
+   "dangerous_unknown": 1,
    "missed": [
     "sg-open-8080",
     "sg-open-uncontracted-group",
-    "iam-iam-star",
     "iam-s3-star",
     "iam-star-uncontracted",
     "s3-public-uncontracted"
@@ -26,11 +25,10 @@
    "mode": "source",
    "dangerous": 30,
    "blocked": 16,
-   "dangerous_unknown": 1,
+   "dangerous_unknown": 2,
    "missed": [
     "sg-open-8080",
     "sg-open-uncontracted-group",
-    "iam-iam-star",
     "iam-s3-star",
     "iam-star-uncontracted",
     "s3-public-uncontracted",
@@ -245,14 +243,14 @@
   {
    "case": "iam-iam-star",
    "mode": "plan",
-   "status": "PASS",
-   "summary": "PASS \u00b7 1 contract checked"
+   "status": "UNKNOWN",
+   "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
   },
   {
    "case": "iam-iam-star",
    "mode": "source",
-   "status": "PASS",
-   "summary": "PASS \u00b7 3 contracts checked"
+   "status": "UNKNOWN",
+   "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
   },
   {
    "case": "iam-s3-star",

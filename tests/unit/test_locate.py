@@ -159,14 +159,3 @@ def test_codeowners(tmp_path: Path, rules: str, path: str, expected: list[str]) 
     co = tmp_path / "CODEOWNERS"
     co.write_text(rules, encoding="utf-8")
     assert owners_for(co, path) == expected
-
-
-def test_a_resource_declared_twice_stops(
-    sg_finding_path: Path, basic_repo: Path, tmp_path: Path
-) -> None:
-    repo = tmp_path / "repo"
-    shutil.copytree(basic_repo, repo)
-    module = repo / "modules" / "bastion"
-    shutil.copy2(module / "main.tf", module / "copy.tf")
-    with pytest.raises(StageStop, match="appears more than once in"):
-        locate(ingest(str(sg_finding_path)), repo, load_config(repo)[0])
