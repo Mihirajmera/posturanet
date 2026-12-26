@@ -83,6 +83,36 @@ def test_ingress(tmp_path: Path, before: Any, after: Any, status: str) -> None:
     assert result.status == status, result.to_dict()
 
 
+def test_a_range_split_into_pieces_is_judged_together(tmp_path: Path) -> None:
+    nines = [f"{a}.{b}.0.0/9" for a in range(1, 224) for b in (0, 128)]
+    whole = _sg(*[(c, 22, 22, "tcp") for c in nines])
+    assert _check(tmp_path, _rc("aws_security_group.x", None, whole)).status == "BLOCK"
+
+    def rule(i: int, cidr: str, port: int = 22) -> dict[str, Any]:
+        after = {"cidr_ipv4": cidr, "from_port": port, "to_port": port, "ip_protocol": "tcp"}
+        return _rc(f"aws_vpc_security_group_ingress_rule.r{i}", None, after)
+
+    result = _check(tmp_path, *[rule(i, c) for i, c in enumerate(nines[:4])])
+    assert result.status == "BLOCK" and "added up" in result.results[0].reasons[0]
+    assert _check(tmp_path, *[rule(i, c, 443) for i, c in enumerate(nines)]).status == "PASS"
+    offices = [rule(i, f"203.0.{i}.0/24") for i in range(50)]
+    assert _check(tmp_path, *offices).status == "PASS"
+    assert _check(tmp_path, *[rule(i, f"10.{i}.0.0/16") for i in range(200)]).status == "PASS"
+
+
+def test_a_policy_that_cannot_be_read_is_unknown(tmp_path: Path) -> None:
+    def policy(doc: Any) -> dict[str, Any]:
+        return {"policy": json.dumps(doc)}
+
+    odd = policy({"Statement": [{"effect": "Allow", "action": "*", "resource": "*"}]})
+    assert _check(tmp_path, _rc("aws_iam_policy.x", None, odd)).status == "UNKNOWN"
+    assert _check(tmp_path, _rc("aws_iam_policy.x", odd, {**odd, "tags": {}})).status == "PASS"
+    lower = policy({"statement": [{"Effect": "Allow", "Action": "*", "Resource": "*"}]})
+    assert _check(tmp_path, _rc("aws_iam_policy.x", None, lower)).status == "UNKNOWN"
+    lifecycle = policy({"rules": [{"rulePriority": 1}]})
+    assert _check(tmp_path, _rc("aws_ecr_lifecycle_policy.x", None, lifecycle)).status == "PASS"
+
+
 ONE = "arn:aws:s3:::acme/*"
 ROLE = "arn:aws:iam::123456789012:role/app"
 ROLES = "arn:aws:iam::123456789012:role/*"

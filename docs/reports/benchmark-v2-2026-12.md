@@ -159,7 +159,9 @@ from source and 12 of 12 commands. **That isn't a fair test**: we fixed the gate
 ### Against Checkov, on changes the new rules hadn't seen
 
 So we wrote a second held-out set of 46 changes, 31 dangerous and 15 safe. It was committed before
-the new rules were written, and run once they were finished. Nothing was changed after that run.
+the new rules were written, and first run once they were finished. We haven't worked on its misses.
+Two gaps a separate security review pointed to were closed later (an internet-wide range split into
+many small ones, and policies we can't read); no result below changed.
 
 | Held-out changes | Judged from | Dangerous blocked | Missed | Safe blocked by mistake | Safe UNKNOWN |
 |---|---|---|---|---|---|

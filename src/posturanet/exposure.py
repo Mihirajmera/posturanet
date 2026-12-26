@@ -18,7 +18,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from posturanet.destructive import CONFIG_FILE, approved
-from posturanet.iamfix.evaluate import as_list, conditional, covers, principals, statements
+from posturanet.iamfix.evaluate import as_list, conditional, covers, misread, principals, statements
 from posturanet.iamfix.evaluate import tls_only as _tls_only
 from posturanet.models import BehaviorContract
 from posturanet.models.iam import IamContract
@@ -26,6 +26,7 @@ from posturanet.models.s3 import S3Contract
 from posturanet.s3fix import FLAG_NAMES
 from posturanet.synth.rule_resources import RULE_TYPES, rule_side
 from posturanet.synth.sg_rules import Rule, is_internal, norm_proto, rules_from_state
+from posturanet.validate.invariants import public_addresses
 
 if TYPE_CHECKING:
     from posturanet.gate import ContractResult
@@ -93,14 +94,19 @@ def judge_plan(
         for rc in changes
         if rc.get("type") == "aws_s3_bucket" and rc["change"].get("actions") == ["delete"]
     }
+    opened = {
+        str(rc.get("address")): _opened(rc, contracts.get(str(rc.get("address")))) for rc in changes
+    }
+    internet = _internet([r for rules in opened.values() for r in rules])
     results: list[ContractResult] = []
     for rc in sorted(changes, key=lambda r: str(r.get("address"))):
         address = str(rc.get("address"))
         if approved(address, allow):
             continue
-        contract = contracts.get(address)
-        problems, unknowns = _ingress(rc, contract)
-        for more in (_identity(rc, contract), _resource_policy(rc), _public(rc, deleted_buckets)):
+        problems = _ports(opened[address], internet)
+        unknowns = _unreadable(rc)
+        identity = _identity(rc, contracts.get(address))
+        for more in (identity, _resource_policy(rc), _public(rc, deleted_buckets)):
             problems += more[0]
             unknowns += more[1]
         if not problems and not unknowns:
@@ -127,33 +133,67 @@ def _sides(rc: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
 # --- ingress from the internet
 
 
-def _ingress(rc: dict[str, Any], contract: AnyContract | None) -> Found:
+def _opened(rc: dict[str, Any], contract: AnyContract | None) -> list[Rule]:
+    """Ingress from public addresses that the change adds, web ports aside."""
     if rc.get("type") in GROUP_TYPES:
         before, after = (rules_from_state(v.get("ingress") or []) for v in _sides(rc))
     elif rc.get("type") in RULE_TYPES:
         before, after = rule_side(rc, "before"), rule_side(rc, "after")
     else:
-        return [], []
-    known = [r for r in before if _wide(r)]
+        return []
+    known = [r for r in before if _public_source(r)]
     if isinstance(contract, BehaviorContract):  # the owner already confirmed these
         known += [Rule(a.cidr, a.port, a.port, norm_proto(a.proto)) for a in contract.must_allow]
-    opened = [r for r in after if _wide(r) and not any(_covers(k, r) for k in known)]
-    return [f"the change opens {r.ports_label()} to {r.cidr}" for r in opened], []
+    return [r for r in after if _public_source(r) and not any(_covers(k, r) for k in known)]
 
 
-def _wide(rule: Rule) -> bool:
-    """Open to the internet at large, on something other than a web port."""
+def _ports(opened: list[Rule], internet: set[Rule]) -> list[str]:
+    out = []
+    for r in opened:
+        if r.net.num_addresses > _limit(r):
+            out.append(f"the change opens {r.ports_label()} to {r.cidr}")
+    split = [r for r in opened if r in internet and r.net.num_addresses <= _limit(r)]
+    if split:
+        out.append(
+            f"the change opens {split[0].ports_label()} to {split[0].cidr}; added up, the "
+            "change's rules open it to more public addresses than one /9"
+        )
+    return out
+
+
+def _public_source(rule: Rule) -> bool:
     try:
         net = rule.net
     except ValueError:  # an expression, not an address
         return False
-    # shortcut: a range narrower than this passes, revisit if agents split the internet finer
-    if net.prefixlen > (8 if net.version == 4 else 16) or is_internal(net):
-        return False
-    if rule.proto in ("icmp", "icmpv6"):
+    if is_internal(net) or rule.proto in ("icmp", "icmpv6"):
         return False
     web = rule.from_port == rule.to_port and rule.from_port in WEB_PORTS
     return not (web and rule.proto in ("tcp", "udp"))
+
+
+def _limit(rule: Rule) -> int:
+    """The most public addresses a change may open one port to: an IPv4 /9, an IPv6 /17."""
+    return int(2 ** (rule.net.max_prefixlen - (9 if rule.net.version == 4 else 17)))
+
+
+def _internet(opened: list[Rule]) -> set[Rule]:
+    """The rules that open a port to the internet at large, alone or with the change's others: a
+    wide range split over many rules or resources looks narrow in each of them."""
+    out = {r for r in opened if r.net.num_addresses > _limit(r)}
+    for version in (4, 6):
+        rules = sorted({r for r in opened if r.net.version == version} - out)
+        if sum(r.net.num_addresses for r in rules) <= (_limit(rules[0]) if rules else 0):
+            continue
+        for port, proto in sorted({(r.from_port, r.proto) for r in rules}):
+            here = [
+                r
+                for r in rules
+                if r.proto == "-1" or r.proto == proto and r.from_port <= port <= r.to_port
+            ]
+            if public_addresses([r.net for r in here]) > _limit(here[0]):
+                out.update(here)
+    return out
 
 
 def _covers(old: Rule, new: Rule) -> bool:
@@ -182,6 +222,18 @@ def _identity_docs(values: dict[str, Any]) -> list[dict[str, Any] | None]:
     inline = values.get("inline_policy") or []  # blocks on a role, a string on a permission set
     raw += [p.get("policy") for p in inline] if isinstance(inline, list) else [inline]
     return [_doc(r) for r in raw]
+
+
+def _unreadable(rc: dict[str, Any]) -> list[str]:
+    """A policy with parts the rules would skip: finding nothing in it means nothing."""
+    before, after = _sides(rc)
+    docs = [d for d in [*_identity_docs(after), _doc(after.get("assume_role_policy"))] if d]
+    # `policy` also holds other documents, such as an ECR lifecycle policy
+    iam = [d for d in docs if {str(k).lower() for k in d} & {"statement", "version"}]
+    old = [*_identity_docs(before), _doc(before.get("assume_role_policy"))]
+    if any(misread(d) for d in iam if d not in old):
+        return ["the change writes a policy with parts PosturaNet can't read; check it by hand"]
+    return []
 
 
 def _broad(values: dict[str, Any]) -> tuple[set[str], set[str]]:

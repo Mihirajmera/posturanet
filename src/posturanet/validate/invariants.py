@@ -78,11 +78,11 @@ def deny_holds(rules: list[Rule], deny: NetRule) -> bool:
             return False
         # Judge the rules together too, so a wide range split into many narrow rules (every /8,
         # or alternate /9s) can't pass: they may expose at most one /8 of public addresses.
-        return bool(_public_addresses(nets) <= 2 ** (dnet.max_prefixlen - _BROAD_PREFIX))
+        return bool(public_addresses(nets) <= 2 ** (dnet.max_prefixlen - _BROAD_PREFIX))
     return not any(overlaps(n, dnet) for n in nets)
 
 
-def _public_addresses(nets: list[Net]) -> int:
+def public_addresses(nets: list[Net]) -> int:
     """How many non-internal addresses the union of `nets` (one IP version) holds."""
     total = 0
     for net in ipaddress.collapse_addresses(nets):  # type: ignore[type-var]
