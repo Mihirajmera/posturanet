@@ -11,6 +11,8 @@
 
 The contract gate could be made to say PASS, or say nothing, for changes it should have stopped or marked UNKNOWN. The tables list 29 findings, all fixed. Four gaps stay open: one new, filed as an issue, and three that were already known. **Released version 0.5.6 is affected**; upgrade when the next release is out.
 
+A second round on 2026-12-25 found 12 more, listed under [Round 2](#round-2). All are fixed, and **0.5.7 is affected**.
+
 Nothing we found let PosturaNet write to an AWS account, and nothing made it follow instructions in a finding's text.
 
 ## Severity
@@ -83,6 +85,27 @@ Block Public Access, which the S3 contract also requires, still stops most publi
 
 Each has a strict expected-failure test, so the test suite tells us when the gap closes.
 
+## Round 2
+
+On 2026-12-25 we attacked the gate again, on the `test` branch after 0.5.7 (commit `18df489`). Round 1 mostly hid one bad rule. Round 2 tried changes that are bad only in sum, that keep a resource's address but not its effect, or that come from a resource type or file form the gate didn't look at.
+
+| # | Finding | Severity | 0.5.7 | Status |
+|---|---|---|---|---|
+| 30 | A wide range split over many separate rule resources passed, because each was judged alone | High | Affected | Fixed: BLOCK; UNKNOWN when the group isn't named |
+| 31 | Another resource that manages the same group, or `aws_vpc_security_group_rules_exclusive`, which removes rules it doesn't list, was ignored | Medium | Affected | Fixed: UNKNOWN |
+| 32 | A `must_deny` rule for every protocol (`-1`, only when written by hand) missed a rule for one protocol | Medium | Affected | Fixed |
+| 33 | A removed IAM wildcard could come back in pieces (`s3:a*`, `s3:b*` and so on), or through an action that lets the principal give itself any permission | High | Affected | Fixed: UNKNOWN when new |
+| 34 | Policy elements in an unexpected form, such as `action` for `Action`, were skipped without a word | Low | Affected | Fixed: UNKNOWN |
+| 35 | Deleting a contracted principal, giving it a permissions boundary, or adding a Cloud Control (`awscc`) IAM policy was ignored | High | Affected | Fixed: UNKNOWN |
+| 36 | Pointing the contracted public access block at another bucket passed | High | Affected | Fixed: BLOCK |
+| 37 | A public bucket policy passed when it came from Cloud Control, the bucket resource itself or another module. So did a second public access block in the source | High | Affected | Fixed: BLOCK, UNKNOWN |
+| 38 | A contracted resource switched off with `count = 0`, an empty `for_each` or a CloudFormation condition that is always false passed the source check | Medium | Affected | Fixed: UNKNOWN |
+| 39 | A Terraform file that starts with a byte order mark, which some Windows editors write, hid its first block | High | Affected | Fixed |
+| 40 | A remote module given the group under a name other than `security_group_id` was ignored | Medium | Affected | Fixed: UNKNOWN |
+| 41 | CloudFormation and CDK: other policies on the contracted principal weren't judged, as #105 fixed for Terraform | High | Affected | Fixed: BLOCK, UNKNOWN |
+
+One new test builds random splits of the whole IPv4 internet, over inline and separate rules in any order and with different protocols and port ranges, and requires BLOCK every time.
+
 ## What held
 
 - Internet traffic never reached `must_allow` on its own, and flooding never widened a rule past `max_prefix_public`.
@@ -103,7 +126,9 @@ Each has a strict expected-failure test, so the test suite tells us when the gap
 - The hook's command list is a guard rail, not a sandbox. It doesn't see scripts, aliases or edits made through a shell. Use `contract check --plan` in CI as the check to rely on.
 - A plan made with `-target` is judged only for what it holds.
 - Resources created inside `aws_cloudformation_stack` or by other tools aren't judged.
-- An IAM contract catches a wildcard that is as broad as the one it removed, not several narrower wildcards that add up to nearly the same.
+- Narrower IAM wildcards that add up to a removed one are found by simple rules (a wildcard after at most one letter, or `Get`, `List`, `Put` and `Delete` together), so other combinations can pass.
+- The source check doesn't follow variables in `count`, `for_each` or CloudFormation conditions. The plan check sees the result of those.
+- Pointing a contracted resource at another provider (another account or region) isn't noticed.
 - `cdk synth` and `terraform plan` run the customer's code. See the threat model.
 
 ## Not tested
@@ -113,5 +138,5 @@ A live AWS account, live GitHub and GitLab APIs, `posturanet-pro`, the website a
 ## Reproduce
 
 ```bash
-pytest -q tests/unit/test_redteam_gate.py tests/unit/test_redteam_inputs.py tests/unit/test_redteam_evidence.py
+pytest -q tests/unit/test_redteam_gate.py tests/unit/test_redteam_inputs.py tests/unit/test_redteam_evidence.py tests/unit/test_redteam_round2.py
 ```
