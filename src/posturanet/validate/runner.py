@@ -12,6 +12,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from posturanet.errors import StageStop
 from posturanet.models import (
     BehaviorContract,
     Check,
@@ -71,6 +72,25 @@ def _first_error(output: str) -> str:
     return (output.strip().splitlines() or ["failed"])[0][:200]
 
 
+def copy_repo(repo: Path, work: Path) -> None:
+    """The copy the checks run in. A repo that can't be copied stops the fix."""
+    try:
+        shutil.copytree(repo, work, ignore=_IGNORE, ignore_dangling_symlinks=True)
+    except shutil.Error as exc:
+        failed = exc.args[0]
+        name = Path(str(failed[0][0])).relative_to(repo).as_posix()
+        raise StageStop(
+            "validate",
+            f"can't copy the repo to validate the change: {len(failed)} file(s) failed, "
+            f"first {name}",
+            [
+                "check that the file can be read",
+                "on Windows, paths over 260 characters fail: check the repo out in a shorter "
+                "folder, or turn on long paths",
+            ],
+        ) from exc
+
+
 def validate(inputs: ValidationInputs, tf: TerraformRunner, *, offline: bool) -> ValidationReport:
     cfg = inputs.config
     checks: list[Check] = [
@@ -80,7 +100,7 @@ def validate(inputs: ValidationInputs, tf: TerraformRunner, *, offline: bool) ->
 
     with tempfile.TemporaryDirectory(prefix="posturanet-") as tmp:
         work = Path(tmp) / "repo"
-        shutil.copytree(inputs.repo, work, ignore=_IGNORE)
+        copy_repo(inputs.repo, work)
         tf_dir = work / cfg.terraform.root
 
         checks.append(fmt_check(tf, work, inputs.diff))

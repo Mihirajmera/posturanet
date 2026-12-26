@@ -10,6 +10,7 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 - A stop for a value set through a variable or local names the file and line of its literal, when the same module has one (#116).
 
 ### Fixed
+- A repo with a file that can't be copied for validation, such as a path over 260 characters on Windows, stops with the file's name instead of a traceback. A dangling symlink no longer matters.
 - Quoted numbers such as `from_port = "22"` are read (#116).
 
 ### Fixed (safety, from round 2 of the internal security assessment)
