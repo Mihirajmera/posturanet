@@ -109,6 +109,15 @@ def attr_expr(header: Header, name: str) -> str | None:
     return header.text[found[0].value_start : found[0].end].strip()
 
 
+def _is_nothing(expr: str) -> bool:
+    """A constant that isn't plainly one or more: `0`, `{}`, `toset([])`, `1 - 1`."""
+    if re.search(r"[A-Za-z_][\w-]*(\[[^\]]*\])?\.[A-Za-z_]", expr):  # var.x, local.x, data...
+        return False
+    if re.fullmatch(r'"?[1-9]\d*"?', expr):
+        return False
+    return not re.search(r'"[^"]+"|=', expr)
+
+
 def set_at(directory: Path, raw: str) -> str:
     """Where a `var.x` or `local.x` in `raw` gets its literal value, as a next step (#116).
     "" when `raw` names neither, or the module doesn't set it to a literal."""
@@ -202,6 +211,53 @@ class Tree:
             if m.group(1).split(".")[0] in ("each", "self", "path", "terraform"):
                 return None
             return Target(inst.path, m.group(1), m.group(3), bool(m.group(2)))
+        return None
+
+    def bucket(self, inst: Instance, expr: str | None) -> tuple[str | None, Target | None]:
+        """(literal name, `aws_s3_bucket` resource) that a bucket expression stands for."""
+        for _ in range(_MAX_DEPTH):
+            if expr is None:
+                return None, None
+            try:
+                value = parse_literal(expr)
+            except NonLiteral:
+                pass
+            else:
+                return (value, None) if isinstance(value, str) else (None, None)
+            m = _VAR.fullmatch(expr.strip())
+            if not m:
+                break
+            parent = self.at(inst.path[:-1]) if inst.calls else None
+            passed = attr_expr(inst.calls[-1], m.group(1)) if inst.calls else None
+            if parent is None or passed is None:
+                return None, None
+            inst, expr = parent, passed
+        t = self.resolve(inst, expr)
+        if t is None or not t.resource.startswith("aws_s3_bucket."):
+            return None, None
+        t = Target(t.path, t.resource, "id", t.indexed)
+        owner = self.at(t.path)
+        if owner is None or t.indexed:
+            return None, t
+        found = list(owner.headers("resource", *map(re.escape, t.resource.split("."))))
+        return self.bucket(owner, attr_expr(found[0], "bucket"))[0] if len(found) == 1 else None, t
+
+    def turned_off(self, address: str) -> tuple[str, Path] | None:
+        """(reason, file) when a literal `count = 0` or empty `for_each` on the resource, or on a
+        module call around it, means Terraform creates nothing. Values from variables aren't
+        followed: they are how modules switch features on."""
+        path, local = split(address)
+        inst = self.at(path)
+        rtype, _, name = local.partition(".")
+        if inst is None:
+            return None
+        own = inst.headers("resource", re.escape(rtype), re.escape(name))
+        for h in [*inst.calls, *own]:
+            for attr in ("count", "for_each"):
+                expr = attr_expr(h, attr)
+                if expr is not None and _is_nothing(expr):
+                    what = "module " + h.labels[0] if len(h.labels) == 1 else local
+                    return f"{what} has {attr} = {expr[:40]}", h.file
         return None
 
     def moved(self, address: str) -> tuple[str, Path] | None:
