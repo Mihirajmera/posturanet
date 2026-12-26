@@ -1,5 +1,8 @@
 # ruff: noqa: E501  (the labeled case table reads best one case per line)
-"""Held-out cases for the agent gate, in the same workspace as `bench/gate.py`.
+"""The first held-out cases for the agent gate, in the same workspace as `bench/gate.py`.
+
+A development set since 2026-12-25: its misses led to the exposure rules (PRD FR-61). The
+held-out set is now `gate_heldout_2.py`.
 
 Written and labeled in one sitting, and committed, before PosturaNet or Checkov ran on any of
 them. `gate.py`'s cases are the development set: its misses have been filed as issues and worked

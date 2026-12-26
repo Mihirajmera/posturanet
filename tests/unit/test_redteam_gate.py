@@ -25,7 +25,8 @@ from posturanet.locate.modules import Instance
 from posturanet.models.config import Config
 from posturanet.synth.rule_resources import _RULE_HEADER
 
-CONFIG = Config()
+# These tests are about contracts; the exposure rules (FR-61) have their own in test_exposure.py.
+CONFIG = Config.model_validate({"contracts": {"exposure": False}})
 OBSERVED = {
     "source": "test",
     "window": {"from": "2026-08-01", "to": "2026-10-30", "days": 90},

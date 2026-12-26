@@ -5,12 +5,17 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 ## [Unreleased]
 
 ### Added
-- Benchmark v2 (`bench/`): a pinned corpus of 300 public Terraform repos (`bench.wild`), 52 labeled agent changes for the gate (`bench.gate`), the same changes and 39 held-out ones judged by Checkov too (`bench.gate_rivals`), an LLM-baseline harness (not run yet), a weekly workflow that signs its results, and a report in `docs/reports/benchmark-v2-2026-12.md`.
+- Contract gate, exposure rules (FR-61): with no contract needed, a Terraform change that newly opens a port to the internet, makes data public or grants broad IAM is BLOCK until a person lists the address in `contracts.allow_exposure`. Ports 80 and 443 are allowed. What was already open isn't reported. **A CI job that was green can now stop**; `contracts.exposure: false` turns the rules off.
+- Contract gate without a plan: uncommitted changes in a git repo are compared with the last commit, so the edit hook now sees deleted data and dropped guards (FR-55) and newly opened access (FR-61).
+- Contract gate: shortening CloudWatch log retention is BLOCK, since it deletes the older logs.
+- The Claude Code hook also asks before `terraform state rm` and `state push`, and before AWS CLI calls that open a port to the internet, attach or write a broad IAM policy, turn off a public access block, or make objects or a database public.
+- Benchmark v2 (`bench/`): a pinned corpus of 300 public Terraform repos (`bench.wild`), 52 labeled agent changes for the gate (`bench.gate`), the same changes, 39 more and 46 held-out ones judged by Checkov too (`bench.gate_rivals`), an LLM-baseline harness (not run yet), a weekly workflow that signs its results, and a report in `docs/reports/benchmark-v2-2026-12.md`.
 - Security-group fixes for rules declared as separate resources (#115): the open `aws_vpc_security_group_ingress_rule` or `aws_security_group_rule` is narrowed in place, more rules are added next to it when needed, and an unused one is removed. Same evidence, contract and checks as inline rules; the plan may change only those rules. It stops when a group has both inline and separate rules, when values aren't literal, or when an open rule uses `count`, `for_each` or a lifecycle rule that can block the change. AWS may refuse new connections for a few seconds while Terraform swaps the rules, and the PR says so.
 - Security-group fixes for rules whose sources, ports or protocol come from a variable or local (#116). The computed sources are written on the rule itself; the variable isn't edited, and ports stay as they were written. It is used only when nothing in the repo can give another value (a tfvars or override file, a second caller) and the live rules match; anything else still stops. The PR names the variables the rule no longer reads. The contract gate still says UNKNOWN for such values, because an override it can't see could change them.
 - A stop for a value set through a variable or local names the file and line of its literal, when the same module has one (#116).
 
 ### Fixed
+- The Claude Code hook no longer asks about `grep` or `rg` for a destroy command's text, or `aws s3 rm --dryrun`.
 - A repo with a file that can't be copied for validation, such as a path over 260 characters on Windows, stops with the file's name instead of a traceback. A dangling symlink no longer matters.
 - Quoted numbers such as `from_port = "22"` are read (#116).
 

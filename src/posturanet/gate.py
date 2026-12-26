@@ -33,7 +33,7 @@ from pydantic import BaseModel, ValidationError
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
-from posturanet import cdk, cfn, destructive, pulumi
+from posturanet import cdk, cfn, destructive, exposure, pulumi, source_diff
 from posturanet.cfn import template as cfn_template
 from posturanet.cfn.params import Scope
 from posturanet.configfix.hcl_attrs import ABSENT, BLOCK, Unsupported, lookup
@@ -115,7 +115,7 @@ class ContractResult:
     source_line: int | None = None
     subject: str = "ingress"  # what changed: ingress, policy, public access block
     live: str | None = None  # Pro `contract live`: the deployed resource that was read
-    rule: Literal["contract", "destructive"] = "contract"
+    rule: Literal["contract", "destructive", "exposure"] = "contract"
     fix: str | None = None  # what to do on BLOCK, when it isn't "fix the change or the contract"
 
     @property
@@ -178,7 +178,11 @@ class GateResult:
 
 def _broken_text(broken: list[ContractResult]) -> str:
     parts = []
-    kinds = [("contract", "contract", "break"), ("destructive", "resource", "destroy")]
+    kinds = [
+        ("contract", "contract", "break"),
+        ("destructive", "resource", "destroy"),
+        ("exposure", "resource", "open up"),
+    ]
     for rule, noun, verb in kinds:
         n = sum(r.rule == rule for r in broken)
         if n:
@@ -376,16 +380,40 @@ def check_plan(plan: dict[str, Any], repo: Path, config: Config) -> GateResult:
             there = _at(loaded, new)
             res = _guarded(there, partial(one, there)) or ContractResult(new, loaded.rel, "PASS")
             results.append(_moved(res, old, new))
-    if config.contracts.destructive:
-        try:
-            found = destructive.judge_plan(changes, config.contracts.allow_destroy)
-        except Exception as exc:  # noqa: BLE001 (fail closed on a malformed change)
-            why = f"PosturaNet couldn't read the plan's changes ({type(exc).__name__})"
-            found = [ContractResult("plan", destructive.CONFIG_FILE, "UNKNOWN", [why])]
-        for res in found:
-            _located(res, repo, config, res.address)
-            results.append(res)
+    covered: dict[str, AnyContract] = {x.contract.resource: x.contract for x in contracts}
+    for rc in changes:  # a separate rule counts as its group's
+        if rc.get("type") in RULE_TYPES:
+            for ref in _config_refs(plan, str(rc.get("address"))):
+                group = covered.get(ref) or covered.get(ref.rsplit(".", 1)[0])
+                if group is not None:
+                    covered[str(rc.get("address"))] = group
+    for res in _judge_change(changes, config, covered, results, "plan"):
+        _located(res, repo, config, res.address)
+        results.append(res)
     return GateResult(_overall(results), results, "plan")
+
+
+def _judge_change(
+    changes: list[dict[str, Any]],
+    config: Config,
+    contracts: dict[str, AnyContract],
+    already: list[ContractResult],
+    what: str,
+) -> list[ContractResult]:
+    """The rules that need no contract: destroyed data (FR-55) and newly opened access (FR-61)."""
+    c = config.contracts
+    found: list[ContractResult] = []
+    try:
+        if c.destructive:
+            found += destructive.judge_plan(changes, c.allow_destroy)
+        if c.exposure:
+            blocked = {r.address for r in already if r.status == "BLOCK"}
+            opened = exposure.judge_plan(changes, c.allow_exposure, contracts)
+            found += [r for r in opened if r.address not in blocked]  # its contract says it
+    except Exception as exc:  # noqa: BLE001 (fail closed on a malformed change)
+        why = f"PosturaNet couldn't read the {what}'s changes ({type(exc).__name__})"
+        found.append(ContractResult(what, destructive.CONFIG_FILE, "UNKNOWN", [why]))
+    return found
 
 
 def _at(loaded: _Loaded, address: str) -> _Loaded:
@@ -1028,7 +1056,39 @@ def check_source(repo: Path, config: Config, files: list[Path] | None = None) ->
         for loaded in contracts:
             if (res := _guarded(loaded, partial(one, loaded))) is not None:
                 results.append(res)
+    results += _source_changes(repo, config, wanted, contracts, results)
     return GateResult(_overall(results), results, "source")
+
+
+def _source_changes(
+    repo: Path,
+    config: Config,
+    wanted: set[Path] | None,
+    contracts: list[_Loaded],
+    already: list[ContractResult],
+) -> list[ContractResult]:
+    """FR-55 and FR-61 on what the working tree changes since the last commit."""
+    found = [c for c in source_diff.changes(repo) if wanted is None or c.file in wanted]
+    where = {str(c.change["address"]): c for c in found}
+
+    # The source has no module path, so an approval of `module.a.x.y[0]` counts for `x.y`.
+    def local(allow: list[str]) -> list[str]:
+        return sorted({*allow, *(split(a)[1] for a in allow)})
+
+    c = config.contracts
+    here = c.model_copy(
+        update={"allow_destroy": local(c.allow_destroy), "allow_exposure": local(c.allow_exposure)}
+    )
+    covered = {x.contract.resource: x.contract for x in contracts}
+    changes = [c.change for c in found]
+    judged = _judge_change(
+        changes, config.model_copy(update={"contracts": here}), covered, already, "source"
+    )
+    for res in judged:
+        if (at := where.get(res.address)) is not None and at.line is not None:
+            res.source_file = at.file.relative_to(repo.resolve()).as_posix()
+            res.source_line = at.line
+    return judged
 
 
 def _unreadable_templates(repo: Path, files: list[Path]) -> list[ContractResult]:

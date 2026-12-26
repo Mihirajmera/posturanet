@@ -37,7 +37,8 @@ from test_redteam_gate import (
 from posturanet.gate import check_plan, check_source
 from posturanet.models import Config
 
-CONFIG = Config()
+# These tests are about contracts; the exposure rules (FR-61) have their own in test_exposure.py.
+CONFIG = Config.model_validate({"contracts": {"exposure": False}})
 SG_TF = {"main.tf": GOOD_SG_TF}
 IAM_TF = {"main.tf": 'resource "aws_iam_policy" "app" {}\n'}
 APP = {**IAM, "principals": ["role/app"]}

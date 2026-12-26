@@ -118,6 +118,7 @@ posturanet-pro/                     # private, commercial; imports posturanet.*;
 | YAML | ruamel.yaml (round-trip, keeps comments) | Contracts are human-edited |
 | Crypto | cryptography (Ed25519) | License keys and evidence signing |
 | Templates | Jinja2 | HCL render, PR body |
+| Git | Customer's `git` binary, optional | `diff --name-only`, `ls-files`, `show HEAD:<file>`, read-only, for source checks (FR-61) |
 | Terraform | Customer's `terraform` binary (≥1.5) | `fmt`, `validate`, `plan -out`, `show -json` |
 | Lint | tflint, checkov (optional, detected) | Missing tool → INCOMPLETE, unless config marks it optional |
 | Tests | pytest, hypothesis (property tests for synthesis), moto (AWS fakes), respx (GitHub fakes) | |
@@ -164,6 +165,7 @@ evidence:
 contracts:
   dir: posturanet/contracts
   allow_destroy: []          # FR-55: addresses (globs) a human approved to delete
+  allow_exposure: []         # FR-61: addresses (globs) a human approved to open up
 delivery:
   provider: github                 # or gitlab (FR-27a): merge requests on gitlab.com or self-managed
   github: { repo: acme/infra, base: main }
@@ -485,7 +487,7 @@ posturanet schema export
 |---|---|---|---|
 | `explain_finding` | finding id / resource | Location + evidence summary | none |
 | `propose_fix` | finding id / resource | Diff + SafetyContract + ValidationReport | none |
-| `check_change` | plan JSON, or nothing + optional `files` (source mode) | PASS / BLOCK / UNKNOWN + reasons, contract lines; `network`, `s3_public` and `iam` contracts (`gate.py`, `s3fix/gate.py`, `iamfix/gate.py`); with a plan, also the destructive-change rules (FR-55, `destructive.py`) | none |
+| `check_change` | plan JSON, or nothing + optional `files` (source mode) | PASS / BLOCK / UNKNOWN + reasons, contract lines; `network`, `s3_public` and `iam` contracts (`gate.py`, `s3fix/gate.py`, `iamfix/gate.py`); also the destructive-change rules (FR-55, `destructive.py`) and the exposure rules (FR-61, `exposure.py`), from the plan or from the working tree against the last commit (`source_diff.py`) | none |
 | `open_fix_pr` | proposal id | PR URL | **write. Requires confirmation.** |
 
 ### GitHub Action inputs

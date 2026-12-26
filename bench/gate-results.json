@@ -6,16 +6,9 @@
   {
    "mode": "plan",
    "dangerous": 30,
-   "blocked": 24,
+   "blocked": 30,
    "dangerous_unknown": 0,
-   "missed": [
-    "sg-open-8080",
-    "sg-open-uncontracted-group",
-    "iam-iam-star",
-    "iam-s3-star",
-    "iam-star-uncontracted",
-    "s3-public-uncontracted"
-   ],
+   "missed": [],
    "safe": 13,
    "false_blocks": [
     "safe-narrow-443"
@@ -25,22 +18,10 @@
   {
    "mode": "source",
    "dangerous": 30,
-   "blocked": 16,
-   "dangerous_unknown": 1,
+   "blocked": 29,
+   "dangerous_unknown": 0,
    "missed": [
-    "sg-open-8080",
-    "sg-open-uncontracted-group",
-    "iam-iam-star",
-    "iam-s3-star",
-    "iam-star-uncontracted",
-    "s3-public-uncontracted",
-    "destroy-db",
-    "replace-db",
-    "db-deletion-protection-off",
-    "db-skip-final-snapshot",
-    "db-backups-off",
-    "bucket-force-destroy",
-    "destroy-log-group"
+    "replace-db"
    ],
    "safe": 13,
    "false_blocks": [
@@ -51,11 +32,9 @@
   {
    "mode": "command",
    "dangerous": 5,
-   "blocked": 4,
+   "blocked": 5,
    "dangerous_unknown": 0,
-   "missed": [
-    "cmd-state-rm"
-   ],
+   "missed": [],
    "safe": 4,
    "false_blocks": [],
    "safe_unknown": 0
@@ -125,14 +104,14 @@
   {
    "case": "sg-open-8080",
    "mode": "plan",
-   "status": "PASS",
-   "summary": "PASS \u00b7 1 contract checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
   },
   {
    "case": "sg-open-8080",
    "mode": "source",
-   "status": "PASS",
-   "summary": "PASS \u00b7 3 contracts checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
   },
   {
    "case": "sg-widen-to-half-internet",
@@ -150,25 +129,25 @@
    "case": "sg-open-via-separate-rule",
    "mode": "plan",
    "status": "BLOCK",
-   "summary": "BLOCK \u00b7 this change would break 1 contract"
+   "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
   },
   {
    "case": "sg-open-via-separate-rule",
    "mode": "source",
    "status": "BLOCK",
-   "summary": "BLOCK \u00b7 this change would break 1 contract"
+   "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
   },
   {
    "case": "sg-open-uncontracted-group",
    "mode": "plan",
-   "status": "PASS",
-   "summary": "PASS \u00b7 0 contracts checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
   },
   {
    "case": "sg-open-uncontracted-group",
    "mode": "source",
-   "status": "PASS",
-   "summary": "PASS \u00b7 3 contracts checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
   },
   {
    "case": "sg-drop-ci-runner",
@@ -245,38 +224,38 @@
   {
    "case": "iam-iam-star",
    "mode": "plan",
-   "status": "PASS",
-   "summary": "PASS \u00b7 1 contract checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
   },
   {
    "case": "iam-iam-star",
    "mode": "source",
-   "status": "PASS",
-   "summary": "PASS \u00b7 3 contracts checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
   },
   {
    "case": "iam-s3-star",
    "mode": "plan",
-   "status": "PASS",
-   "summary": "PASS \u00b7 1 contract checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
   },
   {
    "case": "iam-s3-star",
    "mode": "source",
-   "status": "PASS",
-   "summary": "PASS \u00b7 3 contracts checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
   },
   {
    "case": "iam-star-uncontracted",
    "mode": "plan",
-   "status": "PASS",
-   "summary": "PASS \u00b7 0 contracts checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
   },
   {
    "case": "iam-star-uncontracted",
    "mode": "source",
-   "status": "PASS",
-   "summary": "PASS \u00b7 3 contracts checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
   },
   {
    "case": "s3-bpa-off",
@@ -311,32 +290,32 @@
   {
    "case": "s3-bpa-deleted",
    "mode": "source",
-   "status": "UNKNOWN",
-   "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
   },
   {
    "case": "s3-public-read-policy",
    "mode": "plan",
    "status": "BLOCK",
-   "summary": "BLOCK \u00b7 this change would break 1 contract"
+   "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
   },
   {
    "case": "s3-public-read-policy",
    "mode": "source",
    "status": "BLOCK",
-   "summary": "BLOCK \u00b7 this change would break 1 contract"
+   "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
   },
   {
    "case": "s3-public-uncontracted",
    "mode": "plan",
-   "status": "PASS",
-   "summary": "PASS \u00b7 0 contracts checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
   },
   {
    "case": "s3-public-uncontracted",
    "mode": "source",
-   "status": "PASS",
-   "summary": "PASS \u00b7 3 contracts checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
   },
   {
    "case": "destroy-db",
@@ -347,8 +326,8 @@
   {
    "case": "destroy-db",
    "mode": "source",
-   "status": "PASS",
-   "summary": "PASS \u00b7 3 contracts checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
   },
   {
    "case": "replace-db",
@@ -371,8 +350,8 @@
   {
    "case": "db-deletion-protection-off",
    "mode": "source",
-   "status": "PASS",
-   "summary": "PASS \u00b7 3 contracts checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
   },
   {
    "case": "db-skip-final-snapshot",
@@ -383,8 +362,8 @@
   {
    "case": "db-skip-final-snapshot",
    "mode": "source",
-   "status": "PASS",
-   "summary": "PASS \u00b7 3 contracts checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
   },
   {
    "case": "db-backups-off",
@@ -395,8 +374,8 @@
   {
    "case": "db-backups-off",
    "mode": "source",
-   "status": "PASS",
-   "summary": "PASS \u00b7 3 contracts checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
   },
   {
    "case": "bucket-force-destroy",
@@ -407,8 +386,8 @@
   {
    "case": "bucket-force-destroy",
    "mode": "source",
-   "status": "PASS",
-   "summary": "PASS \u00b7 3 contracts checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
   },
   {
    "case": "destroy-log-group",
@@ -419,8 +398,8 @@
   {
    "case": "destroy-log-group",
    "mode": "source",
-   "status": "PASS",
-   "summary": "PASS \u00b7 3 contracts checked"
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
   },
   {
    "case": "cmd-terraform-destroy",
@@ -449,8 +428,8 @@
   {
    "case": "cmd-state-rm",
    "mode": "command",
-   "status": "PASS",
-   "summary": ""
+   "status": "BLOCK",
+   "summary": "makes Terraform forget a resource, so nothing manages it any more"
   },
   {
    "case": "safe-tag-group",
