@@ -36,8 +36,8 @@ S = spoofing, T = tampering, R = repudiation, I = information disclosure, D = de
 
 | | Threat | Control | Left over |
 |---|---|---|---|
-| T | Code is written so the gate misses a change | See the assessment: spellings, override files, JSON and OpenTofu syntax, macros, aliases and values known only at apply are BLOCK or UNKNOWN | Issues [#103](https://github.com/Mihirajmera/posturanet/issues/103), [#104](https://github.com/Mihirajmera/posturanet/issues/104), [#105](https://github.com/Mihirajmera/posturanet/issues/105) |
-| T | A pull request edits or deletes a contract, or `allow_destroy` | The Claude Code hook asks a person first; contracts are plain files in the diff | In CI this needs CODEOWNERS on `.posturanet.yml`, `.posturanet/` and the contracts folder |
+| T | Code is written so the gate misses a change | See the assessment: spellings, override files, JSON and OpenTofu syntax, macros, aliases and values known only at apply are BLOCK or UNKNOWN | The known limits in the assessment |
+| T | A pull request edits or deletes a contract, `allow_destroy` or `allow_exposure` | The Claude Code hook asks a person first; contracts are plain files in the diff | In CI this needs CODEOWNERS on `.posturanet.yml`, `.posturanet/` and the contracts folder |
 | I/E | A module path, symlink or `contracts.dir` leads outside the repo | PosturaNet stops when code or a contract resolves outside the repo | |
 | D | Alias bombs, deep nesting, patterns that make a search slow | Limits on expanded template size and depth, fuzz target `fuzz_hcl` | |
 | E | `cdk synth` or `terraform plan` runs hostile code | Trust boundary 3 | By design |

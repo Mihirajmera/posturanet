@@ -102,7 +102,9 @@ posturanet verify owner/repo#123 --repo infra/                   # after merge: 
 
 ![the PosturaNet hook reply to Claude Code](https://raw.githubusercontent.com/Mihirajmera/posturanet/main/docs/media/agent-hook.svg)
 
-**Before data is deleted.** With a plan, the check also blocks any change that deletes or replaces a database, bucket, volume, key or VPC, or turns off deletion protection or backups, until a person lists it in `contracts.allow_destroy`. In Claude Code, the plugin asks you before an agent runs `terraform destroy`, `apply -auto-approve` or an AWS CLI delete.
+**Before data is deleted.** The check also blocks any change that deletes or replaces a database, bucket, volume, key or VPC, or turns off deletion protection or backups, until a person lists it in `contracts.allow_destroy`. In Claude Code, the plugin asks you before an agent runs `terraform destroy`, `apply -auto-approve` or an AWS CLI delete.
+
+**Before access is opened.** A Terraform change that newly opens a port to the internet, makes data public or grants broad IAM is blocked too, with no contract needed, until a person lists it in `contracts.allow_exposure`. Ports 80 and 443 are allowed, and what was already open isn't reported. In CI both rules need a plan; in an editor they compare your edit with the last commit.
 
 In Claude Code, add the plugin (skill, MCP server, a hook that checks every `.tf` edit, and one that asks before destroy commands):
 ```text

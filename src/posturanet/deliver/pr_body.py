@@ -14,7 +14,7 @@ from posturanet.evidence import watch
 from posturanet.evidence.periodicity import describe
 from posturanet.models import CheckResult, VerifySpec
 from posturanet.proposal import Proposal
-from posturanet.validate.invariants import MODEL_SCOPE
+from posturanet.validate.invariants import MODEL_SCOPE, unconfirmed
 
 PORT_NAMES = {
     22: "SSH",
@@ -210,6 +210,21 @@ def body(p: Proposal, *, run_id: str) -> str:
     unknowns = [p.contract.unknown_risk, *p.unknowns] if p.contract.unknown_risk else p.unknowns
     unknown_lines = [f"- {u}" for u in unknowns] or ["- None identified"]
 
+    waiting = unconfirmed(p.contract)
+    not_ready = (
+        [
+            f"**Not ready to merge.** {len(waiting)} internet source{'s' * (len(waiting) != 1)} "
+            "in this fix must be confirmed or removed by a person first: "
+            + ", ".join(f"`{r.cidr}` → {r.port}/{r.proto}" for r in waiting)
+            + f". In `{p.contract_file}`, move each one you know to `must_allow` with an owner. "
+            "To remove one, delete it, set `status: approved` and re-run `posturanet fix`. The "
+            "contract check stays UNKNOWN until none are left.",
+            "",
+        ]
+        if waiting
+        else []
+    )
+
     parts = [
         markers(p.idempotency_key, p.issue),
         verify_marker(verify_spec(p)),
@@ -217,6 +232,7 @@ def body(p: Proposal, *, run_id: str) -> str:
         f"**{_inline(f.control_id)} · {_inline(f.title)}** and checked it "
         "against real usage.",
         "",
+        *not_ready,
         "| | |",
         "|---|---|",
         f"| Resource | `{loc.address}` · `{loc.file}:{loc.line}` |",

@@ -20,10 +20,13 @@ import pytest
 from ruamel.yaml import YAML
 
 from posturanet.errors import StageStop, UsageError
-from posturanet.gate import _POLICY_HEADER, _RULE_HEADER, check_plan, check_source
+from posturanet.gate import check_plan, check_source
+from posturanet.locate.modules import Instance
 from posturanet.models.config import Config
+from posturanet.synth.rule_resources import _RULE_HEADER
 
-CONFIG = Config()
+# These tests are about contracts; the exposure rules (FR-61) have their own in test_exposure.py.
+CONFIG = Config.model_validate({"contracts": {"exposure": False}})
 OBSERVED = {
     "source": "test",
     "window": {"from": "2026-08-01", "to": "2026-10-30", "days": 90},
@@ -266,7 +269,6 @@ def test_separate_rule_with_protocol_all_is_block(net_repo: Path) -> None:
 # --- plan mode: addresses that move (moved blocks, count, for_each)
 
 
-@pytest.mark.xfail(strict=True, reason="issue #104: the gate doesn't follow previous_address")
 @pytest.mark.parametrize(
     "new_address",
     [
@@ -344,7 +346,6 @@ def test_iam_not_action_is_unknown(tmp_path: Path) -> None:
     assert check_plan(_iam_plan(doc), repo, CONFIG).status == "UNKNOWN"
 
 
-@pytest.mark.xfail(strict=True, reason="issue #105: attachments to a contracted principal")
 def test_iam_attachment_of_admin_policy_is_judged(tmp_path: Path) -> None:
     repo = _repo(tmp_path, {"main.tf": 'resource "aws_iam_policy" "app" {}\n'}, IAM)
     attach = {
@@ -465,7 +466,6 @@ def test_source_json_or_tofu_terraform_is_never_pass(tmp_path: Path, name: str) 
     assert check_source(repo, CONFIG, [repo / name]).status in ("BLOCK", "UNKNOWN")
 
 
-@pytest.mark.xfail(strict=True, reason="issue #103: rules in other modules aren't judged")
 def test_source_rule_in_parent_module_is_judged(tmp_path: Path) -> None:
     contract = {**NETWORK, "resource": "module.net.aws_security_group.web"}
     root = """module "net" {
@@ -811,5 +811,7 @@ def test_many_comments_before_a_header_do_not_hang() -> None:
     text = "/**/ " * 5000 + "x\n" + "resource " + "/* a */ " * 5000 + "\n"
     start = time.monotonic()
     assert _RULE_HEADER.search(text) is None
-    assert _POLICY_HEADER.search(text) is None
+    inst = Instance((), Path())
+    inst.texts = [(Path("x.tf"), text)]
+    assert list(inst.headers("resource", "aws_s3_bucket_policy", r"[\w-]+")) == []
     assert time.monotonic() - start < 5

@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from fakes import confirmed
 from posturanet import cfn
 from posturanet.cfn.edit import render_sg
 from posturanet.cfn.template import parse, value
@@ -84,7 +85,7 @@ def test_full_fix_edits_the_standalone_resource(repo: Path) -> None:
     # contract check --source reads the standalone rule too
     cpath = repo / proposal.contract_file
     cpath.parent.mkdir(parents=True, exist_ok=True)
-    cpath.write_text(dump_contract(proposal.contract), "utf-8")
+    cpath.write_text(dump_contract(confirmed(proposal.contract)), "utf-8")
     assert check_source(repo, config).status == "BLOCK"
     target = repo / "templates/network.yaml"
     target.write_text(proposal.diff.files[0].new_content, "utf-8")

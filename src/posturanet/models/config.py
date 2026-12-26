@@ -97,6 +97,9 @@ class ContractsConfig(_Strict):
     # glob) is listed here by a human.
     destructive: bool = True
     allow_destroy: list[str] = Field(default_factory=list)
+    # FR-61: block changes that newly open access, unless the address is listed here.
+    exposure: bool = True
+    allow_exposure: list[str] = Field(default_factory=list)
 
 
 class SynthesisConfig(_Strict):

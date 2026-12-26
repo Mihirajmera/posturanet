@@ -167,16 +167,6 @@ def test_unsupported_hcl_stops(tmp_path: Path, body: str, match: str) -> None:
         parse_security_group(tf, 1, "aws_security_group", "web")
 
 
-def test_separate_rule_resources_stop(tmp_path: Path) -> None:
-    extra = (
-        'resource "aws_vpc_security_group_ingress_rule" "ssh" {\n'
-        "  security_group_id = aws_security_group.web.id\n}\n"
-    )
-    tf = write_sg(tmp_path, "", extra)
-    with pytest.raises(StageStop, match="separate|resources"):
-        parse_security_group(tf, 1, "aws_security_group", "web")
-
-
 def test_crlf_files_keep_crlf(basic_repo: Path, tmp_path: Path) -> None:
     repo = tmp_path / "r"
     shutil.copytree(basic_repo, repo)

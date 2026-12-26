@@ -17,7 +17,8 @@ OBSERVED = {
     "confidence": "high",
 }
 PARTNER = "arn:aws:iam::210987654321:role/partner"
-CONFIG = Config()
+# These tests are about contracts; the exposure rules (FR-61) have their own in test_exposure.py.
+CONFIG = Config.model_validate({"contracts": {"exposure": False}})
 
 
 def _repo(tmp_path: Path, tf: str, *contracts: tuple[str, dict[str, Any]]) -> Path:

@@ -19,9 +19,9 @@ from pathlib import Path
 from typing import Any, Literal
 
 from posturanet.configfix.hcl_attrs import (
+    NonLiteral,
     Unsupported,
     _child,
-    _NonLiteral,
     entries,
     parse_literal,
     resource_block,
@@ -289,7 +289,7 @@ def _policy_document(path: Path, text: str, line: int) -> list[Statement]:
                 return None
             try:
                 return parse_literal(sblk_text[a.value_start : a.end])
-            except _NonLiteral as exc:
+            except NonLiteral as exc:
                 raise Unsupported(f"{name} is not a literal; edit it by hand") from exc
 
         effect = lit("effect") or "Allow"
@@ -428,7 +428,7 @@ def _document_statements(text: str, line: int) -> list[dict[str, Any]]:
             if a.kind == "attr" and a.name in keys:
                 try:
                     st[keys[a.name]] = parse_literal(text[a.value_start : a.end])
-                except _NonLiteral as exc:
+                except NonLiteral as exc:
                     raise Unsupported(f"{a.name} is not a literal") from exc
             elif a.kind == "block" and a.name in ("principals", "not_principals"):
                 inner = {b.name: b for b in entries(text, _child(text, a)) if b.kind == "attr"}
@@ -437,7 +437,7 @@ def _document_statements(text: str, line: int) -> list[dict[str, Any]]:
                     ids = parse_literal(
                         text[inner["identifiers"].value_start : inner["identifiers"].end]
                     )
-                except (KeyError, _NonLiteral) as exc:
+                except (KeyError, NonLiteral) as exc:
                     raise Unsupported(f"{a.name} is not a literal") from exc
                 key = "Principal" if a.name == "principals" else "NotPrincipal"
                 if ptype == "*":

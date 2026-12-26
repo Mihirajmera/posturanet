@@ -50,6 +50,8 @@ Build only what's in the current release in PRD §5. **Don't build:**
 
 **In scope since 2026-11-27 (decided by the human):** destructive-change rules in the gate (PRD FR-55, `destructive.py`). They judge only the change in front of them (a plan that deletes data or turns off its guards, a destroy command an agent is about to run). That is change review, not detection: PosturaNet still never scans an account for new issues.
 
+**In scope since 2026-12-25 (decided by the human):** exposure rules in the gate (PRD FR-61, `exposure.py`). A change that newly opens a port to the internet, makes data public or grants broad IAM is BLOCK until a person approves the address, with no contract needed. Same limit as the destructive rules: they compare the resource before and after the change, and never report what was already open. PosturaNet still never scans an account or existing code for new issues.
+
 If a task seems to need any of these, stop and ask the human.
 
 **In scope since 2026-11-14:** CloudFormation (including SAM), AWS CDK and Pulumi, alongside Terraform, so no customer hears "we don't support your IaC". Each one must keep every golden rule: the fix is a reviewed diff to the customer's own source (CDK and Pulumi program code, not only the synthesized template), validation runs that tool's own preview read-only (`cdk synth` with no AWS credentials, a CloudFormation change set; `cdk diff` and `pulumi preview` only if they ever run without write-capable credentials, otherwise static checks and the PR says the preview was not run), and anything PosturaNet can't map back to a source line stops with UNKNOWN. Build order: CloudFormation, then CDK (it synthesizes to CloudFormation), then Pulumi.

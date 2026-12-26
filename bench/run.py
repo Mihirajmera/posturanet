@@ -319,7 +319,7 @@ def report(results: dict[str, list[Outcome]]) -> str:
 
 
 def main() -> int:
-    from bench import cdk, cfn, iam, pulumi, s3
+    from bench import cdk, cfn, iam, pulumi, s3, v2
 
     results = run()
     s3_results = s3.run()
@@ -339,6 +339,7 @@ def main() -> int:
             *cfn.report(cfn_results),
             *cdk.report(cdk_results),
             *pulumi.report(pulumi_results),
+            *v2.report(),
         ]
     )
     (out_dir / "RESULTS.md").write_text(text.rstrip() + "\n", encoding="utf-8")

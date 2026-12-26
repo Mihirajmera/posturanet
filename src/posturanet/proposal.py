@@ -15,6 +15,7 @@ from posturanet.models import (
     ValidationReport,
 )
 from posturanet.synth.sg_z3 import Synthesis
+from posturanet.validate.invariants import unconfirmed
 
 
 @dataclass
@@ -40,6 +41,11 @@ class Proposal:
     @property
     def needs_review(self) -> bool:
         return bool(self.contract.needs_review)
+
+    @property
+    def draft(self) -> bool:
+        """An internet source still needs a person, so the PR opens as a draft (#110)."""
+        return bool(unconfirmed(self.contract))
 
     @property
     def risk(self) -> str:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from fakes import FakeTerraform, plan_for
+from fakes import FakeTerraform, confirm_sources, plan_for
 from posturanet.cli.app import app
 from posturanet.evidence import FileSource
 from posturanet.gate import check_plan
@@ -21,6 +21,7 @@ SOURCES = ["10.0.4.12/32", "10.0.4.37/32", "10.0.5.9/32", "198.51.100.23/32", "2
 def _with_contract(repo: Path, flows: Path, finding: Path) -> None:
     config, _ = load_config(repo)
     run_fix(str(finding), repo, config, Context(mode="check", evidence=FileSource(flows), terraform=FakeTerraform()))  # fmt: skip
+    confirm_sources(repo)
 
 
 def _rules(cidrs: list[str]) -> list[Rule]:
@@ -78,6 +79,7 @@ def test_separate_rule_resources_cannot_bypass_the_contract(
 ) -> None:
     _with_contract(tmp_repo, flows_path, sg_finding_path)
     config, _ = load_config(tmp_repo)
+    config.contracts.exposure = False  # only the contract is under test
     group = plan_for([OPEN_22], _rules(SOURCES))
     group["resource_changes"][0]["change"]["before"]["id"] = "sg-0abc"
     # By id: the group itself is unchanged; a separate rule reopens SSH to the world.

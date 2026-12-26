@@ -16,3 +16,6 @@ tfplan
 plan.json
 .terraform/
 .env
+
+# Wild-corpus detail names third-party repos; only the totals are published.
+bench/wild/detail.local.json

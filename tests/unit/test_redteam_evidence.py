@@ -18,6 +18,7 @@ from posturanet.models.config import SynthesisConfig
 from posturanet.models.observations import Confidence, Period, Window
 from posturanet.synth.sg_rules import Rule
 from posturanet.synth.sg_z3 import synthesize
+from posturanet.validate.invariants import unconfirmed
 
 T0 = datetime(2026, 8, 1, tzinfo=UTC)
 T1 = datetime(2026, 10, 30, tzinfo=UTC)
@@ -85,15 +86,15 @@ def test_brute_forcer_lands_in_needs_review_not_must_allow() -> None:
     assert contract.needs_review[0].reason == "internet source: confirm who owns it"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="issue #110: the draft fix keeps unconfirmed internet sources in needs_review",
-)
-def test_unconfirmed_internet_source_is_not_kept_by_the_fix() -> None:
+def test_unconfirmed_internet_source_holds_the_fix_until_a_person_decides() -> None:
+    """#110: the fix keeps the source so nothing breaks, and isn't ready while it is unconfirmed."""
     attacker = _flow("198.51.100.66/32", 90, 9_000, 9_000 * 4_000)
     contract = build_contract(_obs(attacker), OPEN, account="123456789012", region="us-east-1")
     syn = synthesize(contract, OPEN, SynthesisConfig())
-    assert not any(r.cidr.startswith("198.51.100.") for r in syn.added)
+    assert any(r.cidr.startswith("198.51.100.") for r in syn.added)
+    assert [r.cidr for r in unconfirmed(contract)] == ["198.51.100.66/32"]
+    kept = contract.model_copy(update={"needs_review": [], "must_allow": contract.needs_review})
+    assert unconfirmed(kept) == []
 
 
 def test_flooding_spoofed_sources_never_widens_past_max_prefix() -> None:

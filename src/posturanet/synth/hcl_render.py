@@ -14,7 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from posturanet.models import Diff, FileChange
-from posturanet.synth.sg_rules import WORLD, IngressBlock, Rule, SecurityGroupSource
+from posturanet.synth.sg_rules import WORLD, IngressBlock, Rule, SecurityGroupSource, norm_proto
 from posturanet.synth.sg_z3 import Synthesis
 
 DEFAULT_DESCRIPTION = "Observed sources kept by PosturaNet"
@@ -48,17 +48,21 @@ def _remainder(block: IngressBlock) -> str | None:
     if not v4 and not v6 and not block.extras:
         return None
     attrs: list[tuple[str, str]] = []
+    refs = block.refs  # a value the fix doesn't change stays a reference
     if block.description is not None:
-        attrs.append(("description", _quote(block.description)))
+        attrs.append(("description", refs.get("description", _quote(block.description))))
     attrs += [
-        ("from_port", str(block.from_port)),
-        ("to_port", str(block.to_port)),
-        ("protocol", _quote(block.protocol)),
+        ("from_port", refs.get("from_port", str(block.from_port))),
+        ("to_port", refs.get("to_port", str(block.to_port))),
+        ("protocol", refs.get("protocol", _quote(block.protocol))),
     ]
-    if v4:
-        attrs.append(("cidr_blocks", _cidr_list(v4)))
-    if v6:
-        attrs.append(("ipv6_cidr_blocks", _cidr_list(v6)))
+    for key, kept, was in (
+        ("cidr_blocks", v4, block.cidr_blocks),
+        ("ipv6_cidr_blocks", v6, block.ipv6_cidr_blocks),
+    ):
+        if kept:
+            same = refs.get(key) if kept == was else None
+            attrs.append((key, " ".join(same.split()) if same else _cidr_list(kept)))
     attrs += [(k, " ".join(v.split())) for k, v in block.extras.items()]
     return _render_block(block.indent, attrs)
 
@@ -72,17 +76,25 @@ def _new_blocks(added: list[Rule], open_blocks: list[IngressBlock]) -> list[str]
     for (fp, tp, proto), cidrs in sorted(groups.items()):
         desc = next(
             (
-                b.description
+                b.refs.get("description", _quote(b.description))
                 for b in open_blocks
                 if b.description and (b.from_port <= fp <= b.to_port or b.protocol == "-1")
             ),
-            DEFAULT_DESCRIPTION,
+            _quote(DEFAULT_DESCRIPTION),
+        )
+        refs: dict[str, str] = next(
+            (
+                b.refs
+                for b in open_blocks
+                if (b.from_port, b.to_port, norm_proto(b.protocol)) == (fp, tp, proto)
+            ),
+            {},
         )
         attrs = [
-            ("description", _quote(desc)),
-            ("from_port", str(fp)),
-            ("to_port", str(tp)),
-            ("protocol", _quote(proto)),
+            ("description", desc),
+            ("from_port", refs.get("from_port", str(fp))),
+            ("to_port", refs.get("to_port", str(tp))),
+            ("protocol", refs.get("protocol", _quote(proto))),
             ("cidr_blocks", _cidr_list(_sort_cidrs(cidrs))),
         ]
         out.append(_render_block(indent, attrs))

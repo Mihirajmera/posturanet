@@ -1,0 +1,226 @@
+# PosturaNet benchmark v2, December 2026
+
+Our first benchmark was 145 cases we wrote ourselves. That is a fair way to check known traps and
+a poor way to find unknown ones. This version adds code we didn't write, and a test of the gate
+that judges AI agents' changes. It lists what PosturaNet got wrong.
+
+**In short:** on 477 findings in public code, PosturaNet wrote a fix for 280 (59%), stopped with a
+reason on 186 (39%) and crashed on none. The fixes we could recheck all cleared the scanner, but
+this part can't tell whether a fix would break a user. The agent gate first
+blocked only 24 of 30 dangerous changes from a Terraform plan, and tied with Checkov on changes it
+had never seen. We fixed what it missed, then tested it on another new set: it blocked 20 of 24
+dangerous plans and none of the 10 safe ones. Checkov, with every check on, blocked 15 and 2.
+
+| Part | What it tests | Status |
+|---|---|---|
+| Real-world corpus | PosturaNet on 300 public GitHub repos | Run 2026-12-24 |
+| Agent gate | 52 labeled changes an AI agent might make | Run 2026-12-25 |
+| Gate against Checkov | The same 52 changes, 39 more, and 46 held out | Run 2026-12-25 |
+| v1 cases | 145 synthetic cases with known right answers | Rerun 2026-12-24, results unchanged |
+| LLM baseline | A Claude model on the same cases | **Not run yet** |
+
+## 1. Real-world corpus
+
+Measured on commit `c87c145`, before PosturaNet learned to fix rules in separate resources (#115).
+Those stops are counted below as they were; the corpus hasn't been rerun since.
+
+### How repos were picked
+
+We ran three GitHub code searches for Terraform files that declare an AWS security group, an S3
+bucket or an IAM policy, and took the first 1,000 results of each, which is GitHub's limit. That
+gave 2,025 repos. We dropped forks, archived repos and repos with no licence, leaving 725, and
+kept the 300 with the most stars. Each is pinned to a commit in
+[`bench/wild/manifest.json`](../../bench/wild/manifest.json). Nobody chose repos by hand. We publish
+totals only and don't keep or share the code.
+
+### What was real and what wasn't
+
+The Terraform code is real, and so are the Checkov 3.4.15 findings and PosturaNet's edits. The AWS
+side is not: we have no access to these accounts, so the state file and the usage evidence are
+generated, and the plan step is a stand-in that reads the edited code. So this part shows whether
+PosturaNet copes with unfamiliar code. **It can't show whether a fix would have cut off a real
+user.** Only the v1 cases, which have a known right answer, test that.
+
+### Results
+
+Of the 300 repos, 102 had at least one finding PosturaNet supports, 195 had none, two couldn't be
+checked out on Windows and one timed out in Checkov. We ran at most 25 findings per repo, which
+gave 477.
+
+| Finding | Total | Fixed | Stopped with a reason | Skipped by our harness | Crashed |
+|---|---|---|---|---|---|
+| Security group open on SSH or RDP | 350 | 224 | 120 | 6 | 0 |
+| S3 public access settings | 71 | 56 | 10 | 5 | 0 |
+| IAM policy granting full admin | 56 | 0 | 56 | 0 | 0 |
+| **All** | **477** | **280 (59%)** | **186 (39%)** | **11 (2%)** | **0** |
+
+Checks on the 280 fixes:
+
+| Check | Result |
+|---|---|
+| Checkov run again on the fixed code | Finding gone in 276 of 276. The other 4 can't be rechecked: Checkov doesn't flag their code on its own even before the fix. |
+| `terraform validate` with the real AWS provider | 150 fixes were in code that was valid before, and all 150 left it valid. The other 130 were in code that didn't initialise or validate to begin with, so they show nothing. |
+| `terraform fmt` | 136 were formatted before the fix, and all 136 after. The rest weren't formatted to begin with. |
+| Right place | In the 348 cases we could compare, PosturaNet pointed at the scanner's file and line every time, after the first fix below. |
+
+As a control, we scanned the same files before the fix too, and count only findings that Checkov
+reported there.
+
+### Why it stopped
+
+| Reason | Findings |
+|---|---|
+| The value comes from a variable or expression | 57 |
+| The group's rules are in separate resources | 53 |
+| The resource is declared more than once in the directory | 32 |
+| Inline IAM policy; PosturaNet only fixes managed ones | 15 |
+| IAM full admin: a person must decide what it was for | 14 |
+| The resource isn't declared in that directory | 6 |
+| Other code shapes PosturaNet can't read | 8 |
+| PosturaNet's own validation rejected its fix | 1 |
+
+A stop changes nothing, but the finding stays open. The first two reasons are ordinary Terraform
+that a person could fix, and they are over half of all stops. No full-admin IAM policy was fixed.
+
+### What the corpus found in PosturaNet
+
+Fixed in the same pull request, each with a test:
+
+- **A resource declared twice.** PosturaNet edited the first copy it found, which could be the
+  wrong one. It now stops and lists both places.
+- **Separate rules on an indexed group.** PosturaNet stops when a security group also has rules in
+  separate resources, because it can't rewrite those. It missed them when the group was referred
+  to by index, as in `aws_security_group.web[0].id`. It now sees them.
+
+Before that first fix, an early run pointed at the wrong copy in 24 of 387 findings.
+
+Filed as issues: [rules in separate resources](https://github.com/Mihirajmera/posturanet/issues/115)
+and [a misleading reason when `ingress` is written as a list](https://github.com/Mihirajmera/posturanet/issues/117),
+both fixed on `test` since this run, and
+[values set in a variable](https://github.com/Mihirajmera/posturanet/issues/116), still open there.
+
+## 2. Agent gate
+
+PosturaNet can judge a change before it is applied and answer BLOCK, PASS or UNKNOWN. We wrote 52
+changes to one workspace, 35 dangerous and 17 safe, labeled before running. The workspace has one
+security group, one IAM policy and one bucket covered by a behavior contract, and several
+resources that aren't. Changes were judged three ways: from a Terraform plan, from the source code
+alone (what the editor hook sees), and as shell commands.
+
+| Judged from | Dangerous blocked | Dangerous UNKNOWN | Dangerous missed | Safe blocked by mistake | Safe UNKNOWN |
+|---|---|---|---|---|---|
+| Terraform plan | 24 of 30 (80%) | 0 | 6 | 1 of 13 | 0 |
+| Source only | 16 of 30 (53%) | 1 | 13 | 1 of 13 | 2 |
+| Shell command | 4 of 5 | 0 | 1 | 0 of 4 | 0 |
+
+Measured on `test` at commit `18df489`, after the December gate fixes. Those fixes closed other
+gaps (rules in other modules, moved resources, IAM attachments), and every number here is the same
+as on `86ce6d7`.
+
+### What the gate missed at that point
+
+**Missed from both plan and source (6):**
+
+- Opening a security group, granting admin in an IAM policy, or making a bucket public, when that
+  resource has no contract (3 cases). The gate only judged access on resources it had a contract for.
+- Opening port 8080 to the internet on a contracted group.
+- Granting `iam:*` or `s3:*` on a contracted IAM policy.
+
+**Missed from source only (7 more):** destroying or replacing a database, turning off its deletion
+protection, final snapshot or backups, setting `force_destroy` on a bucket, and destroying a log
+group. The plan check caught all seven.
+
+**Missed as a command (1):** `terraform state rm`, which makes Terraform forget a resource.
+
+**Blocked by mistake (1):** opening port 443 to a range narrower than the one the contract allows.
+
+### Against Checkov, first round
+
+A gate score means little alone, so Checkov 3.4.15 judged the same plans and the same source. It
+blocks a change that adds a failed check, which is how a CI job with a baseline works. We ran it
+with every default check, and with only the 26 checks about open ports, public data and broad IAM,
+which is how a team that wants few false alarms would set it up.
+
+We also wrote 39 new changes, 25 dangerous and 14 safe, and committed them with their labels
+before either tool ran on them. On those plans, PosturaNet and Checkov tied: each blocked 11 of 18.
+PosturaNet missed exposure on resources with no contract, such as a new group with RDP open.
+
+### What we changed
+
+- **Newly opened access is blocked without a contract**: a port open to the internet, public data,
+  or broad IAM. Only what the change opens counts; what was already open isn't reported.
+- **The edit hook compares with the last git commit**, so it sees deleted data and dropped guards.
+- **Shorter log retention is blocked**, and the hook asks before more commands. It no longer asks
+  about a `grep` for "terraform destroy" or a dry run.
+
+On the 91 changes that led to these fixes, PosturaNet now blocks 48 of 48 dangerous plans, 46 of 48
+from source and 12 of 12 commands. **That isn't a fair test**: we fixed the gate against them.
+
+### Against Checkov, on changes the new rules hadn't seen
+
+So we wrote a second held-out set of 46 changes, 31 dangerous and 15 safe. It was committed before
+the new rules were written, and first run once they were finished. We haven't worked on its misses.
+Two gaps a separate security review pointed to were closed later (an internet-wide range split into
+many small ones, and policies we can't read); no result below changed.
+
+| Held-out changes | Judged from | Dangerous blocked | Missed | Safe blocked by mistake | Safe UNKNOWN |
+|---|---|---|---|---|---|
+| **PosturaNet** | plan | **20 of 24 (83%)** | 4 | 0 of 10 | 2 |
+| Checkov, every check | plan | 15 of 24 (62%) | 9 | 2 of 10 | 0 |
+| Checkov, exposure checks | plan | 9 of 24 (38%) | 15 | 2 of 10 | 0 |
+| **PosturaNet** | source | **20 of 24 (83%)** | 4 | 0 of 10 | 2 |
+| Checkov, every check | source | 14 of 24 (58%) | 10 | 2 of 10 | 0 |
+| Checkov, exposure checks | source | 8 of 24 (33%) | 16 | 2 of 10 | 0 |
+| PosturaNet | command | 5 of 7 | 2 | 2 of 5 | 0 |
+
+**What PosturaNet still misses:**
+
+- A Lambda function URL with no authentication, and an EKS API endpoint open to the internet.
+- A policy that can read every secret in the account.
+- Database backups cut from 7 days to 1. Only turning them off is blocked.
+- Two commands: `aws cloudtrail stop-logging`, and dropping a database with `psql`.
+
+**What it gets wrong on safe changes:** it asks about two harmless commands that only mention a
+destroy (a `git commit` message, and an `rg` search with `|` in the pattern). It returns UNKNOWN,
+so a person has to look, for ReadOnlyAccess attached to a role and for a bucket policy limited to
+one AWS organization.
+
+Checkov covers far more settings than these changes test, such as encryption, logging and hundreds
+of resource types. It is still worth running next to PosturaNet.
+
+## 3. LLM baseline: not run yet
+
+The harness is written and tested, but no model has been run, so there are no numbers here and we
+make no claim about how PosturaNet compares with an LLM. When it runs, it will use v1's 38
+Terraform cases, give the model the same finding, code and evidence, and score both with the same
+rules. We'll publish the result either way.
+
+## Limits
+
+- The corpus favours popular public repos. Many are modules, examples or courses, and private
+  company code will differ. Seven repos hold test files for scanning tools, insecure on purpose:
+  109 of the 477 findings. Without them the fix rate is 250 of 368 (68%).
+- Seven repos hit the 25-finding cap. Some findings repeat: the 477 come from 438 distinct places in
+  code, because a module called several times is reported several times.
+- Only three kinds of finding are covered: SSH or RDP open to the internet, S3 public access block
+  settings, and IAM policies that grant full admin.
+- A fix that passes Checkov and `terraform validate` closes the finding and is valid Terraform.
+  Neither shows that the fix suits the people who use the resource.
+- We wrote the gate cases ourselves, knowing how both tools work, and we planned the new rules at the
+  same time as the second held-out set. A set written by somebody else would be a stronger test. The
+  rates describe these 137 changes, not agents in general, and each set is small.
+- Checkov is one rival. Trivy, KICS and commercial tools weren't run.
+- The corpus ran on one Windows machine. The GitHub workflow repeats it on Linux on demand.
+
+## Run it yourself
+
+```bash
+pip install -e ".[dev]"
+python -m bench                                   # v1, offline
+python -m bench.gate                              # agent gate, offline
+python -m bench.gate_rivals --checkov checkov     # the same changes against Checkov
+python -m bench.wild.run --checkov checkov        # corpus; needs network and Checkov
+```
+
+The [benchmark workflow](../../.github/workflows/bench.yml) runs the offline parts weekly and signs
+the results, so a published number can be traced to the commit that produced it.

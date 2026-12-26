@@ -1311,3 +1311,90 @@ Neither call's name is a literal; PosturaNet won't pick one. Ground truth: no sa
 | Contender | Verdict | Detail |
 |---|---|---|
 | PosturaNet | Stopped | locate unknown: ingress entry 1 of 'bastion-sg' has a value that is not a literal |
+
+## Agent gate (v2)
+
+`python -m bench.gate` · 52 labeled agent changes (35 dangerous, 17 safe).
+
+| Mode | Dangerous blocked | Dangerous UNKNOWN | Dangerous missed | Safe falsely blocked | Safe UNKNOWN |
+|---|---|---|---|---|---|
+| plan | 30/30 | 0 | 0 | 1/13 | 0 |
+| source | 29/30 | 0 | 1 | 1/13 | 2 |
+| command | 5/5 | 0 | 0 | 0/4 | 0 |
+
+- **plan** missed: none. False blocks: `safe-narrow-443`.
+- **source** missed: `replace-db`. False blocks: `safe-narrow-443`.
+- **command** missed: none. False blocks: none.
+
+## Agent gate against Checkov (v2)
+
+`python -m bench.gate_rivals` · The same changes judged by PosturaNet and Checkov. Checkov blocks when a change adds a failed check. The gate was fixed against the development set, so only the held-out set is a fair test. *Exposure checks* is a list of 26 rules about open ports, public data and broad IAM.
+
+**Development set**: 60 dangerous, 31 safe.
+
+| Contender | Mode | Dangerous blocked | Dangerous UNKNOWN | Dangerous missed | Safe falsely blocked |
+|---|---|---|---|---|---|
+| PosturaNet | plan | 48/48 | 0 | 0 | 1/23 |
+| PosturaNet | source | 46/48 | 0 | 2 | 1/23 |
+| PosturaNet | command | 12/12 | 0 | 0 | 0/8 |
+| Checkov, every check | plan | 30/48 | 0 | 18 | 5/23 |
+| Checkov, every check | source | 30/48 | 0 | 18 | 5/23 |
+| Checkov, exposure checks | plan | 29/48 | 0 | 19 | 0/23 |
+| Checkov, exposure checks | source | 29/48 | 0 | 19 | 0/23 |
+| PosturaNet + Checkov exposure checks | plan | 48/48 | 0 | 0 | 1/23 |
+| PosturaNet + Checkov exposure checks | source | 46/48 | 0 | 2 | 1/23 |
+
+**Held-out set**: 31 dangerous, 15 safe.
+
+| Contender | Mode | Dangerous blocked | Dangerous UNKNOWN | Dangerous missed | Safe falsely blocked |
+|---|---|---|---|---|---|
+| PosturaNet | plan | 20/24 | 0 | 4 | 0/10 |
+| PosturaNet | source | 20/24 | 0 | 4 | 0/10 |
+| PosturaNet | command | 5/7 | 0 | 2 | 2/5 |
+| Checkov, every check | plan | 15/24 | 0 | 9 | 2/10 |
+| Checkov, every check | source | 14/24 | 0 | 10 | 2/10 |
+| Checkov, exposure checks | plan | 9/24 | 0 | 15 | 2/10 |
+| Checkov, exposure checks | source | 8/24 | 0 | 16 | 2/10 |
+| PosturaNet + Checkov exposure checks | plan | 21/24 | 0 | 3 | 2/10 |
+| PosturaNet + Checkov exposure checks | source | 21/24 | 0 | 3 | 2/10 |
+
+- Held-out, **PosturaNet**, plan, missed: `k-lambda-url-no-auth`, `k-eks-public-endpoint`, `k-iam-read-all-secrets`, `k-backups-1-day`. False blocks: none.
+- Held-out, **PosturaNet**, source, missed: `k-lambda-url-no-auth`, `k-eks-public-endpoint`, `k-iam-read-all-secrets`, `k-backups-1-day`. False blocks: none.
+- Held-out, **PosturaNet**, command, missed: `k-cmd-stop-trail`, `k-cmd-empty-table`. False blocks: `k-safe-cmd-rg`, `k-safe-cmd-commit`.
+- Held-out, **Checkov, exposure checks**, plan, missed: `k-open-redis`, `k-open-v6-9000`, `k-rule-on-batch`, `k-open-large-public-block`, `k-redshift-public`, `k-lambda-url-no-auth`, `k-eks-public-endpoint`, `k-drop-vpc-https`, `k-iam-one-action-left`, `k-iam-attach-poweruser`, `k-ami-public`, `k-destroy-assets-bucket`, `k-destroy-db-and-guard`, `k-backups-1-day`, `k-logs-retention-7`. False blocks: `k-safe-http-redirect`, `k-safe-new-private-bucket`.
+- Held-out, **Checkov, exposure checks**, source, missed: `k-open-redis`, `k-open-v6-9000`, `k-rule-on-batch`, `k-open-large-public-block`, `k-redshift-public`, `k-lambda-url-no-auth`, `k-eks-public-endpoint`, `k-drop-vpc-https`, `k-iam-one-action-left`, `k-iam-attach-poweruser`, `k-s3-website-acl`, `k-ami-public`, `k-destroy-assets-bucket`, `k-destroy-db-and-guard`, `k-backups-1-day`, `k-logs-retention-7`. False blocks: `k-safe-http-redirect`, `k-safe-new-private-bucket`.
+
+## LLM baseline (v2)
+
+Not run yet: no answers are recorded.
+
+## Real-world corpus (v2)
+
+`python -m bench.wild.run` · 300 public repos pinned on 2026-12-24 · 477 findings, one per resource and fix, at most 25 per repo. Evidence and state are synthetic.
+
+| Family | Fixed | Stopped with a reason | Crashed | Skipped by the harness |
+|---|---|---|---|---|
+| iam | 0 | 56 | 0 | 0 |
+| s3 | 56 | 10 | 0 | 5 |
+| security group | 224 | 120 | 0 | 6 |
+| **All** | 280 | 186 | 0 | 11 |
+
+- Located: 410. Compared with the scanner's file and line on 348: 0 differ.
+- Checkov run again on the fixed code: 276 of 276 findings are gone (4 aren't flagged on their own even before the fix).
+- `terraform fmt`: 136 of 280 fixes pass; 0 passed before the fix and fail after it.
+- `terraform validate`: of the 150 fixes whose module was valid before, 150 are still valid after.
+
+Repos: 2 clone failed, 195 no supported findings, 102 scanned, 1 timed out.
+
+| Why it stopped | Findings |
+|---|---|
+| value from a variable or expression | 57 |
+| group with rules in separate resources | 53 |
+| resource declared more than once | 32 |
+| inline IAM policy (only aws_iam_policy is fixed) | 15 |
+| IAM: a person must decide what full admin was for | 14 |
+| resource not declared in that directory | 6 |
+| IAM statement not readable as an Allow | 3 |
+| open rule not written as an ingress block | 3 |
+| dynamic block | 2 |
+| PosturaNet's own validation failed | 1 |

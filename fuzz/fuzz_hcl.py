@@ -14,7 +14,7 @@ with atheris.instrument_imports():
     from posturanet.configfix.hcl_attrs import Unsupported, lookup
     from posturanet.errors import PosturaNetError
     from posturanet.locate.hcl_index import find_module_source, find_resource_block
-    from posturanet.synth.sg_rules import parse_security_group
+    from posturanet.synth.rule_resources import read_group
 
 DIR = Path(tempfile.mkdtemp())
 FILE = DIR / "main.tf"
@@ -32,9 +32,7 @@ def TestOneInput(data: bytes) -> None:
         find_module_source(DIR, "x")
         if block is not None:
             lookup(text, block.line, path)
-            parse_security_group(
-                FILE, block.line, "aws_security_group", "x", separate_rules_ok=True
-            )
+            read_group(DIR, DIR, "aws_security_group.x", FILE, block.line)
     except (Unsupported, PosturaNetError):
         pass
 

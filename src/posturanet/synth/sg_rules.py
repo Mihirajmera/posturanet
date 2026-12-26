@@ -1,14 +1,16 @@
 """Security group ingress rules as data, and parsing of inline `ingress {}` blocks.
 
-R1 supports inline `ingress` blocks whose values are literals. Anything else that could
-change the effective rules (dynamic blocks, variables, separate rule resources, source
-security groups or prefix lists on an open rule) stops the run instead of being guessed.
+Supports inline `ingress` blocks whose values are literals, or variables and locals the caller
+resolves (`expand`). Anything else that could change the effective rules (dynamic blocks, other
+expressions, source security groups or prefix lists on an open rule) stops the run instead of
+being guessed.
 """
 
 from __future__ import annotations
 
 import ipaddress
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -72,6 +74,11 @@ class Rule:
         return f"{self.cidr}:{self.ports_label()}"
 
 
+def canonical(rule: Rule) -> Rule:
+    """AWS ignores ports for "all protocols", and sources write them as 0, -1 or nothing."""
+    return Rule(rule.cidr, 0, 0, "-1") if rule.proto == "-1" else rule
+
+
 def is_internal(net: Net) -> bool:
     return any(_within(net, block) for block in INTERNAL)
 
@@ -98,6 +105,7 @@ class IngressBlock:
     ipv6_cidr_blocks: list[str]
     description: str | None
     extras: dict[str, str] = field(default_factory=dict)  # other attributes, raw text
+    refs: dict[str, str] = field(default_factory=dict)  # raw text of values set by var or local
 
     def rules(self) -> list[Rule]:
         proto = norm_proto(self.protocol)
@@ -124,20 +132,26 @@ class SecurityGroupSource:
 
 
 _INGRESS_HEADER = re.compile(r"^([ \t]*)ingress\s*\{", re.MULTILINE)
+# `ingress = [...]`; group 1 matches when the list is empty, which adds no rules.
+_INGRESS_LIST = re.compile(
+    r"^[ \t]*ingress[ \t]*=(?!=)[ \t]*(\[\s*\][ \t]*(?=\n|#|//))?", re.MULTILINE
+)
 _DYNAMIC_INGRESS = re.compile(r'^\s*dynamic\s+"ingress"\s*\{', re.MULTILINE)
 _ATTR = re.compile(r"^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*", re.MULTILINE)
 # `${` interpolation and `%{` template directives are not literals.
 _STRING = re.compile(r'"((?:[^"\\$%]|%(?!\{)|\\.)*)"')
-_NUMBER = re.compile(r"-?\d+")
-_RULE_RESOURCES = ("aws_security_group_rule", "aws_vpc_security_group_ingress_rule")
+_NUMBER = re.compile(r'"?(-?\d+)"?')  # Terraform accepts "22" for a number
 
 
 def parse_security_group(
-    file: Path, line: int, rtype: str, name: str, *, separate_rules_ok: bool = False
+    file: Path,
+    line: int,
+    rtype: str,
+    name: str,
+    expand: Callable[[str], str] = lambda raw: raw,
 ) -> SecurityGroupSource:
-    """The group's inline ingress. The fix path refuses a group that also has separate rule
-    resources (it can't rewrite them); the contract gate reads them itself, so it passes
-    `separate_rules_ok=True`."""
+    """The group's inline ingress. Separate rule resources are in `synth/rule_resources.py`.
+    `expand` replaces references in a value's source text (`locate.modules.Values`)."""
     text = file.read_text(encoding="utf-8")
     start = offset_of_line(text, line)
     brace, end = block_span(text, start)
@@ -148,8 +162,14 @@ def parse_security_group(
             f'{rtype}.{name} uses a dynamic "ingress" block; not supported in R1',
             ["fix this group by hand, or move the open rule to a literal ingress block"],
         )
-    if not separate_rules_ok:
-        _refuse_separate_rules(file.parent, rtype, name)
+    for as_list in _INGRESS_LIST.finditer(text, brace + 1, end - 1):
+        if _depth(text, brace, as_list.start()) == 1 and not as_list.group(1):
+            raise StageStop(
+                "fix",
+                f"{rtype}.{name} sets its rules as a list (ingress = ...), which PosturaNet "
+                "can't read",
+                ["write the rules as ingress { } blocks and re-run, or fix the group by hand"],
+            )
 
     blocks: list[IngressBlock] = []
     pos = brace + 1
@@ -161,7 +181,8 @@ def parse_security_group(
             pos = m.end()
             continue
         b_open, b_end = block_span(text, m.start())
-        blocks.append(_parse_block(text[b_open + 1 : b_end - 1], m.start(), b_end, m.group(1)))
+        inner = text[b_open + 1 : b_end - 1]
+        blocks.append(_parse_block(inner, m.start(), b_end, m.group(1), file.parent, expand))
         pos = b_end
     return SecurityGroupSource(file, text, start, end, blocks)
 
@@ -206,7 +227,9 @@ def _strip_comments(body: str) -> str:
     return "\n".join(out)
 
 
-def _parse_block(body: str, start: int, end: int, indent: str) -> IngressBlock:
+def _parse_block(
+    body: str, start: int, end: int, indent: str, directory: Path, expand: Callable[[str], str]
+) -> IngressBlock:
     clean = _strip_comments(body)
     if "/*" in clean:
         raise StageStop("fix", "block comments inside an ingress block are not supported in R1")
@@ -216,38 +239,41 @@ def _parse_block(body: str, start: int, end: int, indent: str) -> IngressBlock:
         stop = matches[i + 1].start() if i + 1 < len(matches) else len(clean)
         values[m.group(1)] = clean[m.end() : stop].strip()
 
+    known = {"from_port", "to_port", "protocol", "cidr_blocks", "ipv6_cidr_blocks", "description"}
+    literal = {k: expand(v) for k, v in values.items() if k in known}
+
     def number(key: str) -> int:
         raw = values.get(key, "")
-        if not _NUMBER.fullmatch(raw):
-            raise _non_literal(key, raw)
-        return int(raw)
+        m = _NUMBER.fullmatch(literal.get(key, ""))
+        if not m:
+            raise _non_literal(key, raw, directory)
+        return int(m.group(1))
 
     def string(key: str) -> str | None:
         raw = values.get(key)
         if raw is None:
             return None
-        m = _STRING.fullmatch(raw)
+        m = _STRING.fullmatch(literal[key])
         if not m:
-            raise _non_literal(key, raw)
+            raise _non_literal(key, raw, directory)
         return m.group(1)
 
     def strings(key: str) -> list[str]:
         raw = values.get(key)
         if raw is None:
             return []
-        if not (raw.startswith("[") and raw.endswith("]")):
-            raise _non_literal(key, raw)
-        inner = raw[1:-1]
+        if not (literal[key].startswith("[") and literal[key].endswith("]")):
+            raise _non_literal(key, raw, directory)
+        inner = literal[key][1:-1]
         items = _STRING.findall(inner)
         leftover = _STRING.sub("", inner).replace(",", "").strip()
         if leftover:
-            raise _non_literal(key, raw)
+            raise _non_literal(key, raw, directory)
         return items
 
-    known = {"from_port", "to_port", "protocol", "cidr_blocks", "ipv6_cidr_blocks", "description"}
     protocol = string("protocol")
     if protocol is None:
-        raise _non_literal("protocol", "")
+        raise _non_literal("protocol", "", directory)
     return IngressBlock(
         start=start,
         end=end,
@@ -259,34 +285,19 @@ def _parse_block(body: str, start: int, end: int, indent: str) -> IngressBlock:
         ipv6_cidr_blocks=strings("ipv6_cidr_blocks"),
         description=string("description"),
         extras={k: v for k, v in values.items() if k not in known},
+        refs={k: values[k] for k, v in literal.items() if v != values[k]},
     )
 
 
-def _non_literal(key: str, raw: str) -> StageStop:
+def _non_literal(key: str, raw: str, directory: Path) -> StageStop:
+    from posturanet.locate.modules import set_at  # it imports `configfix`, which imports `synth`
+
     shown = raw if len(raw) <= 40 else raw[:37] + "..."
     return StageStop(
         "fix",
         f"ingress {key} is not a literal value ({shown or 'missing'}); not supported in R1",
-        ["R1 rewrites only literal ingress blocks; fix this group by hand for now"],
+        [set_at(directory, raw) or "fix this group by hand, or write the value as a literal"],
     )
-
-
-def _refuse_separate_rules(directory: Path, rtype: str, name: str) -> None:
-    ref = re.compile(rf"\b{re.escape(rtype)}\.{re.escape(name)}\.id\b")
-    header = re.compile(
-        r'^\s*resource\s+"(' + "|".join(_RULE_RESOURCES) + r')"\s+"([^"]+)"', re.MULTILINE
-    )
-    for tf in sorted(directory.glob("*.tf")):
-        text = tf.read_text(encoding="utf-8")
-        for m in header.finditer(text):
-            _, b_end = block_span(text, m.start())
-            if ref.search(text[m.start() : b_end]):
-                raise StageStop(
-                    "fix",
-                    f'{rtype}.{name} also has rules in "{m.group(1)}" resources; '
-                    "not supported in R1",
-                    ["separate rule resources arrive in a later release"],
-                )
 
 
 def rules_from_state(ingress: list[dict[str, Any]]) -> list[Rule]:

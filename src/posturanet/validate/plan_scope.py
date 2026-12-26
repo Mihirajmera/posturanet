@@ -64,6 +64,42 @@ def check_scope(
     )
 
 
+_RULE_ACTIONS = {
+    "edit": (["update"], ["delete", "create"], ["create", "delete"]),
+    "create": (["create"],),
+    "delete": (["delete"],),
+}
+
+
+def check_rule_scope(plan: dict[str, Any], expected: dict[str, str]) -> Check:
+    """For a group whose rules are separate resources: exactly the expected rule resources
+    change, each in the expected way. The group itself doesn't."""
+    left = dict(expected)
+    bad: list[str] = []
+    for rc in plan.get("resource_changes", []):
+        actions = list(rc.get("change", {}).get("actions", []))
+        if actions in (["no-op"], ["read"]):
+            continue
+        want = left.pop(str(rc.get("address")), None)
+        if want is None or actions not in _RULE_ACTIONS[want]:
+            bad.append(f"{rc.get('address')} ({'/'.join(actions)})")
+    if bad or left:
+        detail = (
+            "plan also changes " + ", ".join(sorted(bad))
+            if bad
+            else "plan does not change " + ", ".join(sorted(left))
+        )
+        return Check(id="plan_scope", required=True, result=CheckResult.FAIL, detail=detail)
+    n = {k: sum(v == k for v in expected.values()) for k in _RULE_ACTIONS}
+    return Check(
+        id="plan_scope",
+        required=True,
+        result=CheckResult.PASS,
+        detail=f"{n['edit']} rules to change, {n['create']} to add, {n['delete']} to remove; "
+        "only this group's rules",
+    )
+
+
 def planned_rules(rc: dict[str, Any], key: str = "after") -> list[Rule] | None:
     """Ingress rules from a plan change (`before` or `after`); None if unknown at plan time."""
     change = rc.get("change", {})

@@ -4,6 +4,36 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Added
+- Contract gate, exposure rules (FR-61): with no contract needed, a Terraform change that newly opens a port to the internet, makes data public or grants broad IAM is BLOCK until a person lists the address in `contracts.allow_exposure`. Ports 80 and 443 are allowed. What was already open isn't reported. **A CI job that was green can now stop**; `contracts.exposure: false` turns the rules off.
+- Contract gate without a plan: uncommitted changes in a git repo are compared with the last commit, so the edit hook now sees deleted data and dropped guards (FR-55) and newly opened access (FR-61).
+- Contract gate: shortening CloudWatch log retention is BLOCK, since it deletes the older logs.
+- The Claude Code hook also asks before `terraform state rm` and `state push`, and before AWS CLI calls that open a port to the internet, attach or write a broad IAM policy, turn off a public access block, or make objects or a database public.
+- Benchmark v2 (`bench/`): a pinned corpus of 300 public Terraform repos (`bench.wild`), 52 labeled agent changes for the gate (`bench.gate`), the same changes, 39 more and 46 held-out ones judged by Checkov too (`bench.gate_rivals`), an LLM-baseline harness (not run yet), a weekly workflow that signs its results, and a report in `docs/reports/benchmark-v2-2026-12.md`.
+- Security-group fixes for rules declared as separate resources (#115): the open `aws_vpc_security_group_ingress_rule` or `aws_security_group_rule` is narrowed in place, more rules are added next to it when needed, and an unused one is removed. Same evidence, contract and checks as inline rules; the plan may change only those rules. It stops when a group has both inline and separate rules, when values aren't literal, or when an open rule uses `count`, `for_each` or a lifecycle rule that can block the change. AWS may refuse new connections for a few seconds while Terraform swaps the rules, and the PR says so.
+- Security-group fixes for rules whose sources, ports or protocol come from a variable or local (#116). The computed sources are written on the rule itself; the variable isn't edited, and ports stay as they were written. It is used only when nothing in the repo can give another value (a tfvars or override file, a second caller) and the live rules match; anything else still stops. The PR names the variables the rule no longer reads. The contract gate still says UNKNOWN for such values, because an override it can't see could change them.
+- A stop for a value set through a variable or local names the file and line of its literal, when the same module has one (#116).
+
+### Fixed
+- The Claude Code hook no longer asks about `grep` or `rg` for a destroy command's text, or `aws s3 rm --dryrun`.
+- A repo with a file that can't be copied for validation, such as a path over 260 characters on Windows, stops with the file's name instead of a traceback. A dangling symlink no longer matters.
+- Quoted numbers such as `from_port = "22"` are read (#116).
+
+### Fixed (safety, from round 2 of the internal security assessment)
+0.5.7 and earlier are affected. Some changes that used to PASS are now BLOCK or UNKNOWN. Details: [docs/security/internal-assessment-2026-12.md](docs/security/internal-assessment-2026-12.md#round-2).
+- Contract gate, network: separate rules are judged together, so a wide range split over many resources BLOCKs. Another resource that manages the same group, and `aws_vpc_security_group_rules_exclusive`, are UNKNOWN. A `must_deny` with protocol `-1` covers every protocol.
+- Contract gate, IAM: new wildcards that add up to a removed one, new actions that let a principal give itself permissions (such as `iam:PutRolePolicy`), a deleted principal, a new permissions boundary and Cloud Control IAM resources are UNKNOWN. In CloudFormation and CDK, other policies on the contracted principals are judged too; list ones you have checked in `reviewed_policies`.
+- Contract gate, S3: a public access block moved to another bucket BLOCKs. Bucket policies from Cloud Control, the bucket resource and other modules are judged, and a second public access block that leaves settings off is UNKNOWN.
+- `contract check --source`: a contracted resource with `count = 0`, an empty `for_each` or a CloudFormation condition that is always false is UNKNOWN, as is a remote module given the group under any argument name. Terraform files that start with a byte order mark are read.
+- Policy statements in a form PosturaNet doesn't expect are UNKNOWN instead of skipped.
+
+### Fixed (safety: the gate gaps listed in 0.5.7)
+- `ingress = [...]` written as a list is no longer read as "no rules" (#117). The fix stops with that reason, and the source contract check is UNKNOWN.
+- Contract gate, other modules (#103): a security-group rule in any local module is judged against the group's contract, whether it names the group directly or through a variable, local or module output. One that can't be traced and would open a denied source is UNKNOWN, and so is a remote module that is given the group's id.
+- Contract gate, moved resources (#104): a contract follows its resource through `moved` blocks, `count` and `for_each`. The result is never PASS until the contract names the new address, so later changes aren't missed.
+- Contract gate, IAM attachments (#105): other managed or inline policies on a contracted policy's roles, users and groups are judged too. One that brings back a removed wildcard, or denies a needed action, BLOCKs; one that can't be read, and detaching the contracted policy, is UNKNOWN. List a policy you have checked under `reviewed_policies` in the contract. Group membership isn't judged.
+- Security-group fixes with an internet source nobody has confirmed (#110): the fix still keeps the source, so nothing breaks by accident, but the pull request opens as a draft and the contract check is UNKNOWN until a person confirms or removes each one. **This also applies to contracts you already have:** one with an internet source under `needs_review` is UNKNOWN the next time its group changes. Move the source to `must_allow` with an owner, or delete it from the contract and the code.
+
 ## [0.5.7] - 2026-12-24
 
 **Security release. Upgrade from 0.5.6 or earlier.** Some changes that used to PASS the contract gate are now BLOCK or UNKNOWN, so a CI job that was green can stop. Known gaps: rules in other modules (#103), `moved` blocks (#104), IAM policy attachments (#105) and unconfirmed internet sources in a draft fix (#110).
@@ -28,6 +58,8 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 - Windows: `TF_VAR_*` variables with lowercase names now reach PosturaNet's own `terraform plan`, and `cdk synth` gets variable names in their original case too. Before, the names were upper-cased and Terraform said "No value for required variable".
 
 ### Added
+- `replay/`: 40 days of real internet attack traffic (Hornet 40, CC BY 4.0) replayed through the security-group fix, with synthetic legitimate users. [Results](replay/RESULTS.md) include the misses: two users chosen to look like scanners are blocked in every case.
+- `sandbox/ci/`: a smoke test in CI that applies the sandbox to moto (a local AWS mock), runs `posturanet fix` with a real `terraform plan`, applies the fix and checks the result. No AWS account; it tests mechanics, not evidence.
 - `docs/security/`: a threat model and the December 2026 internal security assessment (not a penetration test).
 - Fuzz targets for findings, HCL and the gate, run in CI with ClusterFuzzLite, and a Bandit scan with a reviewed baseline.
 - The MCP server is listed in the official MCP Registry after each release: `.github/workflows/mcp-registry.yml` runs when Release succeeds, signs in with GitHub OIDC (no stored token) and publishes `server.json` with a pinned, signature-checked `mcp-publisher`.

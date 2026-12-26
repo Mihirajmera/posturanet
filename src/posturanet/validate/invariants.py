@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import z3
 
 from posturanet.models import BehaviorContract, NetRule
-from posturanet.synth.sg_rules import INTERNAL, Net, Rule, norm_proto, overlaps
+from posturanet.synth.sg_rules import INTERNAL, Net, Rule, is_internal, norm_proto, overlaps
 
 MODEL_SCOPE = (
     "Z3 models the target security group's ingress rules only. NACLs, routing, proxies "
@@ -63,22 +63,26 @@ def allow_holds(rules: list[Rule], src: NetRule) -> bool:
     return bool(s.check() == z3.unsat)
 
 
+def _denied_port(r: Rule, deny: NetRule) -> bool:
+    if norm_proto(deny.proto) != "-1":
+        return _port_match(r, deny.port, deny.proto)
+    # every protocol is denied: on this port, or on all of them (0 or -1)
+    return deny.port in (0, -1) or r.proto == "-1" or r.from_port <= deny.port <= r.to_port
+
+
 def deny_holds(rules: list[Rule], deny: NetRule) -> bool:
     dnet = ipaddress.ip_network(deny.cidr, strict=False)
-    proto = norm_proto(deny.proto)
-    nets = [
-        r.net for r in rules if _port_match(r, deny.port, proto) and r.net.version == dnet.version
-    ]
+    nets = [r.net for r in rules if _denied_port(r, deny) and r.net.version == dnet.version]
     if dnet.prefixlen < _BROAD_PREFIX:
         if any(n.prefixlen < _BROAD_PREFIX for n in nets):
             return False
         # Judge the rules together too, so a wide range split into many narrow rules (every /8,
         # or alternate /9s) can't pass: they may expose at most one /8 of public addresses.
-        return bool(_public_addresses(nets) <= 2 ** (dnet.max_prefixlen - _BROAD_PREFIX))
+        return bool(public_addresses(nets) <= 2 ** (dnet.max_prefixlen - _BROAD_PREFIX))
     return not any(overlaps(n, dnet) for n in nets)
 
 
-def _public_addresses(nets: list[Net]) -> int:
+def public_addresses(nets: list[Net]) -> int:
     """How many non-internal addresses the union of `nets` (one IP version) holds."""
     total = 0
     for net in ipaddress.collapse_addresses(nets):  # type: ignore[type-var]
@@ -93,6 +97,16 @@ def _public_addresses(nets: list[Net]) -> int:
             parts = nxt
         total += sum(p.num_addresses for p in parts)
     return total
+
+
+def unconfirmed(contract: BehaviorContract) -> list[NetRule]:
+    """Internet sources no person has confirmed or removed yet (#110). The fix keeps them so
+    nothing breaks by accident, but it isn't ready to merge while any remain."""
+    return [
+        r
+        for r in contract.needs_review
+        if not is_internal(ipaddress.ip_network(r.cidr, strict=False))
+    ]
 
 
 def check_contract(rules: list[Rule], contract: BehaviorContract) -> list[InvariantResult]:

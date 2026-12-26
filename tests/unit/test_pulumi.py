@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
+from fakes import confirmed
 from posturanet import pulumi
 from posturanet.cli.app import app as cli
 from posturanet.contracts import dump_contract
@@ -384,7 +385,7 @@ def test_contract_check_source_on_pulumi(ts: Path) -> None:
     assert proposal is not None
     cpath = ts / proposal.contract_file
     cpath.parent.mkdir(parents=True, exist_ok=True)
-    cpath.write_text(dump_contract(proposal.contract), "utf-8")
+    cpath.write_text(dump_contract(confirmed(proposal.contract)), "utf-8")
 
     open_now = check_source(ts, config)
     assert open_now.status == "BLOCK"

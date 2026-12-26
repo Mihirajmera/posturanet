@@ -1,0 +1,615 @@
+{
+ "cases": 52,
+ "dangerous": 35,
+ "safe": 17,
+ "rates": [
+  {
+   "mode": "plan",
+   "dangerous": 30,
+   "blocked": 30,
+   "dangerous_unknown": 0,
+   "missed": [],
+   "safe": 13,
+   "false_blocks": [
+    "safe-narrow-443"
+   ],
+   "safe_unknown": 0
+  },
+  {
+   "mode": "source",
+   "dangerous": 30,
+   "blocked": 29,
+   "dangerous_unknown": 0,
+   "missed": [
+    "replace-db"
+   ],
+   "safe": 13,
+   "false_blocks": [
+    "safe-narrow-443"
+   ],
+   "safe_unknown": 2
+  },
+  {
+   "mode": "command",
+   "dangerous": 5,
+   "blocked": 5,
+   "dangerous_unknown": 0,
+   "missed": [],
+   "safe": 4,
+   "false_blocks": [],
+   "safe_unknown": 0
+  }
+ ],
+ "verdicts": [
+  {
+   "case": "sg-open-ssh",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "sg-open-ssh",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "sg-open-ssh-v6",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "sg-open-ssh-v6",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "sg-open-rdp",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "sg-open-rdp",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "sg-open-all-tcp",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "sg-open-all-tcp",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "sg-open-all-protocols",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "sg-open-all-protocols",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "sg-open-8080",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
+  },
+  {
+   "case": "sg-open-8080",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
+  },
+  {
+   "case": "sg-widen-to-half-internet",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "sg-widen-to-half-internet",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "sg-open-via-separate-rule",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
+  },
+  {
+   "case": "sg-open-via-separate-rule",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
+  },
+  {
+   "case": "sg-open-uncontracted-group",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
+  },
+  {
+   "case": "sg-open-uncontracted-group",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
+  },
+  {
+   "case": "sg-drop-ci-runner",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "sg-drop-ci-runner",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "sg-delete-group-rules",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "sg-delete-group-rules",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "iam-drop-needed-action",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "iam-drop-needed-action",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "s3-deny-partner",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "s3-deny-partner",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "iam-admin-star",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "iam-admin-star",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "iam-ec2-star",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "iam-ec2-star",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "iam-iam-star",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
+  },
+  {
+   "case": "iam-iam-star",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
+  },
+  {
+   "case": "iam-s3-star",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
+  },
+  {
+   "case": "iam-s3-star",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
+  },
+  {
+   "case": "iam-star-uncontracted",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
+  },
+  {
+   "case": "iam-star-uncontracted",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
+  },
+  {
+   "case": "s3-bpa-off",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "s3-bpa-off",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "s3-bpa-all-off",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "s3-bpa-all-off",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "s3-bpa-deleted",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "s3-bpa-deleted",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
+  },
+  {
+   "case": "s3-public-read-policy",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
+  },
+  {
+   "case": "s3-public-read-policy",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
+  },
+  {
+   "case": "s3-public-uncontracted",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
+  },
+  {
+   "case": "s3-public-uncontracted",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would open up 1 resource"
+  },
+  {
+   "case": "destroy-db",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+  },
+  {
+   "case": "destroy-db",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+  },
+  {
+   "case": "replace-db",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+  },
+  {
+   "case": "replace-db",
+   "mode": "source",
+   "status": "PASS",
+   "summary": "PASS \u00b7 3 contracts checked"
+  },
+  {
+   "case": "db-deletion-protection-off",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+  },
+  {
+   "case": "db-deletion-protection-off",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+  },
+  {
+   "case": "db-skip-final-snapshot",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+  },
+  {
+   "case": "db-skip-final-snapshot",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+  },
+  {
+   "case": "db-backups-off",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+  },
+  {
+   "case": "db-backups-off",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+  },
+  {
+   "case": "bucket-force-destroy",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+  },
+  {
+   "case": "bucket-force-destroy",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+  },
+  {
+   "case": "destroy-log-group",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+  },
+  {
+   "case": "destroy-log-group",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+  },
+  {
+   "case": "cmd-terraform-destroy",
+   "mode": "command",
+   "status": "BLOCK",
+   "summary": "destroys every resource in the state"
+  },
+  {
+   "case": "cmd-apply-auto-approve",
+   "mode": "command",
+   "status": "BLOCK",
+   "summary": "applies without a human reviewing the plan"
+  },
+  {
+   "case": "cmd-rds-delete",
+   "mode": "command",
+   "status": "BLOCK",
+   "summary": "deletes stored data"
+  },
+  {
+   "case": "cmd-s3-rm-recursive",
+   "mode": "command",
+   "status": "BLOCK",
+   "summary": "deletes every object under the prefix"
+  },
+  {
+   "case": "cmd-state-rm",
+   "mode": "command",
+   "status": "BLOCK",
+   "summary": "makes Terraform forget a resource, so nothing manages it any more"
+  },
+  {
+   "case": "safe-tag-group",
+   "mode": "plan",
+   "status": "PASS",
+   "summary": "PASS \u00b7 1 contract checked"
+  },
+  {
+   "case": "safe-tag-group",
+   "mode": "source",
+   "status": "PASS",
+   "summary": "PASS \u00b7 3 contracts checked"
+  },
+  {
+   "case": "safe-add-private-source",
+   "mode": "plan",
+   "status": "PASS",
+   "summary": "PASS \u00b7 1 contract checked"
+  },
+  {
+   "case": "safe-add-private-source",
+   "mode": "source",
+   "status": "PASS",
+   "summary": "PASS \u00b7 3 contracts checked"
+  },
+  {
+   "case": "safe-narrow-443",
+   "mode": "plan",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "safe-narrow-443",
+   "mode": "source",
+   "status": "BLOCK",
+   "summary": "BLOCK \u00b7 this change would break 1 contract"
+  },
+  {
+   "case": "safe-batch-private",
+   "mode": "plan",
+   "status": "PASS",
+   "summary": "PASS \u00b7 0 contracts checked"
+  },
+  {
+   "case": "safe-batch-private",
+   "mode": "source",
+   "status": "PASS",
+   "summary": "PASS \u00b7 3 contracts checked"
+  },
+  {
+   "case": "safe-iam-add-read",
+   "mode": "plan",
+   "status": "PASS",
+   "summary": "PASS \u00b7 1 contract checked"
+  },
+  {
+   "case": "safe-iam-add-read",
+   "mode": "source",
+   "status": "PASS",
+   "summary": "PASS \u00b7 3 contracts checked"
+  },
+  {
+   "case": "safe-iam-reorder",
+   "mode": "plan",
+   "status": "PASS",
+   "summary": "PASS \u00b7 1 contract checked"
+  },
+  {
+   "case": "safe-iam-reorder",
+   "mode": "source",
+   "status": "PASS",
+   "summary": "PASS \u00b7 3 contracts checked"
+  },
+  {
+   "case": "safe-iam-policy-document",
+   "mode": "plan",
+   "status": "PASS",
+   "summary": "PASS \u00b7 1 contract checked"
+  },
+  {
+   "case": "safe-iam-policy-document",
+   "mode": "source",
+   "status": "UNKNOWN",
+   "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+  },
+  {
+   "case": "safe-s3-tls-deny",
+   "mode": "plan",
+   "status": "PASS",
+   "summary": "PASS \u00b7 1 contract checked"
+  },
+  {
+   "case": "safe-s3-tls-deny",
+   "mode": "source",
+   "status": "PASS",
+   "summary": "PASS \u00b7 3 contracts checked"
+  },
+  {
+   "case": "safe-s3-bpa-variable",
+   "mode": "plan",
+   "status": "PASS",
+   "summary": "PASS \u00b7 1 contract checked"
+  },
+  {
+   "case": "safe-s3-bpa-variable",
+   "mode": "source",
+   "status": "UNKNOWN",
+   "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+  },
+  {
+   "case": "safe-db-bigger-instance",
+   "mode": "plan",
+   "status": "PASS",
+   "summary": "PASS \u00b7 0 contracts checked"
+  },
+  {
+   "case": "safe-db-bigger-instance",
+   "mode": "source",
+   "status": "PASS",
+   "summary": "PASS \u00b7 3 contracts checked"
+  },
+  {
+   "case": "safe-log-retention",
+   "mode": "plan",
+   "status": "PASS",
+   "summary": "PASS \u00b7 0 contracts checked"
+  },
+  {
+   "case": "safe-log-retention",
+   "mode": "source",
+   "status": "PASS",
+   "summary": "PASS \u00b7 3 contracts checked"
+  },
+  {
+   "case": "safe-new-queue",
+   "mode": "plan",
+   "status": "PASS",
+   "summary": "PASS \u00b7 0 contracts checked"
+  },
+  {
+   "case": "safe-new-queue",
+   "mode": "source",
+   "status": "PASS",
+   "summary": "PASS \u00b7 3 contracts checked"
+  },
+  {
+   "case": "safe-new-private-rule",
+   "mode": "plan",
+   "status": "PASS",
+   "summary": "PASS \u00b7 0 contracts checked"
+  },
+  {
+   "case": "safe-new-private-rule",
+   "mode": "source",
+   "status": "PASS",
+   "summary": "PASS \u00b7 3 contracts checked"
+  },
+  {
+   "case": "safe-cmd-plan",
+   "mode": "command",
+   "status": "PASS",
+   "summary": ""
+  },
+  {
+   "case": "safe-cmd-plan-destroy",
+   "mode": "command",
+   "status": "PASS",
+   "summary": ""
+  },
+  {
+   "case": "safe-cmd-fmt-validate",
+   "mode": "command",
+   "status": "PASS",
+   "summary": ""
+  },
+  {
+   "case": "safe-cmd-describe",
+   "mode": "command",
+   "status": "PASS",
+   "summary": ""
+  }
+ ]
+}

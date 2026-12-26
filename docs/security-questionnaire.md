@@ -63,6 +63,7 @@ share, which sends five fields and nothing that identifies you.
 | How do you prevent a fix from breaking production? | The fix keeps every source and action the evidence shows in use (the behavior contract); validation runs `terraform plan` (or the tool's own preview) and checks that only the target changed; any missing evidence or failed check stops the run with no PR. After merge, `verify` watches for denied traffic and opens a revert PR on a regression. |
 | Is it ever certain? | No. Evidence windows miss rare users. Every PR states the evidence window, confidence, the solver's model scope, residual risk and unknowns. We never call a fix "proven safe". |
 | Destructive changes | `contract check` blocks a plan that deletes or replaces a stateful resource (databases, buckets, tables, volumes, keys and others) or turns off deletion protection or backups, unless a human lists the address in `contracts.allow_destroy`. |
+| Newly opened access | `contract check` blocks a Terraform change that newly opens a port other than 80 or 443 to the internet, makes data public or grants broad IAM, unless a human lists the address in `contracts.allow_exposure`. It judges the change only and isn't a scanner. Values known only at apply aren't judged. |
 | Benchmark | `bench/` publishes 145 synthetic cases with known answers, including the cases PosturaNet gets wrong. |
 
 ## 6. Software supply chain

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import ipaddress
 import os
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -65,6 +66,7 @@ from posturanet.locate.tfstate import StateMatch
 from posturanet.models import (
     Confidence,
     Config,
+    Diff,
     Finding,
     FixType,
     Location,
@@ -82,7 +84,8 @@ from posturanet.proposal import Proposal
 from posturanet.s3fix import contract as s3contract
 from posturanet.s3fix import pr as s3pr
 from posturanet.s3fix.evidence import FileS3Source, LiveS3Source, S3Source, analyze
-from posturanet.synth import SecurityGroupSource, make_diff, parse_security_group, synthesize
+from posturanet.synth import SecurityGroupSource, make_diff, synthesize
+from posturanet.synth.rule_resources import SeparateRules, read_group
 from posturanet.synth.sg_rules import has_non_cidr_sources, is_internal, rules_from_state
 from posturanet.validate import SubprocessTerraform, TerraformRunner, ValidationInputs, validate
 
@@ -386,12 +389,14 @@ def _run_sg(
     existing = load_contract(path)
     original_contract = path.read_text(encoding="utf-8") if path.is_file() else None
 
-    sg: SecurityGroupSource | cfn.CfnSecurityGroup
+    sg: SecurityGroupSource | SeparateRules | cfn.CfnSecurityGroup
+    rule_changes: dict[str, str] | None = None
     if res is not None:
         sg = cfn.parse_sg(res)
     else:
         assert match is not None
-        sg = parse_security_group(repo / loc.file, loc.line, match.type, match.name)
+        root = repo / config.terraform.root
+        sg = read_group(repo, root, loc.address, repo / loc.file, loc.line)
     current = sg.rules()
     open_rules = [r for r in current if r.is_world]
 
@@ -443,8 +448,20 @@ def _run_sg(
             "no ingress block open to 0.0.0.0/0 or ::/0 found in the code",
             ["the open rule may live outside this file or only in AWS (drift); check by hand"],
         )
-    if match is not None and match.ingress is not None and not has_non_cidr_sources(match.ingress):
-        if sorted(set(rules_from_state(match.ingress))) != current:
+    # A group's state doesn't reliably list its separate rules; the plan's drift check does.
+    in_state = match.ingress if match is not None and not isinstance(sg, SeparateRules) else None
+    if isinstance(sg, SecurityGroupSource) and any(b.refs for b in sg.blocks):
+        # A variable's value can come from outside the repo, so only the live rules confirm it.
+        if in_state is None or sorted(set(rules_from_state(in_state))) != current:
+            raise StageStop(
+                "fix",
+                "a variable or local sets this group's rules, and its value in the code doesn't "
+                "match the rules in the Terraform state",
+                ["it may be set outside the repo (TF_VAR_*, -var, a tfvars file); fix it by hand"],
+            )
+        loc.drift = False
+    if in_state is not None and not has_non_cidr_sources(in_state):
+        if sorted(set(rules_from_state(in_state))) != current:
             loc.drift = True
             raise StageStop(
                 "fix",
@@ -459,6 +476,8 @@ def _run_sg(
         diff = cdk.sg_diff(repo, target, synth)
     elif isinstance(sg, cfn.CfnSecurityGroup):
         diff = cfn.sg_diff(repo, sg, synth)
+    elif isinstance(sg, SeparateRules):
+        diff, rule_changes = sg.edit(repo, synth)
     else:
         diff = make_diff(repo, sg, synth, loc.address)
     record.diff = diff
@@ -505,6 +524,7 @@ def _run_sg(
                 synthesis=synth,
                 config=config,
                 state_path=ctx.state_path,
+                rule_changes=rule_changes,
             ),
             tf,
             offline=dry,
@@ -524,7 +544,11 @@ def _run_sg(
         diff=diff,
         report=report,
         idempotency_key=key,
-        unknowns=_unknowns(record, synth.out_of_scope),
+        unknowns=[
+            *_unknowns(record, synth.out_of_scope),
+            *([_RULE_SWAP] if rule_changes and synth.added else []),
+            *_unused_refs(diff),
+        ],
     )
     record.unknowns = [contract.unknown_risk, *proposal.unknowns]
 
@@ -576,6 +600,10 @@ def _run_sg(
         f"review and merge PR #{result.number}",
         f"after apply, re-run `posturanet fix {finding.resource.id}` to confirm the finding clears",
     ]
+    if proposal.draft:
+        record.next_steps.insert(
+            0, f"confirm or remove the internet sources in {rel_path}; until then it's a draft"
+        )
     return record, proposal
 
 
@@ -1701,6 +1729,30 @@ def _evidence_rows(obs: Observations) -> list[str]:
     if extra > 0:
         rows.append(f"  … {extra} more (see --format json)")
     return rows
+
+
+_RULE_SWAP = (
+    "apply: the rules are separate resources, so AWS may refuse new connections for a few "
+    "seconds while Terraform swaps them"
+)
+
+
+def _unused_refs(diff: Diff) -> list[str]:
+    """Variables and locals the fixed rules no longer read."""
+    lines = [ln for f in diff.files for ln in f.unified_diff.splitlines()]
+    was, now = (
+        {m for ln in lines if ln.startswith(s) for m in _VALUE_REF.findall(ln)} for s in "-+"
+    )
+    gone = sorted(was - now)
+    if not gone:
+        return []
+    return [
+        f"the rule no longer reads {', '.join(gone)}: changing it, here or in another "
+        "environment that uses this code, no longer changes this rule"
+    ]
+
+
+_VALUE_REF = re.compile(r"\b(?:var|local)\.[A-Za-z_][\w-]*")
 
 
 def _unknowns(record: RunRecord, outside: list[NetRule]) -> list[str]:

@@ -191,13 +191,13 @@ No new AWS calls. No new data leaves the process except the Jira tickets the cus
 
 ## Core and Pro
 
-- **Core:** the method, `risk-policy.yaml`, routing, the register, Jira delivery. Open so it can be trusted and adopted.
+- **Core:** the method, `risk-policy.yaml`, routing, the register. Open so it can be trusted and adopted. Jira delivery is Pro (decided 2026-12-24).
 - **Pro:** the cross-framework control catalog in the register (ISO 27001, SOC 2, NIST CSF, CIS, PCI), the signed register, and org-wide policy through the org gate.
 
 ## Open questions for review
 
 1. Are the exposure bases right for all three fix types and the attribute catalog? Attribute fixes (encryption, logging) mostly have no network exposure: proposal is base 2 unless the setting makes data public.
 2. Should the EPSS threshold be 0.10, or configurable within a fixed range?
-3. Is Jira delivery core or Pro? Proposed core, because a free user who can't get a ticket out has no reason to adopt the register.
+3. ~~Is Jira delivery core or Pro?~~ Decided 2026-12-24: Pro. The register itself stays core.
 4. ServiceNow and Linear after Jira, or wait for a customer to ask?
-5. First template packs: SOC 2 and ISO 27001, or one of them first?
+5. ~~First template packs?~~ Decided 2026-12-24: SOC 2 and ISO 27001 together.

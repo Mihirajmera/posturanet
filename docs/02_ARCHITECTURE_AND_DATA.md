@@ -51,7 +51,7 @@ Each stage is a pure function of its inputs plus read-only I/O, and returns eith
 | Stage | Module | Input → Output | Stops when |
 |---|---|---|---|
 | ingest | `posturanet.ingest` | ASFF / OCSF (Security Hub, Prowler) / Checkov / Trivy / Security Hub remediation plans / manual → `Finding` | Required fields missing, not a FAIL finding, several fixable controls, unsupported control |
-| locate | `posturanet.locate` | `Finding` + repo + state → `Location` | No match, remote module, drift, ambiguous with low confidence |
+| locate | `posturanet.locate` | `Finding` + repo + state → `Location` | No match, remote module, resource declared more than once, drift, ambiguous with low confidence |
 | evidence | `posturanet.evidence` | `Location` + window → `Observations` | Confidence `none` (report-only) |
 | contract | `posturanet.contracts` | `Observations` (+ approved contract) → `BehaviorContract` | Unapproved rare sources in auto mode |
 | synthesize | `posturanet.synth` | contract + current config → `Diff` | UNSAT (no rule set satisfies the contract), quota exceeded |
@@ -118,6 +118,7 @@ posturanet-pro/                     # private, commercial; imports posturanet.*;
 | YAML | ruamel.yaml (round-trip, keeps comments) | Contracts are human-edited |
 | Crypto | cryptography (Ed25519) | License keys and evidence signing |
 | Templates | Jinja2 | HCL render, PR body |
+| Git | Customer's `git` binary, optional | `diff --name-only`, `ls-files`, `show HEAD:<file>`, read-only, for source checks (FR-61) |
 | Terraform | Customer's `terraform` binary (≥1.5) | `fmt`, `validate`, `plan -out`, `show -json` |
 | Lint | tflint, checkov (optional, detected) | Missing tool → INCOMPLETE, unless config marks it optional |
 | Tests | pytest, hypothesis (property tests for synthesis), moto (AWS fakes), respx (GitHub fakes) | |
@@ -164,6 +165,7 @@ evidence:
 contracts:
   dir: posturanet/contracts
   allow_destroy: []          # FR-55: addresses (globs) a human approved to delete
+  allow_exposure: []         # FR-61: addresses (globs) a human approved to open up
 delivery:
   provider: github                 # or gitlab (FR-27a): merge requests on gitlab.com or self-managed
   github: { repo: acme/infra, base: main }
@@ -256,7 +258,7 @@ Wiz, Orca and Prisma Cloud exports (FR-4d, `ingest/vendors.py`) become a `Findin
 | Internal, rare or one-off | `needs_review` (kept, labeled) |
 | Internet, rare or one-off | `not_kept`, reason "likely a scanner" |
 | Internet, average under 2,000 bytes per flow | `not_kept`, reason "scan-sized flows" |
-| Any other internet source | `needs_review`, reason "confirm who owns it" |
+| Any other internet source | `needs_review`, reason "confirm who owns it"; the PR is a draft and the contract check UNKNOWN until a person decides (#110) |
 
 `not_kept` sources are left out of the fix and listed in the PR. A human keeps one by moving it to `must_allow`; regeneration keeps that choice. Byte counts are optional: without them only the rare/one-off rule applies.
 
@@ -421,7 +423,7 @@ Offline export (`--evidence-file`): `{"account", "window": {"from", "to"}, "buck
   - deny: ∀ d ∈ must_deny, ∀ r: use_r → ¬overlap_beyond_allowed(r, d)
   - quota: Σ use_r ≤ rules_quota − rules_not_in_scope
 - **Objective (Optimize, lexicographic):** minimize total exposed addresses, then the number of rules.
-- **Result:** the rule set → `hcl_render.py` rewrites only the target's `ingress` blocks or the `aws_vpc_security_group_ingress_rule` resources, keeping the repo's style (inline vs separate resources, descriptions).
+- **Result:** the rule set → `hcl_render.py` rewrites only the target's `ingress` blocks; `rule_resources.py` rewrites only the open `aws_vpc_security_group_ingress_rule` and `aws_security_group_rule` resources (#115), keeping the repo's style (inline vs separate resources, descriptions). Values set by `var.x` or `local.x` are read by `locate/modules.py` `Values` (#116): one declaration, no override, `.tf.json` or `.tofu` file in the module, no tfvars file that sets it, and no module call outside the tree being read. A value set outside the repo (`TF_VAR_x`, `-var`) shows as a difference from the state and the plan's live rules, which stops the fix. Only the fix uses `Values`; the gate doesn't.
 - **UNSAT** → StageStop ("observed traffic needs rules that would violate must_deny: …").
 
 ### 8.2 IAM least privilege (R3)
@@ -433,7 +435,7 @@ No LLM is called today: explanations in the PR body come from templates. If one 
 ## 9. Validation runner
 Runs in a temp copy of the repo. Steps: write the diff → `terraform fmt -check` → `terraform init -backend=…` (read-only credentials) → `validate` → `plan -out` → `show -json` → plan-scope analysis → invariants (Z3 on the planned SG config) → finding re-check (the reused check logic on the planned attributes) → optional tflint/checkov → guardrails. Timeouts per step (default 300 s). A timeout means INCOMPLETE.
 
-**Plan scope rule:** `resource_changes` must contain only the target address (or its rule child resources) with `actions` ⊆ {`update`} or, for separate rule resources, {`create`,`delete`} of rules belonging to the target. Anything else → FAIL.
+**Plan scope rule:** `resource_changes` must contain only the target address (or its rule child resources) with `actions` ⊆ {`update`} or, for separate rule resources, exactly the expected `create`, `update`, replace or `delete` of each rule resource, with the group itself unchanged. Drift is then checked against the group's live ingress in the plan, and the planned rules are read from the rule resources. Anything else → FAIL.
 
 ## 10. Delivery
 - Branch: `posturanet/<fix_type>/<short-address>-<idempotency[:8]>`.
@@ -485,7 +487,7 @@ posturanet schema export
 |---|---|---|---|
 | `explain_finding` | finding id / resource | Location + evidence summary | none |
 | `propose_fix` | finding id / resource | Diff + SafetyContract + ValidationReport | none |
-| `check_change` | plan JSON, or nothing + optional `files` (source mode) | PASS / BLOCK / UNKNOWN + reasons, contract lines; `network`, `s3_public` and `iam` contracts (`gate.py`, `s3fix/gate.py`, `iamfix/gate.py`); with a plan, also the destructive-change rules (FR-55, `destructive.py`) | none |
+| `check_change` | plan JSON, or nothing + optional `files` (source mode) | PASS / BLOCK / UNKNOWN + reasons, contract lines; `network`, `s3_public` and `iam` contracts (`gate.py`, `s3fix/gate.py`, `iamfix/gate.py`); also the destructive-change rules (FR-55, `destructive.py`) and the exposure rules (FR-61, `exposure.py`), from the plan or from the working tree against the last commit (`source_diff.py`) | none |
 | `open_fix_pr` | proposal id | PR URL | **write. Requires confirmation.** |
 
 ### GitHub Action inputs
@@ -582,6 +584,8 @@ Copy code in. **Don't import from `postura-backend`.** Keep a header comment `# 
 | Terraform | fixture repos under `tests/fixtures/tf/*` with local state | Locator, plan scope, render style |
 | Integration (nightly) | Real AWS sandbox on credits | End-to-end on a live SG with traffic generators |
 | Benchmark | `bench/` | PosturaNet vs baseline fixes on 35 synthetic SG, S3 and IAM cases with written ground truth: outages, unneeded stops, scope (`python -m bench`, verdicts pinned in `tests/unit/test_bench.py`) |
+| Replay | `replay/` | Real attack traffic (Hornet 40, not in the repo) plus synthetic legit users: legit sources blocked, captured sources still allowed (`python -m replay.hornet40`) |
+| Mock AWS smoke | `sandbox/ci/smoke.sh` + moto | Fix, real `terraform plan`, apply, clean plan. Mechanics only: no real flow logs |
 
 **Release gate:** zero wrongly-reported-safe results across unit, property, integration and benchmark.
 
@@ -613,7 +617,7 @@ Without `missing_hours`, coverage counts only hours that have records (conservat
 
 **Plans read only.** `terraform plan` runs with `-lock=false -input=false` in a temp copy. A state lock would be a write to the backend.
 
-**Contract check, two inputs (R1.5).** `gate.check_plan` judges `terraform show -json` output and is exact within `model_scope`. `gate.check_source` judges the HCL in the checkout with the same Z3 allow check and deny set check, offline, for editor and agent hooks. It resolves each contract's address through local `module` blocks to the resource block; remote modules, `dynamic` blocks, non-literal values, prefix lists, a second definition of the resource, and override, `.tf.json` or `.tofu` files in its directory are UNKNOWN, never PASS. So is an edited file whose directory should hold the contracted resource and doesn't. An unexpected error while judging one contract makes that contract UNKNOWN. Separate rule resources (`aws_vpc_security_group_ingress_rule`, `aws_security_group_rule`) in the group's directory are judged with it: one that names the group (`aws_security_group.<name>.id`) adds its literal rules to the group's, so it can break `must_deny` or keep a `must_allow` source; one that names no group it can resolve and would open a `must_deny` source, or whose values aren't literal, is UNKNOWN. With `--file`, an edit to such a rule file brings the group's contract into scope (#102). Rules declared in other modules aren't judged yet (#103). A group is checked only if it has a contract. Results carry the contract line of each broken rule and the resource's file:line, used for check-run annotations and the `caused by` line.
+**Contract check, two inputs (R1.5).** `gate.check_plan` judges `terraform show -json` output and is exact within `model_scope`. `gate.check_source` judges the HCL in the checkout with the same Z3 allow check and deny set check, offline, for editor and agent hooks. It resolves each contract's address through local `module` blocks to the resource block; remote modules, `dynamic` blocks, non-literal values, prefix lists, a second definition of the resource, and override, `.tf.json` or `.tofu` files in its directory are UNKNOWN, never PASS. So is an edited file whose directory should hold the contracted resource and doesn't. An unexpected error while judging one contract makes that contract UNKNOWN. Separate rule resources (`aws_vpc_security_group_ingress_rule`, `aws_security_group_rule`) in any module reachable through local sources (`locate/modules.py`) are judged with it: one that names the group, directly or through a variable, local or module output, adds its literal rules to the group's, so it can break `must_deny` or keep a `must_allow` source; one that names no group it can resolve and would open a `must_deny` source, or whose values aren't literal, is UNKNOWN. With `--file`, an edit to such a rule file brings the group's contract into scope (#102), and so does an edit to a module call that leads to it (#103). A remote module given the group's id is UNKNOWN. A contract follows its resource through `moved` blocks and a plan's `previous_address`, and stays UNKNOWN until it names the new address (#104). For `iam` contracts, other policies attached to the same principals are judged as well (`iamfix/attach.py`, #105): unreadable ones are UNKNOWN unless a person lists them in the contract's `reviewed_policies`; group membership isn't modeled. Separate rules are also judged in sum, with the group's own, so a range split over many resources breaks `must_deny`. A resource switched off by a literal `count = 0` or empty `for_each` is UNKNOWN; variables there aren't followed. For `s3_public`, bucket policies and public access blocks in every local module count, matched by bucket name or by the bucket resource they refer to. In CloudFormation, `attach.from_template` does what #105 did for Terraform. A group is checked only if it has a contract. Results carry the contract line of each broken rule and the resource's file:line, used for check-run annotations and the `caused by` line.
 
 **Check runs.** One `PosturaNet contract` check run per commit (the PR head SHA, not the merge commit). PASS → `success`, BLOCK → `failure`, UNKNOWN → `neutral` with an explanation. At most 50 annotations. Needs `checks: write`; nothing else is written.
 
