@@ -35,7 +35,8 @@ def find_resource_block(directory: Path, rtype: str, name: str) -> BlockRef | No
 # Terraform also accepts unquoted labels and comments between them, and a scanner that reads
 # lines can match a header inside a comment or heredoc.
 # The comment part matches one comment only, so many comments in a row can't backtrack.
-GAP = r"(?:[ \t]|/\*(?:[^*\n]|\*(?!/))*\*/)*"
+# Terraform accepts a byte order mark at the start of a file (Windows editors write one).
+GAP = r"(?:[ \t\ufeff]|/\*(?:[^*\n]|\*(?!/))*\*/)*"
 
 
 def count_resource_blocks(directory: Path, rtype: str, name: str) -> int:
