@@ -231,8 +231,158 @@ def from_plan(
     return mine, extras, notes
 
 
+_PRINCIPALS = {"aws_iam_role": "role", "aws_iam_user": "user", "aws_iam_group": "group"}
+# Cloud Control attribute -> kind of principal it names. Their documents aren't read here.
+_AWSCC = {
+    **dict.fromkeys(("role_name", "roles"), "role"),
+    **dict.fromkeys(("user_name", "users"), "user"),
+    **dict.fromkeys(("group_name", "groups"), "group"),
+}
+
+
+def principal_changes(changes: list[dict[str, Any]], mine: set[str]) -> list[str]:
+    """What else in a plan can change what a contracted principal may do: deleting it, giving
+    it a permissions boundary, or a policy from the Cloud Control provider."""
+    notes: list[str] = []
+    for rc in changes:
+        rtype, address = str(rc.get("type")), rc.get("address")
+        before, after, late = (_side(rc, s) for s in ("before", "after", "after_unknown"))
+        if kind := _PRINCIPALS.get(rtype):
+            if f"{kind}/{(after or before).get('name')}" not in mine:
+                continue
+            if rc["change"].get("actions") == ["delete"]:
+                notes.append(f"the plan deletes {address}, a principal of this policy")
+            old, new = (v.get("permissions_boundary") for v in (before, after))
+            if late.get("permissions_boundary") or new and new != old:
+                notes.append(
+                    f"{address} gets another permissions boundary; check it still allows must_allow"
+                )
+        elif rtype.startswith("awscc_iam_") and after:
+            attrs = [a for a in _AWSCC if after.get(a) or late.get(a)]
+            named = {
+                principal_id(f"{_AWSCC[a]}/{v}") for a in attrs for v in _seq(after.get(a)) if v
+            }
+            if named & mine or not mine or any(late.get(a) for a in attrs):
+                notes.append(
+                    f"PosturaNet doesn't read {rtype}, and {address} may change what a principal "
+                    "of this policy can do; check it by hand"
+                )
+    return notes
+
+
 def _seq(value: Any) -> list[Any]:
     return value if isinstance(value, list) else [value] if value else []
+
+
+# --- CloudFormation template
+
+_CFN_LISTS = {"Roles": "role", "Users": "user", "Groups": "group"}
+_CFN_NAMES = {"RoleName": "role", "UserName": "user", "GroupName": "group"}
+_CFN_POLICIES = {
+    "AWS::IAM::Policy",
+    "AWS::IAM::ManagedPolicy",
+    "AWS::IAM::RolePolicy",
+    "AWS::IAM::UserPolicy",
+    "AWS::IAM::GroupPolicy",
+}
+_CFN_PRINCIPALS = {
+    "AWS::IAM::Role": ("role", "RoleName"),
+    "AWS::IAM::User": ("user", "UserName"),
+    "AWS::IAM::Group": ("group", "GroupName"),
+}
+
+
+def _logical(v: Any) -> str | None:
+    """The logical id a `Ref` or `Fn::GetAtt` names."""
+    if not isinstance(v, dict) or len(v) != 1:
+        return None
+    ((fn, arg),) = v.items()
+    if fn == "Fn::GetAtt":
+        arg = arg[0] if isinstance(arg, list) and arg else str(arg).partition(".")[0]
+    return arg if fn in ("Ref", "Fn::GetAtt") and isinstance(arg, str) else None
+
+
+def _cfn_doc(v: Any) -> dict[str, Any] | None:
+    """A document whose effects and actions are literal; its resources may be references."""
+    raw = v.get("Statement") if isinstance(v, dict) else None
+    for s in raw if isinstance(raw, list) else [raw]:
+        parts = [s.get(k, "") for k in ("Effect", "Action", "NotAction")] if s else [None]
+        for p in parts if isinstance(s, dict) else [None]:
+            if not all(isinstance(x, str) for x in (p if isinstance(p, list) else [p])):
+                return None
+    return v if isinstance(v, dict) else None
+
+
+def from_template(
+    resources: dict[str, dict[str, Any]], c: IamContract, prefix: str, logical: str, name: str
+) -> tuple[set[str], list[Extra]]:
+    """(contracted principals, other policies the template gives a principal). `logical` holds
+    the contracted policy; `name` is its PolicyName when it is an inline one."""
+    props = {lid: r.get("Properties") or {} for lid, r in resources.items()}
+    kinds = {lid: str(r.get("Type")) for lid, r in resources.items()}
+
+    def who(lid: str) -> tuple[set[str], bool]:
+        out: set[str] = set()
+        sure = True
+        p = props[lid]
+        found = [(k, v) for a, k in _CFN_LISTS.items() for v in _seq(p.get(a))]
+        found += [(k, p[a]) for a, k in _CFN_NAMES.items() if p.get(a)]
+        for kind, v in found:
+            ref = _logical(v)
+            if isinstance(v, str):
+                out.add(principal_id(f"{kind}/{v}"))
+            elif ref in kinds and kinds[ref] in _CFN_PRINCIPALS:
+                out |= names(ref)
+            else:
+                sure = False
+        return out, sure
+
+    def names(lid: str) -> set[str]:
+        kind, attr = _CFN_PRINCIPALS[kinds[lid]]
+        literal = props[lid].get(attr)
+        return {prefix + lid, *([f"{kind}/{literal}"] if isinstance(literal, str) else [])}
+
+    def managed(lid: str) -> list[Any]:
+        return _seq(props[lid].get("ManagedPolicyArns"))
+
+    holders = [lid for lid, t in kinds.items() if t in _CFN_PRINCIPALS]
+    mine = {principal_id(p) for p in c.principals}
+    if kinds.get(logical) in _CFN_POLICIES:
+        mine |= who(logical)[0]
+    for lid in holders:
+        attached = any(_logical(v) == logical or v == c.policy_arn for v in managed(lid))
+        if lid == logical or attached or names(lid) & mine:
+            mine |= names(lid)
+
+    extras: list[Extra] = []
+    for lid, kind in kinds.items():
+        if kind in _CFN_POLICIES and lid != logical:
+            people, sure = who(lid)
+            if people or not sure:
+                doc = _cfn_doc(props[lid].get("PolicyDocument"))
+                extras.append(Extra(prefix + lid, "a policy", doc, people, sure))
+    for lid in holders:
+        for v in managed(lid):
+            ref = _logical(v)
+            if ref == logical or v == c.policy_arn:
+                continue
+            arn = v if isinstance(v, str) else None
+            text = json.dumps(v)  # `!Sub arn:${AWS::Partition}:iam::aws:policy/...` too
+            if text.endswith(('policy/AdministratorAccess"', 'policy/AdministratorAccess"}')):
+                doc = _ADMIN
+            elif ref in kinds and kinds[ref] in _CFN_POLICIES:
+                doc = _cfn_doc(props[ref].get("PolicyDocument"))
+            else:
+                doc = None
+            label = arn or ref or "a managed policy the template doesn't name"
+            extras.append(Extra(prefix + lid, label, doc, names(lid), True, arn))
+        for p in _seq(props[lid].get("Policies")):
+            inline = p.get("PolicyName") if isinstance(p, dict) else None
+            if lid == logical and inline == name:
+                continue
+            doc = _cfn_doc(p.get("PolicyDocument")) if isinstance(p, dict) else None
+            extras.append(Extra(prefix + lid, "an inline policy", doc, names(lid), True))
+    return mine, extras
 
 
 # --- source
