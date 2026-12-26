@@ -46,6 +46,10 @@ jobs:
         run: python -m bench
       - name: v2 agent gate (labeled agent changes, plan / source / command)
         run: python -m bench.gate
+      # Checkov in its own venv so its dependencies can't change PosturaNet's.
+      - run: python -m venv /tmp/ckv && /tmp/ckv/bin/pip install --quiet "checkov==3.4.15"
+      - name: v2 agent gate against Checkov (development and held-out changes)
+        run: python -m bench.gate_rivals --checkov /tmp/ckv/bin/checkov
       - name: v2 LLM baseline (scores the recorded answers; no API key is used here)
         run: python -m bench.llm_baseline
       - name: Bundle
@@ -53,6 +57,7 @@ jobs:
           mkdir -p out
           cp bench/results.json out/v1-results.json
           cp bench/gate-results.json out/gate-results.json
+          cp bench/gate-rivals.json out/gate-rivals.json
           cp bench/llm-results.json out/llm-results.json
           python - <<'EOF'
           import json, pathlib, subprocess

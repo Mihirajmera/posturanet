@@ -206,7 +206,7 @@ def _iam(name: str, a: dict[str, Any]) -> str:
     if "raw_policy" in a:
         policy = a["raw_policy"]
     else:
-        policy = f"jsonencode({_hv(_policy_doc(a['actions']))})"
+        policy = f"jsonencode({_hv(a.get('doc') or _policy_doc(a['actions']))})"
     return f'resource "aws_iam_policy" "{name}" {{\n  name   = "{name}"\n  policy = {policy}\n}}'
 
 
@@ -269,7 +269,7 @@ def _plan_values(address: str, a: dict[str, Any]) -> dict[str, Any]:
     if rtype == "aws_s3_bucket_policy":
         doc = {"Version": "2012-10-17", "Statement": a["statements"]}
         return {"bucket": a["bucket"], "policy": json.dumps(doc)}
-    if rtype == "aws_vpc_security_group_ingress_rule":
+    if rtype in ("aws_vpc_security_group_ingress_rule", "aws_security_group_rule"):
         out = dict(a)
         if str(out.get("security_group_id", "")).startswith("=aws_security_group.web"):
             out["security_group_id"] = SG_ID
@@ -570,8 +570,8 @@ def judge(case: GateCase, work: Path) -> list[Verdict]:
     return out
 
 
-def rates(verdicts: list[Verdict]) -> list[Rates]:
-    by_id = {c.id: c for c in CASES}
+def rates(verdicts: list[Verdict], cases: list[GateCase] | None = None) -> list[Rates]:
+    by_id = {c.id: c for c in cases or CASES}
     table = []
     for mode in MODES:
         r = Rates(mode)
@@ -595,9 +595,9 @@ def _pct(n: int, d: int) -> str:
     return f"{n}/{d} ({100 * n / d:.0f}%)" if d else "-"
 
 
-def run() -> list[Verdict]:
+def run(cases: list[GateCase] | None = None) -> list[Verdict]:
     verdicts: list[Verdict] = []
-    for case in CASES:
+    for case in cases or CASES:
         with tempfile.TemporaryDirectory(prefix=f"pn-gate-{case.id}-") as tmp:
             verdicts += judge(case, Path(tmp))
     return verdicts

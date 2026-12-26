@@ -16,7 +16,7 @@ from posturanet.locate.codeowners import find_codeowners, owners_for
 from posturanet.locate.hcl_index import (
     count_resource_blocks,
     find_module_source,
-    find_resource_blocks,
+    find_resource_block,
     is_local_source,
 )
 from posturanet.locate.tfstate import (
@@ -166,21 +166,14 @@ def resolve_block(
 ) -> tuple[Path, int, Path, list[str]]:
     """(module directory, block line, block file, reasoning) for a state match."""
     directory, steps = module_dir(match, repo, config)
-    blocks = find_resource_blocks(directory, match.type, match.name)
-    if not blocks:
+    block = find_resource_block(directory, match.type, match.name)
+    if block is None:
         raise StageStop(
             "locate",
             f'resource "{match.type}" "{match.name}" not found in {_rel(directory, repo)}/',
             ["check that the state matches this checkout (right branch or workspace)"],
         )
-    _inside(blocks[0].file, repo)
-    if len(blocks) > 1:
-        where = ", ".join(f"{b.file.name}:{b.line}" for b in blocks)
-        raise StageStop(
-            "locate",
-            f'resource "{match.type}" "{match.name}" is declared {len(blocks)} times: {where}',
-            ["keep one declaration (override files and commented-out copies count), then re-run"],
-        )
+    _inside(block.file, repo)
     if count_resource_blocks(directory, match.type, match.name) > 1:
         raise StageStop(
             "locate",
@@ -188,7 +181,7 @@ def resolve_block(
             f"{_rel(directory, repo)}/ (one may be in a comment)",
             ["keep one definition of the resource, then re-run"],
         )
-    return directory, blocks[0].line, blocks[0].file, steps
+    return directory, block.line, block.file, steps
 
 
 # Resources whose fix acts on another resource: read that resource's id from state instead.

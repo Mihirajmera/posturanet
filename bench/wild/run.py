@@ -456,6 +456,10 @@ def run_finding(row: Row, repo: Path, item: dict[str, Any], work: Path) -> None:
         hidden = any(part.startswith(".") for part in inside.parts[:-1]) and src.parent != root
         if hidden or not src.name.endswith(_TERRAFORM) or src.is_symlink() or not src.is_file():
             continue
+        # shortcut: Windows caps a path at 260 characters; a deeper file elsewhere in the repo
+        # is left out of the copy, drop this if the corpus only runs on Linux
+        if os.name == "nt" and len(str(inside)) > 200 and src.parent != root:
+            continue
         (full / inside).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, full / inside)
     sub = full / rel
@@ -781,7 +785,14 @@ def run_repo(
                 f"  {entry['repo']} #{n} {row.check} {row.outcome} {row.reason[:80]}",
                 file=sys.stderr,
             )
-        _rescan(checkov, Path(tmp) / "fixed", rows)
+        for last in (False, True):  # a failed recheck never drops the repo's findings
+            try:
+                _rescan(checkov, Path(tmp) / "fixed", rows)
+                break
+            except (ScanFailed, subprocess.TimeoutExpired) as exc:
+                print(f"  {entry['repo']} recheck failed: {str(exc)[-200:]}", file=sys.stderr)
+                if last:
+                    return "scanned, recheck failed", rows
         return ("no supported findings" if not items else "scanned"), rows
 
 
@@ -839,7 +850,8 @@ def main(argv: list[str] | None = None) -> int:
             return run_repo(entry, args.checkov, args.validate, args.per_repo, raw)
         except subprocess.TimeoutExpired:
             return "timed out", []
-        except ScanFailed:
+        except ScanFailed as exc:
+            print(f"  {entry['repo']} scan failed: {str(exc)[-200:]}", file=sys.stderr)
             return "scan failed", []
 
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
