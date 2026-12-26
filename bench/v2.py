@@ -49,7 +49,8 @@ def rivals(d: dict[str, Any]) -> list[str]:
         "## Agent gate against Checkov (v2)",
         "",
         "`python -m bench.gate_rivals` · The same changes judged by PosturaNet and Checkov. "
-        "Checkov blocks when a change adds a failed check. *Exposure checks* is a list of "
+        "Checkov blocks when a change adds a failed check. The gate was fixed against the "
+        "development set, so only the held-out set is a fair test. *Exposure checks* is a list of "
         f"{len(d['exposure_checks'])} rules about open ports, public data and broad IAM.",
         "",
     ]

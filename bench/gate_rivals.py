@@ -31,9 +31,11 @@ from typing import Any
 
 from bench import gate
 from bench.gate_heldout import HELDOUT
+from bench.gate_heldout_2 import HELDOUT_2
 
 OUT = Path(__file__).parent / "gate-rivals.json"
-SETS = {"development": gate.CASES, "held-out": HELDOUT}
+# HELDOUT was held out until its misses were worked on (FR-61); it is a development set now.
+SETS = {"development": [*gate.CASES, *HELDOUT], "held-out": HELDOUT_2}
 # Open ingress; public S3; public RDS and its deletion guard; broad IAM, managed and inline.
 EXPOSURE = {
     *("CKV_AWS_24", "CKV_AWS_25", "CKV_AWS_260", "CKV_AWS_277"),

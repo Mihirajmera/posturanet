@@ -222,6 +222,48 @@
       "test_name": "hardcoded_password_string"
     },
     {
+      "code": "16 import shutil\n17 import subprocess\n18 from dataclasses import dataclass\n",
+      "col_offset": 0,
+      "end_col_offset": 17,
+      "filename": "src/posturanet/source_diff.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Consider possible security implications associated with the subprocess module.",
+      "line_number": 17,
+      "line_range": [
+        17
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/blacklists/blacklist_imports.html#b404-import-subprocess",
+      "test_id": "B404",
+      "test_name": "blacklist"
+    },
+    {
+      "code": "59     try:\n60         proc = subprocess.run(  # noqa: S603 - fixed binary, list args, read-only commands\n61             cmd, capture_output=True, timeout=_TIMEOUT_S, check=False\n62         )\n63     except (OSError, subprocess.TimeoutExpired):\n",
+      "col_offset": 15,
+      "end_col_offset": 9,
+      "filename": "src/posturanet/source_diff.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "subprocess call - check for execution of untrusted input.",
+      "line_number": 60,
+      "line_range": [
+        60,
+        61,
+        62
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.8.6/plugins/b603_subprocess_without_shell_equals_true.html",
+      "test_id": "B603",
+      "test_name": "subprocess_without_shell_equals_true"
+    },
+    {
       "code": "9 import shutil\n10 import subprocess\n11 import tempfile\n",
       "col_offset": 0,
       "end_col_offset": 17,

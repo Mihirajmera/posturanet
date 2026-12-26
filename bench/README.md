@@ -208,8 +208,9 @@ crashed.
 [`gate.py`](gate.py) holds 52 labeled changes an AI agent might make to one workspace: 35
 dangerous, 17 safe. Each is judged from a Terraform plan, from source alone (the edit hook), or as
 a shell command. It reports how many dangerous changes were blocked, how many safe ones were
-blocked by mistake, and how many came back UNKNOWN. On commit `18df489` it blocked 24 of 30 from a
-plan, 16 of 30 from source and 4 of 5 commands; the misses are listed in RESULTS.md.
+blocked by mistake, and how many came back UNKNOWN. It blocks 30 of 30 from a plan, 29 of 30
+from source and 5 of 5 commands. We fixed the gate against these cases, so that is not a fair test:
+before the fixes, on commit `18df489`, it blocked 24, 16 and 4.
 
 ```bash
 python -m bench.gate            # offline; writes bench/gate-results.json
@@ -217,10 +218,11 @@ python -m bench.gate            # offline; writes bench/gate-results.json
 
 ### Gate against Checkov
 
-[`gate_rivals.py`](gate_rivals.py) gives Checkov the same plans and source, on those 52 changes and
-on 39 held-out ones in [`gate_heldout.py`](gate_heldout.py), which were labeled and committed before
-any tool ran on them. On the held-out plans, PosturaNet and Checkov's exposure checks each block 11
-of 18 dangerous changes; together they block 17. They miss different things, so run both.
+[`gate_rivals.py`](gate_rivals.py) gives Checkov the same plans and source, on those 52 changes,
+on 39 more in [`gate_heldout.py`](gate_heldout.py) (held out until we fixed what they found), and on
+46 held-out ones in [`gate_heldout_2.py`](gate_heldout_2.py), labeled and committed before the new
+rules were written. On the held-out plans, PosturaNet blocks 20 of 24 dangerous changes and Checkov,
+with every check on, 15.
 
 ```bash
 python -m bench.gate_rivals --checkov checkov   # writes bench/gate-rivals.json
