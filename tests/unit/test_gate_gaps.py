@@ -27,7 +27,8 @@ from posturanet.locate.modules import read_tree
 from posturanet.models import Config
 from posturanet.models.iam import IamContract
 
-CONFIG = Config()
+# These tests are about contracts; the exposure rules (FR-61) have their own in test_exposure.py.
+CONFIG = Config.model_validate({"contracts": {"exposure": False}})
 NET = {**NETWORK, "resource": "module.net.aws_security_group.web"}
 OUTPUT = 'output "sg_id" {\n  value = aws_security_group.web.id\n}\n'
 CALL = 'module "net" {\n  source = "./net"\n}\n'

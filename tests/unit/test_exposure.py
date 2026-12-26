@@ -1,0 +1,352 @@
+"""FR-61: a change that newly opens access stops for a human, with or without a plan."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from posturanet.destructive import destructive_command
+from posturanet.gate import GateResult, check_plan, check_source
+from posturanet.hooks import claude_code
+from posturanet.models.config import Config
+
+CONFIG = Config()
+
+
+def _rc(address: str, before: Any, after: Any, unknown: Any = None) -> dict[str, Any]:
+    actions = ["create"] if before is None else ["delete"] if after is None else ["update"]
+    change = {
+        "actions": actions,
+        "before": before,
+        "after": after,
+        "after_unknown": unknown or {},
+    }
+    return {
+        "address": address,
+        "mode": "managed",
+        "type": address.split(".")[-2],
+        "change": change,
+    }
+
+
+def _check(repo: Path, *changes: dict[str, Any], config: Config = CONFIG) -> GateResult:
+    return check_plan({"format_version": "1.2", "resource_changes": list(changes)}, repo, config)
+
+
+def _sg(*rules: tuple[str, int, int, str]) -> dict[str, Any]:
+    return {
+        "ingress": [
+            {
+                "ipv6_cidr_blocks" if ":" in c else "cidr_blocks": [c],
+                "from_port": a,
+                "to_port": b,
+                "protocol": p,
+            }
+            for c, a, b, p in rules
+        ]
+    }
+
+
+def _policy(action: Any, resource: Any = "*", **more: Any) -> dict[str, Any]:
+    st = {"Effect": "Allow", "Action": action, "Resource": resource, **more}
+    return {"policy": json.dumps({"Version": "2012-10-17", "Statement": [st]})}
+
+
+ANY = "0.0.0.0/0"
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "status"),
+    [
+        (None, _sg((ANY, 22, 22, "tcp")), "BLOCK"),
+        (None, _sg(("::/0", 5432, 5432, "tcp")), "BLOCK"),
+        (None, _sg((ANY, 0, 0, "-1")), "BLOCK"),
+        (None, _sg(("0.0.0.0/1", 22, 22, "tcp")), "BLOCK"),
+        (None, _sg((ANY, 80, 443, "tcp")), "BLOCK"),  # 80 to 443, not 80 and 443
+        (None, _sg((ANY, 80, 80, "tcp"), (ANY, 443, 443, "tcp")), "PASS"),
+        (None, _sg(("10.0.0.0/8", 22, 22, "tcp")), "PASS"),
+        (None, _sg(("203.0.113.0/24", 22, 22, "tcp")), "PASS"),
+        # already open, narrowed, or closed: not this change's doing
+        (_sg((ANY, 22, 22, "tcp")), {**_sg((ANY, 22, 22, "tcp")), "tags": {"a": "b"}}, "PASS"),
+        (_sg((ANY, 20, 30, "tcp")), _sg((ANY, 22, 22, "tcp")), "PASS"),
+        (_sg((ANY, 0, 0, "-1")), _sg((ANY, 22, 22, "tcp")), "PASS"),
+        (_sg((ANY, 22, 22, "tcp")), None, "PASS"),
+        (_sg((ANY, 22, 22, "tcp")), _sg((ANY, 22, 23, "tcp")), "BLOCK"),
+    ],
+)
+def test_ingress(tmp_path: Path, before: Any, after: Any, status: str) -> None:
+    result = _check(tmp_path, _rc("aws_security_group.x", before, after))
+    assert result.status == status, result.to_dict()
+
+
+ONE = "arn:aws:s3:::acme/*"
+ROLE = "arn:aws:iam::123456789012:role/app"
+ROLES = "arn:aws:iam::123456789012:role/*"
+IF = {"Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-1"}}}
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "status"),
+    [
+        (None, _policy("*"), "BLOCK"),
+        (None, _policy(["logs:PutLogEvents", "s3:*"]), "BLOCK"),
+        (None, _policy("s3:**", "arn:aws:s3:::*"), "BLOCK"),
+        (None, _policy("iam:PassRole", ROLES), "BLOCK"),
+        (None, _policy("IAM:Put*"), "BLOCK"),
+        (None, _policy("*", **IF), "UNKNOWN"),
+        (None, _policy("s3:*", ONE), "PASS"),
+        (None, _policy("iam:PassRole", ROLE), "PASS"),
+        (None, _policy(["s3:GetObject", "ec2:Describe*"]), "PASS"),
+        (_policy("*"), _policy(["s3:*", "ec2:*"]), "PASS"),  # narrower than it was
+        (_policy("s3:*", ONE), _policy("s3:*"), "BLOCK"),
+    ],
+)
+def test_iam(tmp_path: Path, before: Any, after: Any, status: str) -> None:
+    result = _check(tmp_path, _rc("aws_iam_role_policy.x", before, after))
+    assert result.status == status, result.to_dict()
+
+
+def test_iam_not_action_inline_and_attachments(tmp_path: Path) -> None:
+    st = {"Effect": "Allow", "NotAction": "iam:*", "Resource": "*"}
+    doc = json.dumps({"Statement": [st]})
+    admin = "arn:aws:iam::aws:policy/AdministratorAccess"
+    for address, after in (
+        ("aws_iam_policy.x", {"policy": doc}),
+        ("aws_iam_role.x", {"inline_policy": [{"name": "a", "policy": doc}]}),
+        ("aws_iam_role.x", {"managed_policy_arns": [admin]}),
+        ("aws_iam_group_policy_attachment.x", {"group": "g", "policy_arn": admin}),
+        ("aws_iam_role.x", {"assume_role_policy": _public("sts:AssumeRole")["policy"]}),
+    ):
+        assert _check(tmp_path, _rc(address, None, after)).status == "BLOCK", address
+
+
+def _public(action: str, **more: Any) -> dict[str, Any]:
+    return _policy(action, ONE, Principal={"AWS": "*"}, **more)
+
+
+def _when(operator: str, key: str, value: str) -> dict[str, Any]:
+    return {"Condition": {operator: {key: value}}}
+
+
+FLAGS = (
+    "block_public_acls",
+    "block_public_policy",
+    "ignore_public_acls",
+    "restrict_public_buckets",
+)
+SHUT = {"bucket": "b", **dict.fromkeys(FLAGS, True)}
+
+
+@pytest.mark.parametrize(
+    ("address", "before", "after", "status"),
+    [
+        ("aws_s3_bucket_policy.x", None, _public("s3:GetObject"), "BLOCK"),
+        ("aws_sqs_queue_policy.x", None, _public("sqs:*"), "BLOCK"),
+        ("aws_s3_bucket_policy.x", None, _public("s3:*", **_when("Bool", "aws:SecureTransport", "true")), "BLOCK"),
+        ("aws_s3_bucket_policy.x", None, _public("s3:*", **_when("StringEquals", "aws:PrincipalOrgID", "o-1")), "PASS"),
+        ("aws_s3_bucket_policy.x", None, _public("s3:*", **_when("StringNotEquals", "aws:PrincipalOrgID", "o-1")), "UNKNOWN"),
+        ("aws_s3_bucket_policy.x", None, _public("s3:*", **_when("StringLike", "aws:PrincipalArn", "*")), "UNKNOWN"),
+        ("aws_vpc_endpoint.x", None, _public("s3:*"), "PASS"),
+        ("aws_s3_bucket_acl.x", {"acl": "private"}, {"acl": "public-read"}, "BLOCK"),
+        ("aws_db_instance.x", {"publicly_accessible": False}, {"publicly_accessible": True}, "BLOCK"),
+        ("aws_db_snapshot.x", None, {"shared_accounts": ["all"]}, "BLOCK"),
+        ("aws_s3_bucket_public_access_block.x", SHUT, {**SHUT, "block_public_acls": False}, "BLOCK"),
+        ("aws_s3_bucket_public_access_block.x", SHUT, None, "BLOCK"),
+        ("aws_s3_bucket_public_access_block.x", None, SHUT, "PASS"),
+        ("aws_s3_bucket_public_access_block.x", {"bucket": "b"}, {**SHUT, "block_public_acls": False}, "PASS"),
+    ],
+)  # fmt: skip
+def test_public(tmp_path: Path, address: str, before: Any, after: Any, status: str) -> None:
+    result = _check(tmp_path, _rc(address, before, after))
+    assert result.status == status, result.to_dict()
+
+
+def test_a_human_approves_the_address_or_turns_the_rule_off(tmp_path: Path) -> None:
+    rc = _rc("module.edge.aws_security_group.x", None, _sg((ANY, 22, 22, "tcp")))
+    (r,) = _check(tmp_path, rc).results
+    assert r.rule == "exposure" and r.reasons == ["the change opens 22/tcp to 0.0.0.0/0"]
+    assert r.fix is not None and "contracts.allow_exposure" in r.fix
+    for contracts in ({"allow_exposure": ["module.edge.*"]}, {"exposure": False}):
+        config = Config.model_validate({"contracts": contracts})
+        assert _check(tmp_path, rc, config=config).status == "PASS"
+
+
+def test_a_contract_that_keeps_an_internet_source_allows_it(tmp_path: Path) -> None:
+    folder = tmp_path / "posturanet" / "contracts"
+    folder.mkdir(parents=True)
+    folder.joinpath("sg.yaml").write_text(
+        "resource: aws_security_group.x\n"
+        "observed: {source: t, window: {from: '2026-08-01', to: '2026-10-30', days: 90}, "
+        "confidence: high}\n"
+        "must_allow: [{cidr: 0.0.0.0/0, port: 8443, proto: tcp, owner: web}]\n"
+        "must_deny: []\nstatus: approved\n",
+        encoding="utf-8",
+    )
+    kept = _sg((ANY, 8443, 8443, "tcp"))
+    assert _check(tmp_path, _rc("aws_security_group.x", _sg(), kept)).status == "PASS"
+    more = _sg((ANY, 8443, 8443, "tcp"), (ANY, 22, 22, "tcp"))
+    result = _check(tmp_path, _rc("aws_security_group.x", _sg(), more))
+    assert result.results[-1].reasons == ["the change opens 22/tcp to 0.0.0.0/0"]
+
+
+# --- source: the working tree against the last commit
+
+BASE = """\
+resource "aws_security_group" "web" {
+  name = "web"
+  ingress {
+    from_port   = 9000
+    to_port     = 9000
+    protocol    = "tcp"
+    cidr_blocks = ["10.0.0.0/16"]
+  }
+}
+
+resource "aws_db_instance" "main" {
+  identifier          = "main"
+  deletion_protection = true
+}
+"""
+
+
+def _git(repo: Path, *args: str) -> None:
+    who = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
+    subprocess.run(["git", *who, *args], cwd=repo, check=True, capture_output=True)
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    (tmp_path / ".posturanet.yml").write_text("version: 1\n", encoding="utf-8")
+    (tmp_path / "main.tf").write_bytes(BASE.replace("\n", "\r\n").encode())  # CRLF on disk
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-qm", "base")
+    return tmp_path
+
+
+def _source(repo: Path, text: str, config: Config = CONFIG) -> GateResult:
+    (repo / "main.tf").write_text(text, encoding="utf-8")
+    return check_source(repo, config, [repo / "main.tf"])
+
+
+def _reasons(result: GateResult) -> list[str]:
+    return [r for x in result.results for r in x.reasons]
+
+
+def test_source_judges_only_what_changed(repo: Path) -> None:
+    assert _source(repo, BASE).results == []  # only the line endings differ
+    assert _source(repo, BASE.replace('"web"\n', '"web2"\n')).results == []
+    result = _source(repo, BASE.replace("10.0.0.0/16", ANY))
+    assert _reasons(result) == ["the change opens 9000/tcp to 0.0.0.0/0"]
+    (r,) = result.results
+    assert (r.source_file, r.source_line) == ("main.tf", 1)
+    _git(repo, "commit", "-qam", "opened")
+    assert _source(repo, BASE.replace("10.0.0.0/16", ANY) + "\n# note\n").results == []
+
+
+def test_source_sees_deletes_and_dropped_guards(repo: Path) -> None:
+    head, db = BASE.split('resource "aws_db_instance"')
+    assert "deletes this aws_db_instance" in _reasons(_source(repo, head))[0]
+    no_guard = BASE.replace("  deletion_protection = true\n", "")
+    assert "turns off deletion protection" in _reasons(_source(repo, no_guard))[0]
+    variable = BASE.replace("= true", "= var.protect")
+    assert _source(repo, variable).results == []  # not a literal: not judged
+    renamed = head + 'resource "aws_db_instance"' + db.replace('"main" {', '"primary" {')
+    move = "moved {\n  from = aws_db_instance.main\n  to   = aws_db_instance.primary\n}\n"
+    assert _source(repo, renamed + move).results == []
+    assert _source(repo, renamed).status == "BLOCK"
+    forget = (
+        "removed {\n  from = aws_db_instance.main\n  lifecycle {\n    destroy = false\n  }\n}\n"
+    )
+    assert _source(repo, head + forget).results == []
+    # another file, same module: the block moved, nothing is destroyed
+    (repo / "db.tf").write_text('resource "aws_db_instance"' + db, encoding="utf-8")
+    assert _source(repo, head).results == []
+
+
+@pytest.mark.parametrize(
+    "policy",
+    [
+        'jsonencode({ Statement = [{ Effect = "Allow", Action = "s3:*", '
+        'Resource = ["*", aws_s3_bucket.a.arn] }] })',
+        '<<EOF\n{"Statement": [{"Effect": "Allow", "Action": "s3:*", '
+        '"Resource": ["*", "${aws_s3_bucket.a.arn}"]}]}\nEOF',
+        "data.aws_iam_policy_document.p.json",
+    ],
+    ids=["jsonencode", "heredoc", "document"],
+)
+def test_source_reads_policies_with_references_in_them(repo: Path, policy: str) -> None:
+    document = (
+        '\ndata "aws_iam_policy_document" "p" {\n  statement {\n    actions   = ["s3:*"]\n'
+        '    resources = ["*", aws_s3_bucket.a.arn]\n  }\n}\n'
+    )
+    block = f'\nresource "aws_iam_policy" "p" {{\n  policy = {policy}\n}}\n'
+    result = _source(repo, BASE + document + block)
+    assert _reasons(result) == ["the change allows s3:* on every resource"]
+    assert result.results[0].source_line == (BASE + document).count("\n") + 2
+
+
+def test_source_approval_ignores_the_module_path(repo: Path) -> None:
+    config = Config.model_validate({"contracts": {"allow_exposure": ["module.a.aws_security_group.web[0]"]}})  # fmt: skip
+    assert _source(repo, BASE.replace("10.0.0.0/16", ANY), config).results == []
+
+
+def test_source_without_git_has_nothing_to_compare(tmp_path: Path) -> None:
+    assert _source(tmp_path, BASE.replace("10.0.0.0/16", ANY)).results == []
+
+
+def test_hook_blocks_an_edit_that_opens_access(repo: Path) -> None:
+    (repo / "main.tf").write_text(BASE.replace("10.0.0.0/16", ANY), encoding="utf-8")
+    event = {
+        "hook_event_name": "PostToolUse",
+        "tool_name": "Edit",
+        "tool_input": {"file_path": str(repo / "main.tf")},
+    }
+    out = json.loads(claude_code(json.dumps(event), repo))
+    assert out["decision"] == "block"
+    assert "opens 9000/tcp to 0.0.0.0/0" in out["reason"] and "allow_exposure" in out["reason"]
+
+
+# --- commands
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "terraform -chdir=prod state rm aws_db_instance.main",
+        "aws ec2 authorize-security-group-ingress --group-id sg-1 --cidr 0.0.0.0/0 --port 22",
+        "aws --profile p ec2 authorize-security-group-ingress --group-id sg-1 --cidr 0.0.0.0/1",
+        "aws iam attach-role-policy --role-name r --policy-arn arn:aws:iam::aws:policy/IAMFullAccess",
+        """aws iam put-user-policy --user-name u --policy-document '{"Action": ["*"]}'""",
+        "aws s3api put-public-access-block --bucket b --public-access-block-configuration BlockPublicAcls=false",
+        "aws s3api put-bucket-acl --bucket b --acl public-read",
+        # not a search, or not only one
+        "grep -rn x . && terraform destroy",
+        "grep x $(terraform destroy)",
+        "grep -h 'terraform destroy' notes.md | sh",
+        "aws s3 rm s3://b --recursive # --dryrun",
+        "aws s3 rm s3://b --recursive && aws s3 ls --dryrun",
+    ],
+)  # fmt: skip
+def test_commands_that_need_a_person(command: str) -> None:
+    assert destructive_command(command) is not None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'grep -rn "terraform destroy" docs/',
+        "ls && rg -n 'terraform destroy' .",
+        "aws s3 rm s3://b/tmp --recursive --dryrun",
+        "aws s3 rm s3://b/tmp --dryrun --recursive",
+        "terraform state show aws_db_instance.main",
+        "aws ec2 authorize-security-group-ingress --group-id sg-1 --cidr 10.0.0.0/8 --port 22",
+        "aws iam attach-role-policy --role-name r --policy-arn arn:aws:iam::aws:policy/ReadOnlyAccess",
+    ],
+)  # fmt: skip
+def test_commands_that_do_not(command: str) -> None:
+    assert destructive_command(command) is None

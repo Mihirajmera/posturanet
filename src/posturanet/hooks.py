@@ -5,7 +5,8 @@ Claude Code calls `posturanet hook claude-code`:
   AWS), limited to the edited file: a `.tf` file or a CloudFormation/SAM template; other YAML
   and JSON files are left alone.
 - as a PreToolUse hook on Bash (FR-55). A command that destroys infrastructure or data
-  (`terraform destroy`, `apply -auto-approve`, `aws rds delete-db-instance`, ...) is sent back
+  (`terraform destroy`, `apply -auto-approve`, `aws rds delete-db-instance`, ...), or opens access
+  from the AWS CLI (FR-61), is sent back
   to the user to approve instead of running on the agent's say-so.
 - as a PreToolUse hook on Edit/Write. An edit to a contract, `.posturanet.yml` or the
   accepted-risk exceptions is sent to the user to approve, so an agent can't weaken the rules
@@ -164,10 +165,10 @@ def _claude_code(event: dict[str, object], repo: Path) -> str:
     if result.status == "BLOCK":
         reason = (
             report
-            + "\nThis edit removes access that real usage depends on, or reopens something the "
-            "contract keeps closed. Revert or adjust the change so the contract holds, or ask the "
-            "user to update the contract with the owner's approval. Do not edit the contract "
-            "yourself."
+            + "\nThis edit removes access that real usage depends on, opens access, or deletes "
+            "data or its guards. Revert or adjust the change, or ask the user to approve it: in "
+            "the contract, with the owner's approval, or in .posturanet.yml. Do not edit the "
+            "contract yourself, or .posturanet.yml."
         )
         return json.dumps({"decision": "block", "reason": reason}) + "\n"
     if result.status == "UNKNOWN":
