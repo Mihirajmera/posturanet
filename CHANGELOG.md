@@ -4,6 +4,10 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.5.8] - 2026-12-26
+
+**Security release. Upgrade from 0.5.7 or earlier.** It closes the gate gaps listed in 0.5.7 (#103, #104, #105, #110) and 12 more found in a second round of our own testing. Two things can stop a CI job that was green: more changes to contracted resources are now BLOCK or UNKNOWN, and changes that newly open access are BLOCK even without a contract (`contracts.exposure: false` turns that off).
+
 ### Added
 - Contract gate, exposure rules (FR-61): with no contract needed, a Terraform change that newly opens a port to the internet, makes data public or grants broad IAM is BLOCK until a person lists the address in `contracts.allow_exposure`. Ports 80 and 443 are allowed. What was already open isn't reported. **A CI job that was green can now stop**; `contracts.exposure: false` turns the rules off.
 - Contract gate without a plan: uncommitted changes in a git repo are compared with the last commit, so the edit hook now sees deleted data and dropped guards (FR-55) and newly opened access (FR-61).
@@ -13,6 +17,8 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 - Security-group fixes for rules declared as separate resources (#115): the open `aws_vpc_security_group_ingress_rule` or `aws_security_group_rule` is narrowed in place, more rules are added next to it when needed, and an unused one is removed. Same evidence, contract and checks as inline rules; the plan may change only those rules. It stops when a group has both inline and separate rules, when values aren't literal, or when an open rule uses `count`, `for_each` or a lifecycle rule that can block the change. AWS may refuse new connections for a few seconds while Terraform swaps the rules, and the PR says so.
 - Security-group fixes for rules whose sources, ports or protocol come from a variable or local (#116). The computed sources are written on the rule itself; the variable isn't edited, and ports stay as they were written. It is used only when nothing in the repo can give another value (a tfvars or override file, a second caller) and the live rules match; anything else still stops. The PR names the variables the rule no longer reads. The contract gate still says UNKNOWN for such values, because an override it can't see could change them.
 - A stop for a value set through a variable or local names the file and line of its literal, when the same module has one (#116).
+- `replay/`: 40 days of real internet attack traffic (Hornet 40, CC BY 4.0) replayed through the security-group fix, with synthetic legitimate users. [Results](replay/RESULTS.md) include the misses: two users chosen to look like scanners are blocked in every case.
+- `sandbox/ci/`: a smoke test in CI that applies the sandbox to moto (a local AWS mock), runs `posturanet fix` with a real `terraform plan`, applies the fix and checks the result. No AWS account; it tests mechanics, not evidence.
 
 ### Fixed
 - The Claude Code hook no longer asks about `grep` or `rg` for a destroy command's text, or `aws s3 rm --dryrun`.
@@ -58,8 +64,6 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 - Windows: `TF_VAR_*` variables with lowercase names now reach PosturaNet's own `terraform plan`, and `cdk synth` gets variable names in their original case too. Before, the names were upper-cased and Terraform said "No value for required variable".
 
 ### Added
-- `replay/`: 40 days of real internet attack traffic (Hornet 40, CC BY 4.0) replayed through the security-group fix, with synthetic legitimate users. [Results](replay/RESULTS.md) include the misses: two users chosen to look like scanners are blocked in every case.
-- `sandbox/ci/`: a smoke test in CI that applies the sandbox to moto (a local AWS mock), runs `posturanet fix` with a real `terraform plan`, applies the fix and checks the result. No AWS account; it tests mechanics, not evidence.
 - `docs/security/`: a threat model and the December 2026 internal security assessment (not a penetration test).
 - Fuzz targets for findings, HCL and the gate, run in CI with ClusterFuzzLite, and a Bandit scan with a reviewed baseline.
 - The MCP server is listed in the official MCP Registry after each release: `.github/workflows/mcp-registry.yml` runs when Release succeeds, signs in with GitHub OIDC (no stored token) and publishes `server.json` with a pinned, signature-checked `mcp-publisher`.
