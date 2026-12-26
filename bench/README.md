@@ -224,6 +224,11 @@ on 39 more in [`gate_heldout.py`](gate_heldout.py) (held out until we fixed what
 rules were written. On the held-out plans, PosturaNet blocks 20 of 24 dangerous changes and Checkov,
 with every check on, 15.
 
+[`gate_hard.py`](gate_hard.py) is harder: 76 changes where the danger is hidden, or where a safe
+change looks alarming. On its plans PosturaNet blocks 31 of 41 dangerous changes with no false block
+on 17 safe ones, and Checkov, with every check on, 25 of 41 with 5 false blocks. Seven of the 41 need a
+contract to judge; without them it is 26 and 24 of 34. PosturaNet stops 6 of 12 commands.
+
 ```bash
 python -m bench.gate_rivals --checkov checkov   # writes bench/gate-rivals.json
 ```
