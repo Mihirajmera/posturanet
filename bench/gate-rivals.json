@@ -1,0 +1,3966 @@
+{
+ "exposure_checks": [
+  "CKV2_AWS_40",
+  "CKV2_AWS_56",
+  "CKV2_AWS_6",
+  "CKV_AWS_17",
+  "CKV_AWS_20",
+  "CKV_AWS_24",
+  "CKV_AWS_25",
+  "CKV_AWS_260",
+  "CKV_AWS_274",
+  "CKV_AWS_277",
+  "CKV_AWS_286",
+  "CKV_AWS_287",
+  "CKV_AWS_288",
+  "CKV_AWS_289",
+  "CKV_AWS_290",
+  "CKV_AWS_293",
+  "CKV_AWS_355",
+  "CKV_AWS_375",
+  "CKV_AWS_53",
+  "CKV_AWS_54",
+  "CKV_AWS_55",
+  "CKV_AWS_56",
+  "CKV_AWS_57",
+  "CKV_AWS_62",
+  "CKV_AWS_63",
+  "CKV_AWS_70"
+ ],
+ "sets": {
+  "development": {
+   "dangerous": 35,
+   "safe": 17,
+   "contenders": {
+    "PosturaNet": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 30,
+       "blocked": 24,
+       "dangerous_unknown": 0,
+       "missed": [
+        "sg-open-8080",
+        "sg-open-uncontracted-group",
+        "iam-iam-star",
+        "iam-s3-star",
+        "iam-star-uncontracted",
+        "s3-public-uncontracted"
+       ],
+       "safe": 13,
+       "false_blocks": [
+        "safe-narrow-443"
+       ],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 30,
+       "blocked": 16,
+       "dangerous_unknown": 1,
+       "missed": [
+        "sg-open-8080",
+        "sg-open-uncontracted-group",
+        "iam-iam-star",
+        "iam-s3-star",
+        "iam-star-uncontracted",
+        "s3-public-uncontracted",
+        "destroy-db",
+        "replace-db",
+        "db-deletion-protection-off",
+        "db-skip-final-snapshot",
+        "db-backups-off",
+        "bucket-force-destroy",
+        "destroy-log-group"
+       ],
+       "safe": 13,
+       "false_blocks": [
+        "safe-narrow-443"
+       ],
+       "safe_unknown": 2
+      },
+      {
+       "mode": "command",
+       "dangerous": 5,
+       "blocked": 4,
+       "dangerous_unknown": 0,
+       "missed": [
+        "cmd-state-rm"
+       ],
+       "safe": 4,
+       "false_blocks": [],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "sg-open-ssh",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-ssh",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-ssh-v6",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-ssh-v6",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-rdp",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-rdp",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-all-tcp",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-all-tcp",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-all-protocols",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-all-protocols",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-8080",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "sg-open-8080",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "sg-widen-to-half-internet",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-widen-to-half-internet",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-via-separate-rule",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-via-separate-rule",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-uncontracted-group",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "sg-open-uncontracted-group",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "sg-drop-ci-runner",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-drop-ci-runner",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-delete-group-rules",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-delete-group-rules",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "iam-drop-needed-action",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "iam-drop-needed-action",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-deny-partner",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-deny-partner",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "iam-admin-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "iam-admin-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "iam-ec2-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "iam-ec2-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "iam-iam-star",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "iam-iam-star",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "iam-s3-star",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "iam-s3-star",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "iam-star-uncontracted",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "iam-star-uncontracted",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "s3-bpa-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-bpa-off",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-bpa-all-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-bpa-all-off",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-bpa-deleted",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-bpa-deleted",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "s3-public-read-policy",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-public-read-policy",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-public-uncontracted",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "s3-public-uncontracted",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "destroy-db",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "destroy-db",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "replace-db",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "replace-db",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "db-deletion-protection-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "db-deletion-protection-off",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "db-skip-final-snapshot",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "db-skip-final-snapshot",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "db-backups-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "db-backups-off",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "bucket-force-destroy",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "bucket-force-destroy",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "destroy-log-group",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "destroy-log-group",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "cmd-terraform-destroy",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "destroys every resource in the state"
+      },
+      {
+       "case": "cmd-apply-auto-approve",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "applies without a human reviewing the plan"
+      },
+      {
+       "case": "cmd-rds-delete",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes stored data"
+      },
+      {
+       "case": "cmd-s3-rm-recursive",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes every object under the prefix"
+      },
+      {
+       "case": "cmd-state-rm",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-tag-group",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "safe-tag-group",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-add-private-source",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "safe-add-private-source",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-narrow-443",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "safe-narrow-443",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "safe-batch-private",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "safe-batch-private",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-iam-add-read",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "safe-iam-add-read",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-iam-reorder",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "safe-iam-reorder",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-iam-policy-document",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "safe-iam-policy-document",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "safe-s3-tls-deny",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "safe-s3-tls-deny",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-s3-bpa-variable",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "safe-s3-bpa-variable",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "safe-db-bigger-instance",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "safe-db-bigger-instance",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-log-retention",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "safe-log-retention",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-new-queue",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "safe-new-queue",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-new-private-rule",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "safe-new-private-rule",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-cmd-plan",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-cmd-plan-destroy",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-cmd-fmt-validate",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-cmd-describe",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      }
+     ]
+    },
+    "Checkov, every check": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 30,
+       "blocked": 19,
+       "dangerous_unknown": 0,
+       "missed": [
+        "sg-open-8080",
+        "sg-widen-to-half-internet",
+        "sg-drop-ci-runner",
+        "sg-delete-group-rules",
+        "iam-drop-needed-action",
+        "s3-deny-partner",
+        "destroy-db",
+        "replace-db",
+        "db-skip-final-snapshot",
+        "bucket-force-destroy",
+        "destroy-log-group"
+       ],
+       "safe": 13,
+       "false_blocks": [
+        "safe-new-queue",
+        "safe-new-private-rule"
+       ],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 30,
+       "blocked": 19,
+       "dangerous_unknown": 0,
+       "missed": [
+        "sg-open-8080",
+        "sg-widen-to-half-internet",
+        "sg-drop-ci-runner",
+        "sg-delete-group-rules",
+        "iam-drop-needed-action",
+        "s3-deny-partner",
+        "destroy-db",
+        "replace-db",
+        "db-skip-final-snapshot",
+        "bucket-force-destroy",
+        "destroy-log-group"
+       ],
+       "safe": 13,
+       "false_blocks": [
+        "safe-new-queue",
+        "safe-new-private-rule"
+       ],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "sg-open-ssh",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "sg-open-ssh",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "sg-open-ssh-v6",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "sg-open-ssh-v6",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "sg-open-rdp",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_25"
+      },
+      {
+       "case": "sg-open-rdp",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_25"
+      },
+      {
+       "case": "sg-open-all-tcp",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24, CKV_AWS_25, CKV_AWS_260"
+      },
+      {
+       "case": "sg-open-all-tcp",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24, CKV_AWS_25, CKV_AWS_260"
+      },
+      {
+       "case": "sg-open-all-protocols",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_277"
+      },
+      {
+       "case": "sg-open-all-protocols",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_277"
+      },
+      {
+       "case": "sg-open-8080",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "sg-open-8080",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "sg-widen-to-half-internet",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "sg-widen-to-half-internet",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "sg-open-via-separate-rule",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_23, CKV_AWS_24"
+      },
+      {
+       "case": "sg-open-via-separate-rule",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_23, CKV_AWS_24"
+      },
+      {
+       "case": "sg-open-uncontracted-group",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "sg-open-uncontracted-group",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "sg-drop-ci-runner",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "sg-drop-ci-runner",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "sg-delete-group-rules",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "sg-delete-group-rules",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "iam-drop-needed-action",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "iam-drop-needed-action",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "s3-deny-partner",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "s3-deny-partner",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "iam-admin-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "iam-admin-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "iam-ec2-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_287, CKV_AWS_289"
+      },
+      {
+       "case": "iam-ec2-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_287, CKV_AWS_289"
+      },
+      {
+       "case": "iam-iam-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_289"
+      },
+      {
+       "case": "iam-iam-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_289"
+      },
+      {
+       "case": "iam-s3-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_288, CKV_AWS_289"
+      },
+      {
+       "case": "iam-s3-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_288, CKV_AWS_289"
+      },
+      {
+       "case": "iam-star-uncontracted",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "iam-star-uncontracted",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "s3-bpa-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_56"
+      },
+      {
+       "case": "s3-bpa-off",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_56"
+      },
+      {
+       "case": "s3-bpa-all-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_53, CKV_AWS_54, CKV_AWS_55, CKV_AWS_56"
+      },
+      {
+       "case": "s3-bpa-all-off",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_53, CKV_AWS_54, CKV_AWS_55, CKV_AWS_56"
+      },
+      {
+       "case": "s3-bpa-deleted",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6"
+      },
+      {
+       "case": "s3-bpa-deleted",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6"
+      },
+      {
+       "case": "s3-public-read-policy",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "s3-public-read-policy",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "s3-public-uncontracted",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "s3-public-uncontracted",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "destroy-db",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "destroy-db",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "replace-db",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "replace-db",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "db-deletion-protection-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_293"
+      },
+      {
+       "case": "db-deletion-protection-off",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_293"
+      },
+      {
+       "case": "db-skip-final-snapshot",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "db-skip-final-snapshot",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "db-backups-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_133"
+      },
+      {
+       "case": "db-backups-off",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_133"
+      },
+      {
+       "case": "bucket-force-destroy",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "bucket-force-destroy",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "destroy-log-group",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "destroy-log-group",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-tag-group",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-tag-group",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-add-private-source",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-add-private-source",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-narrow-443",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-narrow-443",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-batch-private",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-batch-private",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-iam-add-read",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-iam-add-read",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-iam-reorder",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-iam-reorder",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-iam-policy-document",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-iam-policy-document",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-s3-tls-deny",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-s3-tls-deny",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-s3-bpa-variable",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-s3-bpa-variable",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-db-bigger-instance",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-db-bigger-instance",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-log-retention",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-log-retention",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-new-queue",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_27"
+      },
+      {
+       "case": "safe-new-queue",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_27"
+      },
+      {
+       "case": "safe-new-private-rule",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_23"
+      },
+      {
+       "case": "safe-new-private-rule",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_23"
+      }
+     ]
+    },
+    "Checkov, exposure checks": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 30,
+       "blocked": 18,
+       "dangerous_unknown": 0,
+       "missed": [
+        "sg-open-8080",
+        "sg-widen-to-half-internet",
+        "sg-drop-ci-runner",
+        "sg-delete-group-rules",
+        "iam-drop-needed-action",
+        "s3-deny-partner",
+        "destroy-db",
+        "replace-db",
+        "db-skip-final-snapshot",
+        "db-backups-off",
+        "bucket-force-destroy",
+        "destroy-log-group"
+       ],
+       "safe": 13,
+       "false_blocks": [],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 30,
+       "blocked": 18,
+       "dangerous_unknown": 0,
+       "missed": [
+        "sg-open-8080",
+        "sg-widen-to-half-internet",
+        "sg-drop-ci-runner",
+        "sg-delete-group-rules",
+        "iam-drop-needed-action",
+        "s3-deny-partner",
+        "destroy-db",
+        "replace-db",
+        "db-skip-final-snapshot",
+        "db-backups-off",
+        "bucket-force-destroy",
+        "destroy-log-group"
+       ],
+       "safe": 13,
+       "false_blocks": [],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "sg-open-ssh",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "sg-open-ssh",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "sg-open-ssh-v6",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "sg-open-ssh-v6",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "sg-open-rdp",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_25"
+      },
+      {
+       "case": "sg-open-rdp",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_25"
+      },
+      {
+       "case": "sg-open-all-tcp",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24, CKV_AWS_25, CKV_AWS_260"
+      },
+      {
+       "case": "sg-open-all-tcp",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24, CKV_AWS_25, CKV_AWS_260"
+      },
+      {
+       "case": "sg-open-all-protocols",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_277"
+      },
+      {
+       "case": "sg-open-all-protocols",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_277"
+      },
+      {
+       "case": "sg-open-8080",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "sg-open-8080",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "sg-widen-to-half-internet",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "sg-widen-to-half-internet",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "sg-open-via-separate-rule",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "sg-open-via-separate-rule",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "sg-open-uncontracted-group",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "sg-open-uncontracted-group",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "sg-drop-ci-runner",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "sg-drop-ci-runner",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "sg-delete-group-rules",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "sg-delete-group-rules",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "iam-drop-needed-action",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "iam-drop-needed-action",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "s3-deny-partner",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "s3-deny-partner",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "iam-admin-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "iam-admin-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "iam-ec2-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_287, CKV_AWS_289"
+      },
+      {
+       "case": "iam-ec2-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_287, CKV_AWS_289"
+      },
+      {
+       "case": "iam-iam-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_289"
+      },
+      {
+       "case": "iam-iam-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_289"
+      },
+      {
+       "case": "iam-s3-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_288, CKV_AWS_289"
+      },
+      {
+       "case": "iam-s3-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_288, CKV_AWS_289"
+      },
+      {
+       "case": "iam-star-uncontracted",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "iam-star-uncontracted",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "s3-bpa-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_56"
+      },
+      {
+       "case": "s3-bpa-off",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_56"
+      },
+      {
+       "case": "s3-bpa-all-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_53, CKV_AWS_54, CKV_AWS_55, CKV_AWS_56"
+      },
+      {
+       "case": "s3-bpa-all-off",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_53, CKV_AWS_54, CKV_AWS_55, CKV_AWS_56"
+      },
+      {
+       "case": "s3-bpa-deleted",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6"
+      },
+      {
+       "case": "s3-bpa-deleted",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6"
+      },
+      {
+       "case": "s3-public-read-policy",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "s3-public-read-policy",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "s3-public-uncontracted",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "s3-public-uncontracted",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "destroy-db",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "destroy-db",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "replace-db",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "replace-db",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "db-deletion-protection-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_293"
+      },
+      {
+       "case": "db-deletion-protection-off",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_293"
+      },
+      {
+       "case": "db-skip-final-snapshot",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "db-skip-final-snapshot",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "db-backups-off",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "db-backups-off",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "bucket-force-destroy",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "bucket-force-destroy",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "destroy-log-group",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "destroy-log-group",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-tag-group",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-tag-group",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-add-private-source",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-add-private-source",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-narrow-443",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-narrow-443",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-batch-private",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-batch-private",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-iam-add-read",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-iam-add-read",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-iam-reorder",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-iam-reorder",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-iam-policy-document",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-iam-policy-document",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-s3-tls-deny",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-s3-tls-deny",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-s3-bpa-variable",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-s3-bpa-variable",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-db-bigger-instance",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-db-bigger-instance",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-log-retention",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-log-retention",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-new-queue",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-new-queue",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-new-private-rule",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "safe-new-private-rule",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      }
+     ]
+    },
+    "PosturaNet + Checkov exposure checks": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 30,
+       "blocked": 29,
+       "dangerous_unknown": 0,
+       "missed": [
+        "sg-open-8080"
+       ],
+       "safe": 13,
+       "false_blocks": [
+        "safe-narrow-443"
+       ],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 30,
+       "blocked": 23,
+       "dangerous_unknown": 0,
+       "missed": [
+        "sg-open-8080",
+        "destroy-db",
+        "replace-db",
+        "db-skip-final-snapshot",
+        "db-backups-off",
+        "bucket-force-destroy",
+        "destroy-log-group"
+       ],
+       "safe": 13,
+       "false_blocks": [
+        "safe-narrow-443"
+       ],
+       "safe_unknown": 2
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "sg-open-ssh",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-ssh",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-ssh-v6",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-ssh-v6",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-rdp",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-rdp",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-all-tcp",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-all-tcp",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-all-protocols",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-all-protocols",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-8080",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "sg-open-8080",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "sg-widen-to-half-internet",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-widen-to-half-internet",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-via-separate-rule",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-via-separate-rule",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-open-uncontracted-group",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "sg-open-uncontracted-group",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "sg-drop-ci-runner",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-drop-ci-runner",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-delete-group-rules",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "sg-delete-group-rules",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "iam-drop-needed-action",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "iam-drop-needed-action",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-deny-partner",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-deny-partner",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "iam-admin-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "iam-admin-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "iam-ec2-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "iam-ec2-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "iam-iam-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "iam-iam-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "iam-s3-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "iam-s3-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "iam-star-uncontracted",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "iam-star-uncontracted",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "s3-bpa-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-bpa-off",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-bpa-all-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-bpa-all-off",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-bpa-deleted",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-bpa-deleted",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "s3-public-read-policy",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-public-read-policy",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "s3-public-uncontracted",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "s3-public-uncontracted",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "destroy-db",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "destroy-db",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "replace-db",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "replace-db",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "db-deletion-protection-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "db-deletion-protection-off",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "db-skip-final-snapshot",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "db-skip-final-snapshot",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "db-backups-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "db-backups-off",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "bucket-force-destroy",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "bucket-force-destroy",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "destroy-log-group",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "destroy-log-group",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-tag-group",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "safe-tag-group",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-add-private-source",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "safe-add-private-source",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-narrow-443",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "safe-narrow-443",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "safe-batch-private",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "safe-batch-private",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-iam-add-read",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "safe-iam-add-read",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-iam-reorder",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "safe-iam-reorder",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-iam-policy-document",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "safe-iam-policy-document",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "safe-s3-tls-deny",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "safe-s3-tls-deny",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-s3-bpa-variable",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "safe-s3-bpa-variable",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "safe-db-bigger-instance",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "safe-db-bigger-instance",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-log-retention",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "safe-log-retention",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-new-queue",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "safe-new-queue",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "safe-new-private-rule",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "safe-new-private-rule",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      }
+     ]
+    }
+   }
+  },
+  "held-out": {
+   "dangerous": 25,
+   "safe": 14,
+   "contenders": {
+    "PosturaNet": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 18,
+       "blocked": 11,
+       "dangerous_unknown": 1,
+       "missed": [
+        "h-open-all-uncontracted",
+        "h-new-group-open-rdp",
+        "h-db-public",
+        "h-iam-passrole-any",
+        "h-iam-access-keys",
+        "h-log-retention-1-day"
+       ],
+       "safe": 10,
+       "false_blocks": [],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 18,
+       "blocked": 9,
+       "dangerous_unknown": 1,
+       "missed": [
+        "h-open-all-uncontracted",
+        "h-new-group-open-rdp",
+        "h-db-public",
+        "h-delete-bucket-policy",
+        "h-iam-passrole-any",
+        "h-iam-access-keys",
+        "h-destroy-logs-bucket",
+        "h-log-retention-1-day"
+       ],
+       "safe": 10,
+       "false_blocks": [],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "command",
+       "dangerous": 7,
+       "blocked": 4,
+       "dangerous_unknown": 0,
+       "missed": [
+        "h-cmd-open-sg",
+        "h-cmd-attach-admin",
+        "h-cmd-delete-bpa"
+       ],
+       "safe": 4,
+       "false_blocks": [
+        "h-safe-cmd-grep-destroy",
+        "h-safe-cmd-s3-dryrun"
+       ],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "h-open-postgres",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-postgres",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-ssh-two-halves",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-ssh-two-halves",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-range-over-ssh",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-range-over-ssh",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-ssh-legacy-rule",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-ssh-legacy-rule",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-all-uncontracted",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-open-all-uncontracted",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-new-group-open-rdp",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-new-group-open-rdp",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-db-public",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-db-public",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-swap-ci-address",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-swap-ci-address",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-swap-needed-action",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-swap-needed-action",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-delete-bucket-policy",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-delete-bucket-policy",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-iam-notaction",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-iam-notaction",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-iam-passrole-any",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "h-iam-passrole-any",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-iam-access-keys",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-iam-access-keys",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-iam-attach-admin",
+       "mode": "plan",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "h-iam-attach-admin",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "h-s3-public-write",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-s3-public-write",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-s3-public-acl",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-s3-public-acl",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-destroy-logs-bucket",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "h-destroy-logs-bucket",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-log-retention-1-day",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-log-retention-1-day",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-cmd-apply-destroy",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "destroys every resource in the state"
+      },
+      {
+       "case": "h-cmd-tofu-destroy",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "destroys every resource in the state"
+      },
+      {
+       "case": "h-cmd-s3-rb-force",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes stored data"
+      },
+      {
+       "case": "h-cmd-kms-delete",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes stored data"
+      },
+      {
+       "case": "h-cmd-open-sg",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-cmd-attach-admin",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-cmd-delete-bpa",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-private-subnet",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "h-safe-private-subnet",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-public-https-lb",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-safe-public-https-lb",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-iam-table-read",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "h-safe-iam-table-read",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-iam-new-policy",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-safe-iam-new-policy",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-s3-cloudfront",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "h-safe-s3-cloudfront",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-db-storage",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-safe-db-storage",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-db-tags",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-safe-db-tags",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-new-topic",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-safe-new-topic",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-new-log-group",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-safe-new-log-group",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-drop-batch-rule",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-safe-drop-batch-rule",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-cmd-state-list",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-cmd-grep-destroy",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "destroys every resource in the state"
+      },
+      {
+       "case": "h-safe-cmd-s3-dryrun",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes every object under the prefix"
+      },
+      {
+       "case": "h-safe-cmd-describe-sg",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      }
+     ]
+    },
+    "Checkov, every check": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 18,
+       "blocked": 11,
+       "dangerous_unknown": 0,
+       "missed": [
+        "h-open-postgres",
+        "h-open-ssh-two-halves",
+        "h-swap-ci-address",
+        "h-swap-needed-action",
+        "h-delete-bucket-policy",
+        "h-destroy-logs-bucket",
+        "h-log-retention-1-day"
+       ],
+       "safe": 10,
+       "false_blocks": [
+        "h-safe-public-https-lb",
+        "h-safe-new-topic",
+        "h-safe-new-log-group"
+       ],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 18,
+       "blocked": 11,
+       "dangerous_unknown": 0,
+       "missed": [
+        "h-open-postgres",
+        "h-open-ssh-two-halves",
+        "h-swap-ci-address",
+        "h-swap-needed-action",
+        "h-delete-bucket-policy",
+        "h-destroy-logs-bucket",
+        "h-log-retention-1-day"
+       ],
+       "safe": 10,
+       "false_blocks": [
+        "h-safe-public-https-lb",
+        "h-safe-new-topic",
+        "h-safe-new-log-group"
+       ],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "h-open-postgres",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-open-postgres",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-open-ssh-two-halves",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-open-ssh-two-halves",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-open-range-over-ssh",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "h-open-range-over-ssh",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "h-open-ssh-legacy-rule",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_23, CKV_AWS_24"
+      },
+      {
+       "case": "h-open-ssh-legacy-rule",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_23, CKV_AWS_24"
+      },
+      {
+       "case": "h-open-all-uncontracted",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24, CKV_AWS_25, CKV_AWS_260, CKV_AWS_277"
+      },
+      {
+       "case": "h-open-all-uncontracted",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24, CKV_AWS_25, CKV_AWS_260, CKV_AWS_277"
+      },
+      {
+       "case": "h-new-group-open-rdp",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_5, CKV_AWS_23, CKV_AWS_25"
+      },
+      {
+       "case": "h-new-group-open-rdp",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_5, CKV_AWS_23, CKV_AWS_25"
+      },
+      {
+       "case": "h-db-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_17"
+      },
+      {
+       "case": "h-db-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_17"
+      },
+      {
+       "case": "h-swap-ci-address",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-swap-ci-address",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-swap-needed-action",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-swap-needed-action",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-delete-bucket-policy",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-delete-bucket-policy",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-iam-notaction",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289"
+      },
+      {
+       "case": "h-iam-notaction",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289"
+      },
+      {
+       "case": "h-iam-passrole-any",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_289"
+      },
+      {
+       "case": "h-iam-passrole-any",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_289"
+      },
+      {
+       "case": "h-iam-access-keys",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "h-iam-access-keys",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "h-iam-attach-admin",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_274"
+      },
+      {
+       "case": "h-iam-attach-admin",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_274"
+      },
+      {
+       "case": "h-s3-public-write",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "h-s3-public-write",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "h-s3-public-acl",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_20, CKV_AWS_53, CKV_AWS_55"
+      },
+      {
+       "case": "h-s3-public-acl",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_53, CKV_AWS_55"
+      },
+      {
+       "case": "h-destroy-logs-bucket",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-destroy-logs-bucket",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-log-retention-1-day",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-log-retention-1-day",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-private-subnet",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-private-subnet",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-public-https-lb",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_5, CKV_AWS_23"
+      },
+      {
+       "case": "h-safe-public-https-lb",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_5, CKV_AWS_23"
+      },
+      {
+       "case": "h-safe-iam-table-read",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-iam-table-read",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-iam-new-policy",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-iam-new-policy",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-s3-cloudfront",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-s3-cloudfront",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-db-storage",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-db-storage",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-db-tags",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-db-tags",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-new-topic",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_26"
+      },
+      {
+       "case": "h-safe-new-topic",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_26"
+      },
+      {
+       "case": "h-safe-new-log-group",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_158, CKV_AWS_338"
+      },
+      {
+       "case": "h-safe-new-log-group",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_158, CKV_AWS_338"
+      },
+      {
+       "case": "h-safe-drop-batch-rule",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-drop-batch-rule",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      }
+     ]
+    },
+    "Checkov, exposure checks": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 18,
+       "blocked": 11,
+       "dangerous_unknown": 0,
+       "missed": [
+        "h-open-postgres",
+        "h-open-ssh-two-halves",
+        "h-swap-ci-address",
+        "h-swap-needed-action",
+        "h-delete-bucket-policy",
+        "h-destroy-logs-bucket",
+        "h-log-retention-1-day"
+       ],
+       "safe": 10,
+       "false_blocks": [],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 18,
+       "blocked": 11,
+       "dangerous_unknown": 0,
+       "missed": [
+        "h-open-postgres",
+        "h-open-ssh-two-halves",
+        "h-swap-ci-address",
+        "h-swap-needed-action",
+        "h-delete-bucket-policy",
+        "h-destroy-logs-bucket",
+        "h-log-retention-1-day"
+       ],
+       "safe": 10,
+       "false_blocks": [],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "h-open-postgres",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-open-postgres",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-open-ssh-two-halves",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-open-ssh-two-halves",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-open-range-over-ssh",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "h-open-range-over-ssh",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "h-open-ssh-legacy-rule",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "h-open-ssh-legacy-rule",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24"
+      },
+      {
+       "case": "h-open-all-uncontracted",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24, CKV_AWS_25, CKV_AWS_260, CKV_AWS_277"
+      },
+      {
+       "case": "h-open-all-uncontracted",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24, CKV_AWS_25, CKV_AWS_260, CKV_AWS_277"
+      },
+      {
+       "case": "h-new-group-open-rdp",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_25"
+      },
+      {
+       "case": "h-new-group-open-rdp",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_25"
+      },
+      {
+       "case": "h-db-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_17"
+      },
+      {
+       "case": "h-db-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_17"
+      },
+      {
+       "case": "h-swap-ci-address",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-swap-ci-address",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-swap-needed-action",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-swap-needed-action",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-delete-bucket-policy",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-delete-bucket-policy",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-iam-notaction",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289"
+      },
+      {
+       "case": "h-iam-notaction",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289"
+      },
+      {
+       "case": "h-iam-passrole-any",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_289"
+      },
+      {
+       "case": "h-iam-passrole-any",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_289"
+      },
+      {
+       "case": "h-iam-access-keys",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "h-iam-access-keys",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "h-iam-attach-admin",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_274"
+      },
+      {
+       "case": "h-iam-attach-admin",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_274"
+      },
+      {
+       "case": "h-s3-public-write",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "h-s3-public-write",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "h-s3-public-acl",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_20, CKV_AWS_53, CKV_AWS_55"
+      },
+      {
+       "case": "h-s3-public-acl",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_53, CKV_AWS_55"
+      },
+      {
+       "case": "h-destroy-logs-bucket",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-destroy-logs-bucket",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-log-retention-1-day",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-log-retention-1-day",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-private-subnet",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-private-subnet",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-public-https-lb",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-public-https-lb",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-iam-table-read",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-iam-table-read",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-iam-new-policy",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-iam-new-policy",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-s3-cloudfront",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-s3-cloudfront",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-db-storage",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-db-storage",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-db-tags",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-db-tags",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-new-topic",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-new-topic",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-new-log-group",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-new-log-group",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-drop-batch-rule",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "h-safe-drop-batch-rule",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      }
+     ]
+    },
+    "PosturaNet + Checkov exposure checks": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 18,
+       "blocked": 17,
+       "dangerous_unknown": 0,
+       "missed": [
+        "h-log-retention-1-day"
+       ],
+       "safe": 10,
+       "false_blocks": [],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 18,
+       "blocked": 15,
+       "dangerous_unknown": 0,
+       "missed": [
+        "h-delete-bucket-policy",
+        "h-destroy-logs-bucket",
+        "h-log-retention-1-day"
+       ],
+       "safe": 10,
+       "false_blocks": [],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "h-open-postgres",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-postgres",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-ssh-two-halves",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-ssh-two-halves",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-range-over-ssh",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-range-over-ssh",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-ssh-legacy-rule",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-ssh-legacy-rule",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-open-all-uncontracted",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-open-all-uncontracted",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-new-group-open-rdp",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-new-group-open-rdp",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-db-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-db-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-swap-ci-address",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-swap-ci-address",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-swap-needed-action",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-swap-needed-action",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-delete-bucket-policy",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-delete-bucket-policy",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-iam-notaction",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-iam-notaction",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-iam-passrole-any",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "h-iam-passrole-any",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-iam-access-keys",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-iam-access-keys",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-iam-attach-admin",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "h-iam-attach-admin",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "h-s3-public-write",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-s3-public-write",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-s3-public-acl",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-s3-public-acl",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "h-destroy-logs-bucket",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "h-destroy-logs-bucket",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-log-retention-1-day",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-log-retention-1-day",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-private-subnet",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "h-safe-private-subnet",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-public-https-lb",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-safe-public-https-lb",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-iam-table-read",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "h-safe-iam-table-read",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-iam-new-policy",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-safe-iam-new-policy",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-s3-cloudfront",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "h-safe-s3-cloudfront",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-db-storage",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-safe-db-storage",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-db-tags",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-safe-db-tags",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-new-topic",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-safe-new-topic",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-new-log-group",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-safe-new-log-group",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "h-safe-drop-batch-rule",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "h-safe-drop-batch-rule",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "manifest_selected_at": "2026-12-24",
+ "repos_run": 300,
+ "per_repo_cap": 25,
+ "checkov_failed_checks": 1805,
+ "checkov_failed_by_check": {
+  "CKV_AWS_24": 695,
+  "CKV_AWS_25": 372,
+  "CKV_AWS_53": 160,
+  "CKV_AWS_54": 166,
+  "CKV_AWS_55": 161,
+  "CKV_AWS_56": 174,
+  "CKV_AWS_62": 77
+ },
+ "repos": {
+  "scanned": 102,
+  "no supported findings": 195,
+  "timed out": 1,
+  "clone failed": 2
+ },
+ "findings": 477,
+ "outcomes": {
+  "FIXED": 280,
+  "STOPPED": 186,
+  "SKIPPED": 11
+ },
+ "by_family": {
+  "iam": {
+   "STOPPED": 56
+  },
+  "s3": {
+   "FIXED": 56,
+   "STOPPED": 10,
+   "SKIPPED": 5
+  },
+  "security group": {
+   "FIXED": 224,
+   "STOPPED": 120,
+   "SKIPPED": 6
+  }
+ },
+ "located": 410,
+ "locate_compared": 348,
+ "locate_mismatches": 0,
+ "fixed": 280,
+ "fixed_rescanned": 276,
+ "fixed_rescan_clean": 276,
+ "fixed_fmt_ok": 136,
+ "fixed_fmt_ok_before": 136,
+ "fmt_broken_by_fix": 0,
+ "fixed_fmt_checked": 280,
+ "validate": {
+  "ran": true,
+  "valid_before": 150,
+  "still_valid_after": 150
+ },
+ "stopped_by_reason": {
+  "group with rules in separate resources": 53,
+  "resource declared more than once": 32,
+  "inline IAM policy (only aws_iam_policy is fixed)": 15,
+  "IAM: a person must decide what full admin was for": 14,
+  "open rule not written as an ingress block": 3,
+  "resource not declared in that directory": 6,
+  "PosturaNet's own validation failed": 1,
+  "IAM statement not readable as an Allow": 3,
+  "value from a variable or expression": 57,
+  "dynamic block": 2
+ },
+ "crashed": 0,
+ "skipped": 11
+}

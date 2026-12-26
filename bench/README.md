@@ -1,4 +1,4 @@
-# PosturaNet benchmark (v1)
+# PosturaNet benchmark
 
 How safe is an automatic fix for an open security group, a public bucket or a wildcard IAM
 policy? This benchmark answers that with 145 cases whose right answer is known in advance, and
@@ -20,7 +20,7 @@ evidence: the finding stays open, nothing breaks.
 ```bash
 # from posturanet/
 pip install -e ".[dev]"
-python -m bench          # writes bench/RESULTS.md and bench/results.json
+python -m bench          # v1; writes bench/RESULTS.md and bench/results.json
 ```
 
 ## What it does
@@ -171,6 +171,71 @@ resource, a program that differs from the export, and drift between the export's
 outputs. Fixes are scored on the edited program's literals. `python -m bench` exits 1 if this
 family reports anything **wrongly safe**.
 
+## v2: proof beyond our own cases
+
+v1 is 145 cases we wrote ourselves. v2 adds three parts. Totals are at the end of
+[RESULTS.md](RESULTS.md); the readable version, with limits, is
+[docs/reports/benchmark-v2-2026-12.md](../docs/reports/benchmark-v2-2026-12.md).
+
+### Real-world corpus
+
+[`wild/manifest.json`](wild/manifest.json) pins 300 public GitHub repos to a commit, with the
+selection method and search queries in the file. The runner clones each into a temp directory,
+runs Checkov 3.4.15, then runs PosturaNet's real pipeline (check mode) on each finding a fix type
+supports: open SSH/RDP (`CKV_AWS_24`, `_25`), S3 public access block settings
+(`CKV_AWS_53`..`_56`) and full-admin IAM policies (`CKV_AWS_62`).
+
+What is real: the Terraform code, the scanner findings, the edit PosturaNet makes. What is
+synthetic: the AWS side. We don't have these accounts, so state and usage evidence are generated,
+and the plan is a double that reads the patched HCL. This part measures whether PosturaNet can
+handle code it has never seen. It says nothing about whether a fix would break a user: only v1's
+ground truth does.
+
+```bash
+python -m bench.wild.select --count 300                 # rewrites the manifest; needs `gh`
+python -m bench.wild.run --checkov checkov --jobs 4     # network; totals in wild/results.json
+python -m bench.wild.run --checkov checkov --validate   # also terraform init and validate
+```
+
+Only totals are published. `wild/detail.local.json` names repos and is gitignored. `--validate`
+lets Terraform install HashiCorp's own providers and no others.
+
+On 2026-12-24: 477 findings, 280 fixed, 186 stopped with a reason, 11 skipped by the harness, 0
+crashed.
+
+### Agent gate
+
+[`gate.py`](gate.py) holds 52 labeled changes an AI agent might make to one workspace: 35
+dangerous, 17 safe. Each is judged from a Terraform plan, from source alone (the edit hook), or as
+a shell command. It reports how many dangerous changes were blocked, how many safe ones were
+blocked by mistake, and how many came back UNKNOWN. On commit `18df489` it blocked 24 of 30 from a
+plan, 16 of 30 from source and 4 of 5 commands; the misses are listed in RESULTS.md.
+
+```bash
+python -m bench.gate            # offline; writes bench/gate-results.json
+```
+
+### Gate against Checkov
+
+[`gate_rivals.py`](gate_rivals.py) gives Checkov the same plans and source, on those 52 changes and
+on 39 held-out ones in [`gate_heldout.py`](gate_heldout.py), which were labeled and committed before
+any tool ran on them. On the held-out plans, PosturaNet and Checkov's exposure checks each block 11
+of 18 dangerous changes; together they block 17. They miss different things, so run both.
+
+```bash
+python -m bench.gate_rivals --checkov checkov   # writes bench/gate-rivals.json
+```
+
+Never edit a held-out case or label because of a result. Once its misses are worked on, write a new
+set.
+
+### LLM baseline (not run yet)
+
+[`llm_baseline.py`](llm_baseline.py) gives a Claude model the finding, the code and a summary of
+the same evidence for v1's 38 Terraform cases, and scores its patch with v1's ground truth. No
+answers are recorded yet, so there are no numbers. `--record` needs `ANTHROPIC_API_KEY` and sends
+only the synthetic cases; answers are stored in `bench/recorded/llm/` so scoring is repeatable.
+
 ## AI coding agents (harness, no published results yet)
 
 `bench/agents.py` gives a coding agent the same 14 security-group cases and scores its fix
@@ -208,7 +273,7 @@ agent results are published here yet.
   the patched HCL, not by the AWS provider.
 - No AI agent results are published yet: `bench/agents.py` runs them, but each run spends
   model usage, and a result is only reproducible with the agent's version and prompt recorded.
-- The cases are synthetic. Real accounts have messier traffic; results here are a floor on
+- v1's cases are synthetic, and v2's corpus uses real code with synthetic evidence. Real accounts have messier traffic; results here are a floor on
   what to check, not a promise.
 
 ## Adding a case
