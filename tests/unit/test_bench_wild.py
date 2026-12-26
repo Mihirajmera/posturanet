@@ -83,6 +83,26 @@ def test_an_unreadable_scan_is_a_failure_not_zero_findings(tmp_path: Path) -> No
         wild._checkov("git --version", tmp_path)  # any program that doesn't print JSON
 
 
+@pytest.mark.parametrize(
+    ("after", "ok"),
+    [([], True), (["ssh"], False), (["ssh_2"], False), (["other"], True)],
+    ids=["clean", "still-open", "new-sibling-open", "was-open-before"],
+)
+def test_the_rescan_covers_rules_the_fix_adds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, after: list[str], ok: bool
+) -> None:
+    def hit(where: str, name: str) -> dict[str, str]:
+        resource = f"aws_security_group_rule.{name}"
+        return {"file_path": f"/{where}/a.tf", "resource": resource, "check_id": "CKV_AWS_24"}
+
+    before = [hit("0-before", "ssh"), hit("0-before", "other")]
+    monkeypatch.setattr(wild, "_checkov", lambda *_: before + [hit("0", n) for n in after])
+    row = wild.Row("o/n", "CKV_AWS_24", "security group", "aws_security_group_rule.ssh", "/a", 1)
+    row.outcome = "FIXED"
+    wild._rescan("checkov", tmp_path, [row])
+    assert row.rescan_ok is ok
+
+
 def test_validate_fix_restores_the_module(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     module, patched = tmp_path / "m", tmp_path / "p"
     module.mkdir()

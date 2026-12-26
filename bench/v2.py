@@ -50,7 +50,8 @@ def rivals(d: dict[str, Any]) -> list[str]:
         "",
         "`python -m bench.gate_rivals` · The same changes judged by PosturaNet and Checkov. "
         "Checkov blocks when a change adds a failed check. The gate was fixed against the "
-        "development set, so only the held-out set is a fair test. *Exposure checks* is a list of "
+        "development set, so only the held-out and hard sets are a fair test. "
+        "*Exposure checks* is a list of "
         f"{len(d['exposure_checks'])} rules about open ports, public data and broad IAM.",
         "",
     ]
@@ -70,14 +71,16 @@ def rivals(d: dict[str, Any]) -> list[str]:
                     f"| {len(r['false_blocks'])}/{r['safe']} |"
                 )
         lines.append("")
-    held = d["sets"]["held-out"]["contenders"]
-    for name in ("PosturaNet", "Checkov, exposure checks"):
-        for r in held[name]["rates"]:
-            missed = ", ".join(f"`{c}`" for c in r["missed"]) or "none"
-            false = ", ".join(f"`{c}`" for c in r["false_blocks"]) or "none"
-            lines.append(
-                f"- Held-out, **{name}**, {r['mode']}, missed: {missed}. False blocks: {false}."
-            )
+    for label in ("held-out", "hard"):
+        held = d["sets"].get(label, {"contenders": {}})["contenders"]
+        for name in ("PosturaNet", "Checkov, exposure checks"):
+            for r in held.get(name, {"rates": []})["rates"]:
+                missed = ", ".join(f"`{c}`" for c in r["missed"]) or "none"
+                false = ", ".join(f"`{c}`" for c in r["false_blocks"]) or "none"
+                lines.append(
+                    f"- {label.capitalize()}, **{name}**, {r['mode']}, missed: {missed}. "
+                    f"False blocks: {false}."
+                )
     return [*lines, ""]
 
 
