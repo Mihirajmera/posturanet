@@ -1,14 +1,16 @@
 """Security group ingress rules as data, and parsing of inline `ingress {}` blocks.
 
-R1 supports inline `ingress` blocks whose values are literals. Anything else that could
-change the effective rules (dynamic blocks, variables, separate rule resources, source
-security groups or prefix lists on an open rule) stops the run instead of being guessed.
+Supports inline `ingress` blocks whose values are literals, or variables and locals the caller
+resolves (`expand`). Anything else that could change the effective rules (dynamic blocks, other
+expressions, source security groups or prefix lists on an open rule) stops the run instead of
+being guessed.
 """
 
 from __future__ import annotations
 
 import ipaddress
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -103,6 +105,7 @@ class IngressBlock:
     ipv6_cidr_blocks: list[str]
     description: str | None
     extras: dict[str, str] = field(default_factory=dict)  # other attributes, raw text
+    refs: dict[str, str] = field(default_factory=dict)  # raw text of values set by var or local
 
     def rules(self) -> list[Rule]:
         proto = norm_proto(self.protocol)
@@ -140,8 +143,15 @@ _STRING = re.compile(r'"((?:[^"\\$%]|%(?!\{)|\\.)*)"')
 _NUMBER = re.compile(r'"?(-?\d+)"?')  # Terraform accepts "22" for a number
 
 
-def parse_security_group(file: Path, line: int, rtype: str, name: str) -> SecurityGroupSource:
-    """The group's inline ingress. Separate rule resources are in `synth/rule_resources.py`."""
+def parse_security_group(
+    file: Path,
+    line: int,
+    rtype: str,
+    name: str,
+    expand: Callable[[str], str] = lambda raw: raw,
+) -> SecurityGroupSource:
+    """The group's inline ingress. Separate rule resources are in `synth/rule_resources.py`.
+    `expand` replaces references in a value's source text (`locate.modules.Values`)."""
     text = file.read_text(encoding="utf-8")
     start = offset_of_line(text, line)
     brace, end = block_span(text, start)
@@ -172,7 +182,7 @@ def parse_security_group(file: Path, line: int, rtype: str, name: str) -> Securi
             continue
         b_open, b_end = block_span(text, m.start())
         inner = text[b_open + 1 : b_end - 1]
-        blocks.append(_parse_block(inner, m.start(), b_end, m.group(1), file.parent))
+        blocks.append(_parse_block(inner, m.start(), b_end, m.group(1), file.parent, expand))
         pos = b_end
     return SecurityGroupSource(file, text, start, end, blocks)
 
@@ -217,7 +227,9 @@ def _strip_comments(body: str) -> str:
     return "\n".join(out)
 
 
-def _parse_block(body: str, start: int, end: int, indent: str, directory: Path) -> IngressBlock:
+def _parse_block(
+    body: str, start: int, end: int, indent: str, directory: Path, expand: Callable[[str], str]
+) -> IngressBlock:
     clean = _strip_comments(body)
     if "/*" in clean:
         raise StageStop("fix", "block comments inside an ingress block are not supported in R1")
@@ -227,9 +239,12 @@ def _parse_block(body: str, start: int, end: int, indent: str, directory: Path) 
         stop = matches[i + 1].start() if i + 1 < len(matches) else len(clean)
         values[m.group(1)] = clean[m.end() : stop].strip()
 
+    known = {"from_port", "to_port", "protocol", "cidr_blocks", "ipv6_cidr_blocks", "description"}
+    literal = {k: expand(v) for k, v in values.items() if k in known}
+
     def number(key: str) -> int:
         raw = values.get(key, "")
-        m = _NUMBER.fullmatch(raw)
+        m = _NUMBER.fullmatch(literal.get(key, ""))
         if not m:
             raise _non_literal(key, raw, directory)
         return int(m.group(1))
@@ -238,7 +253,7 @@ def _parse_block(body: str, start: int, end: int, indent: str, directory: Path) 
         raw = values.get(key)
         if raw is None:
             return None
-        m = _STRING.fullmatch(raw)
+        m = _STRING.fullmatch(literal[key])
         if not m:
             raise _non_literal(key, raw, directory)
         return m.group(1)
@@ -247,16 +262,15 @@ def _parse_block(body: str, start: int, end: int, indent: str, directory: Path) 
         raw = values.get(key)
         if raw is None:
             return []
-        if not (raw.startswith("[") and raw.endswith("]")):
+        if not (literal[key].startswith("[") and literal[key].endswith("]")):
             raise _non_literal(key, raw, directory)
-        inner = raw[1:-1]
+        inner = literal[key][1:-1]
         items = _STRING.findall(inner)
         leftover = _STRING.sub("", inner).replace(",", "").strip()
         if leftover:
             raise _non_literal(key, raw, directory)
         return items
 
-    known = {"from_port", "to_port", "protocol", "cidr_blocks", "ipv6_cidr_blocks", "description"}
     protocol = string("protocol")
     if protocol is None:
         raise _non_literal("protocol", "", directory)
@@ -271,6 +285,7 @@ def _parse_block(body: str, start: int, end: int, indent: str, directory: Path) 
         ipv6_cidr_blocks=strings("ipv6_cidr_blocks"),
         description=string("description"),
         extras={k: v for k, v in values.items() if k not in known},
+        refs={k: values[k] for k, v in literal.items() if v != values[k]},
     )
 
 
