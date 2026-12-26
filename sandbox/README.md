@@ -56,6 +56,14 @@ Use `--format json` and keep the output of every run; those records are the test
 - **Plan permissions.** If `terraform plan` fails with AccessDenied under the read-only role, note the action; that's the input for a narrower customer policy.
 - **Anything that stops.** STOPPED is a valid answer, but record the reason: each one is either correct fail-closed behavior or a bug.
 
+## Without an AWS account
+`ci/smoke.sh` applies this folder to [moto](https://docs.getmoto.org), a local AWS mock, then runs the fix with a real `terraform plan`, applies it and checks that `0.0.0.0/0` is gone. It costs nothing and runs in CI. The flow logs are a fixture, so it tests the mechanics, not the evidence.
+```bash
+pip install -e . "moto[server]==5.2.7"      # from the PosturaNet repo root
+MOTO_IAM_LOAD_MANAGED_POLICIES=true moto_server -p 5055 &
+bash sandbox/ci/smoke.sh                    # on Windows, set PYTHONUTF8=1 first
+```
+
 ## Clean up
 ```bash
 terraform destroy -var trusted_principal_arn=<same as apply>

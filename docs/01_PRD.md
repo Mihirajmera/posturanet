@@ -218,7 +218,7 @@ The goal: every security finding, from any tool, ends in an owned, tiered, track
 ### Synthesis
 - **FR-18** Calculate the minimal SG ingress rule set satisfying `must_allow` and `must_deny` (Z3), within AWS rule quotas.
 - **FR-19** *(planned, not built)* Prefer deterministic templates. Use the customer's own LLM only for long-tail cases, and always within policy and validation. Today every fix and explanation is deterministic and no LLM is called.
-- **FR-20** Output a Terraform diff limited to the target resource.
+- **FR-20** Output a Terraform diff limited to the target resource. A source, port or protocol set through a variable or local is followed to its literal when nothing in the repo can give it another value and the live rules match; the fix writes the new sources on the resource and leaves the variable alone (#116).
 
 ### Attribute fixes
 - **FR-48** For controls in `configfix/catalog.json`, set literal attributes on the located resource in place, with no usage evidence or contract, because the catalog only holds settings that remove no access or traffic. Each row names the control, resource type, changes (`set`, `at_least`, `one_of`, `includes`), preconditions (`when`) and scope (`resource`, or `account` for the one resource of that type in state). Fail closed on non-literal values, `dynamic` or repeated blocks, heredocs, `lifecycle.ignore_changes` covering the attribute, `count`/`for_each` instances, and code that already complies (drift). Validation: guardrails, fmt, init/validate, plan scope, re-check of the edited code, and a plan check that the planned values meet the control and nothing else on the target changes. A row is added only with a round-trip test and a real `terraform fmt` pass.

@@ -423,7 +423,7 @@ Offline export (`--evidence-file`): `{"account", "window": {"from", "to"}, "buck
   - deny: ∀ d ∈ must_deny, ∀ r: use_r → ¬overlap_beyond_allowed(r, d)
   - quota: Σ use_r ≤ rules_quota − rules_not_in_scope
 - **Objective (Optimize, lexicographic):** minimize total exposed addresses, then the number of rules.
-- **Result:** the rule set → `hcl_render.py` rewrites only the target's `ingress` blocks; `rule_resources.py` rewrites only the open `aws_vpc_security_group_ingress_rule` and `aws_security_group_rule` resources (#115), keeping the repo's style (inline vs separate resources, descriptions).
+- **Result:** the rule set → `hcl_render.py` rewrites only the target's `ingress` blocks; `rule_resources.py` rewrites only the open `aws_vpc_security_group_ingress_rule` and `aws_security_group_rule` resources (#115), keeping the repo's style (inline vs separate resources, descriptions). Values set by `var.x` or `local.x` are read by `locate/modules.py` `Values` (#116): one declaration, no override, `.tf.json` or `.tofu` file in the module, no tfvars file that sets it, and no module call outside the tree being read. A value set outside the repo (`TF_VAR_x`, `-var`) shows as a difference from the state and the plan's live rules, which stops the fix. Only the fix uses `Values`; the gate doesn't.
 - **UNSAT** → StageStop ("observed traffic needs rules that would violate must_deny: …").
 
 ### 8.2 IAM least privilege (R3)
@@ -584,6 +584,8 @@ Copy code in. **Don't import from `postura-backend`.** Keep a header comment `# 
 | Terraform | fixture repos under `tests/fixtures/tf/*` with local state | Locator, plan scope, render style |
 | Integration (nightly) | Real AWS sandbox on credits | End-to-end on a live SG with traffic generators |
 | Benchmark | `bench/` | PosturaNet vs baseline fixes on 35 synthetic SG, S3 and IAM cases with written ground truth: outages, unneeded stops, scope (`python -m bench`, verdicts pinned in `tests/unit/test_bench.py`) |
+| Replay | `replay/` | Real attack traffic (Hornet 40, not in the repo) plus synthetic legit users: legit sources blocked, captured sources still allowed (`python -m replay.hornet40`) |
+| Mock AWS smoke | `sandbox/ci/smoke.sh` + moto | Fix, real `terraform plan`, apply, clean plan. Mechanics only: no real flow logs |
 
 **Release gate:** zero wrongly-reported-safe results across unit, property, integration and benchmark.
 
