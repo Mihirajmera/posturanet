@@ -79,6 +79,7 @@ def test_separate_rule_resources_cannot_bypass_the_contract(
 ) -> None:
     _with_contract(tmp_repo, flows_path, sg_finding_path)
     config, _ = load_config(tmp_repo)
+    config.contracts.exposure = False  # only the contract is under test
     group = plan_for([OPEN_22], _rules(SOURCES))
     group["resource_changes"][0]["change"]["before"]["id"] = "sg-0abc"
     # By id: the group itself is unchanged; a separate rule reopens SSH to the world.

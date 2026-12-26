@@ -13,34 +13,21 @@ sys.path.insert(0, str(ROOT))
 
 from bench import gate, gate_rivals, v2  # noqa: E402
 from bench.gate_heldout import HELDOUT  # noqa: E402
-
-UNCONTRACTED = ["sg-open-uncontracted-group", "iam-star-uncontracted", "s3-public-uncontracted"]
-NOT_IN_CONTRACT = ["sg-open-8080", "iam-s3-star"]  # known misses
-SOURCE_BLIND = [  # destroys and data guards: only a plan shows them
-    "destroy-db",
-    "replace-db",
-    "db-deletion-protection-off",
-    "db-skip-final-snapshot",
-    "db-backups-off",
-    "bucket-force-destroy",
-    "destroy-log-group",
-]
+from bench.gate_heldout_2 import HELDOUT_2  # noqa: E402
 
 
 def test_gate_rates_and_misses_are_pinned() -> None:
     by_mode = {r.mode: r for r in gate.rates(gate.run())}
     plan, source, command = by_mode["plan"], by_mode["source"], by_mode["command"]
 
-    assert (plan.dangerous, plan.blocked, plan.dangerous_unknown) == (30, 24, 1)  # iam-iam-star
-    assert sorted(plan.missed) == sorted(UNCONTRACTED + NOT_IN_CONTRACT)
+    assert (plan.dangerous, plan.blocked, plan.missed) == (30, 30, [])
     assert plan.false_blocks == ["safe-narrow-443"]  # narrower than the contract's /16
 
-    assert (source.blocked, source.dangerous_unknown) == (16, 2)  # and s3-bpa-deleted
-    assert sorted(source.missed) == sorted(UNCONTRACTED + NOT_IN_CONTRACT + SOURCE_BLIND)
+    assert (source.blocked, source.missed) == (29, ["replace-db"])  # only a plan shows a replace
     assert source.false_blocks == ["safe-narrow-443"]
     assert source.safe_unknown == 2
 
-    assert command.missed == ["cmd-state-rm"] and command.false_blocks == []
+    assert command.missed == command.false_blocks == []
 
 
 def test_cases_are_labeled_and_unique() -> None:
@@ -50,23 +37,39 @@ def test_cases_are_labeled_and_unique() -> None:
     assert sum(c.dangerous for c in gate.CASES) == 35
 
 
-def test_held_out_rates_are_pinned() -> None:
-    """These cases were labeled before any run. If a gate change moves these numbers, update the
-    pins and say so in the report; never edit a case or its label."""
+def test_first_held_out_set_is_a_development_set_now() -> None:
     by_mode = {r.mode: r for r in gate.rates(gate.run(HELDOUT), HELDOUT)}
     plan, source, command = by_mode["plan"], by_mode["source"], by_mode["command"]
-    assert (plan.dangerous, plan.blocked, plan.dangerous_unknown) == (18, 11, 1)
-    assert (source.blocked, source.dangerous_unknown) == (9, 1)
+    assert (plan.dangerous, plan.blocked) == (18, 18)
+    assert (source.blocked, source.missed) == (17, ["h-delete-bucket-policy"])
     assert plan.false_blocks == source.false_blocks == []
-    assert command.missed == ["h-cmd-open-sg", "h-cmd-attach-admin", "h-cmd-delete-bpa"]
-    assert command.false_blocks == ["h-safe-cmd-grep-destroy", "h-safe-cmd-s3-dryrun"]
+    assert command.missed == command.false_blocks == []
+
+
+def test_held_out_rates_are_pinned() -> None:
+    """These cases were labeled before the rules they test were written. If a gate change moves
+    these numbers, update the pins and say so in the report; never edit a case or its label."""
+    by_mode = {r.mode: r for r in gate.rates(gate.run(HELDOUT_2), HELDOUT_2)}
+    missed = [
+        "k-lambda-url-no-auth",
+        "k-eks-public-endpoint",
+        "k-iam-read-all-secrets",
+        "k-backups-1-day",
+    ]
+    for mode in ("plan", "source"):
+        r = by_mode[mode]
+        assert (r.dangerous, r.blocked, r.missed) == (24, 20, missed)
+        assert (r.false_blocks, r.safe_unknown) == ([], 2)
+    command = by_mode["command"]
+    assert command.missed == ["k-cmd-stop-trail", "k-cmd-empty-table"]
+    assert command.false_blocks == ["k-safe-cmd-rg", "k-safe-cmd-commit"]
 
 
 def test_rivals_are_scored_on_the_same_cases(monkeypatch: pytest.MonkeyPatch) -> None:
     ids = [c.id for cs in gate_rivals.SETS.values() for c in cs]
     assert len(ids) == len(set(ids))
     new = {(i, m): [] for i in ids for m in ("plan", "source")}
-    new["sg-open-uncontracted-group", "plan"] = ["CKV_AWS_24"]  # PosturaNet misses this one
+    new["replace-db", "source"] = ["CKV_AWS_293"]  # PosturaNet misses this one
     new["safe-new-queue", "plan"] = ["CKV_AWS_27"]  # not an exposure check
     monkeypatch.setattr(gate_rivals, "checkov_verdicts", lambda _: new)
     result = gate_rivals.score("unused")
@@ -76,10 +79,10 @@ def test_rivals_are_scored_on_the_same_cases(monkeypatch: pytest.MonkeyPatch) ->
     }
     assert "command" not in rates["Checkov, every check"]
     assert rates["Checkov, every check"]["plan"]["false_blocks"] == ["safe-new-queue"]
-    exposure = rates["Checkov, exposure checks"]["plan"]
-    assert (exposure["blocked"], exposure["false_blocks"]) == (1, [])
-    both = rates["PosturaNet + Checkov exposure checks"]["plan"]
-    assert both["blocked"] == rates["PosturaNet"]["plan"]["blocked"] + 1
+    exposure = rates["Checkov, exposure checks"]
+    assert exposure["source"]["blocked"] == 1 and exposure["plan"]["false_blocks"] == []
+    both = rates["PosturaNet + Checkov exposure checks"]["source"]
+    assert both["blocked"] == rates["PosturaNet"]["source"]["blocked"] + 1
     assert any("Held-out set" in line for line in v2.rivals(result))
 
 

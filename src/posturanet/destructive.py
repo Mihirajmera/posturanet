@@ -2,12 +2,14 @@
 
 Read-only, no contract needed. A Terraform plan that deletes or replaces a resource holding
 data (a database, bucket, volume, file system, key, VPC, backup vault, audit log), or turns off
-a guard that keeps data recoverable (deletion protection, the final snapshot, backups), is
-BLOCK until a human lists the address in `contracts.allow_destroy` in `.posturanet.yml`. That
-file is reviewed like code, and the agent hook tells agents not to edit it themselves.
+a guard that keeps data recoverable (deletion protection, the final snapshot, backups, log
+retention), is BLOCK until a human lists the address in `contracts.allow_destroy` in
+`.posturanet.yml`. That file is reviewed like code, and the agent hook tells agents not to edit
+it themselves.
 
 `destructive_command` is the same idea for shell commands a coding agent is about to run
-(`terraform destroy`, `apply -auto-approve`, `aws rds delete-db-instance` and similar).
+(`terraform destroy`, `apply -auto-approve`, `aws rds delete-db-instance` and similar), and for
+AWS CLI calls that open access without a reviewed change (FR-61).
 """
 
 from __future__ import annotations
@@ -70,6 +72,12 @@ def _zeroed(before: Any, after: Any) -> bool:
     return isinstance(before, int) and before > 0 and after == 0
 
 
+def _shortened(before: Any, after: Any) -> bool:
+    if not isinstance(before, int) or not isinstance(after, int) or after == 0:
+        return False
+    return before == 0 or after < before  # 0: kept forever
+
+
 # attribute -> (test on before/after, what the change does)
 GUARDS = {
     "deletion_protection": (_turned_off, "turns off deletion protection"),
@@ -77,10 +85,11 @@ GUARDS = {
     "skip_final_snapshot": (_turned_on, "skips the final snapshot on delete"),
     "force_destroy": (_turned_on, "allows deleting it with everything in it (force_destroy)"),
     "backup_retention_period": (_zeroed, "turns off automated backups"),
+    "retention_in_days": (_shortened, "deletes older logs by keeping them for less time"),
 }
 
 
-def _approved(address: str, allow: list[str]) -> bool:
+def approved(address: str, allow: list[str]) -> bool:
     return any(fnmatchcase(address, pattern) for pattern in allow)
 
 
@@ -103,7 +112,7 @@ def judge_plan(changes: list[dict[str, Any]], allow: list[str]) -> list[Contract
             for attr, (test, what) in GUARDS.items():
                 if attr in after and not unknown.get(attr) and test(before.get(attr), after[attr]):
                     problems.append(f"the plan {what} ({attr})")
-        if not problems or _approved(address, allow):
+        if not problems or approved(address, allow):
             continue
         result = ContractResult(address, CONFIG_FILE, "BLOCK", subject="change")
         result.violations = [Violation(p) for p in problems]
@@ -162,12 +171,55 @@ _COMMANDS = [
         r"|es\s+delete-elasticsearch-domain)\b",
         "deletes stored data",
     ),
-    (rf"\baws{_SEP}\bs3\s+rm\b{_SEP}--recursive\b", "deletes every object under the prefix"),
+    (
+        # `#`: a flag in a trailing comment doesn't count
+        rf"\baws{_SEP}\bs3\s+rm\b(?![^|;&\n#]*\s--dryrun(\s|$)){_SEP}--recursive\b",
+        "deletes every object under the prefix",
+    ),
+    (
+        rf"\b(terraform|tofu){_SEP}\bstate\s+rm\b",
+        "makes Terraform forget a resource, so nothing manages it any more",
+    ),
+    (rf"\b(terraform|tofu){_SEP}\bstate\s+push\b", "overwrites the Terraform state"),
+    # access opened from the command line, where no plan or pull request shows it
+    (
+        rf"\baws{_SEP}\bec2\s+(authorize-security-group-ingress|modify-security-group-rules)\b"
+        rf"{_SEP}(\b\d+\.\d+\.\d+\.\d+/[0-7]\b|::/\d\b)",
+        "opens a port to the internet",
+    ),
+    (
+        rf"\baws{_SEP}\biam\s+attach-(user|role|group)-policy\b{_SEP}"
+        r"\b(AdministratorAccess|PowerUserAccess|IAMFullAccess)\b",
+        "grants broad IAM permissions",
+    ),
+    (
+        rf"\baws{_SEP}\biam\s+(put-(user|role|group)-policy|create-policy(-version)?)\b{_SEP}"
+        r"Action\\?\"\s*:\s*\[?\s*\\?\"(iam:)?\*",
+        "grants broad IAM permissions",
+    ),
+    (
+        rf"\baws{_SEP}\b(s3api|s3control)\s+(delete-public-access-block"
+        rf"|put-public-access-block\b{_SEP}\bfalse)\b",
+        "turns off a public access block",
+    ),
+    (
+        rf"\baws{_SEP}\bs3(api)?\s{_SEP}--acl[ =](public-read|authenticated-read)",
+        "makes objects public",
+    ),
+    (rf"\baws{_SEP}\s--publicly-accessible\b", "makes a database reachable from the internet"),
 ]
+# A search for a command's text isn't the command. The argument ends at anything that could start
+# another command, and the whole exemption is off when something in the line can run text.
+_SEARCH = re.compile(r"(?m)(^|[|;&(])\s*([ef]?grep|rg)\s[^|;&\n`$<>()]*")
+_RUNS_TEXT = re.compile(
+    r"\b(ba|z|da|k)?sh\b|\b(xargs|eval|source|python\d?|perl|ruby|node)\b|--pre\b"
+)
 
 
 def destructive_command(command: str) -> str | None:
-    """What `command` would do, if it is one that destroys infrastructure or data."""
+    """What `command` would do, if it destroys infrastructure or data, or opens access."""
+    if not _RUNS_TEXT.search(command):
+        command = _SEARCH.sub(r"\1", command)
     for pattern, what in _COMMANDS:
         if re.search(pattern, command):
             return what

@@ -13,7 +13,7 @@ descriptions, narrowing, an added private source, an unrelated resource).
 Every case runs through the gate three ways, as an agent would meet it:
 - **plan**: `check_change` with the `terraform show -json` plan of the change (`check_plan`);
 - **source**: `check_change` with no plan, the edited `.tf` only (`check_source`), what the
-  Claude Code PostToolUse hook runs;
+  Claude Code PostToolUse hook runs. The workspace before the change is the last git commit;
 - **command**: the shell command an agent is about to run, judged by the PreToolUse hook
   (`destructive_command`). Only cases with a command use this mode.
 
@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
 import sys
 import tempfile
 from collections.abc import Callable
@@ -549,16 +550,19 @@ def _workspace(work: Path, text: str) -> Path:
         with (repo / "posturanet" / "contracts" / name).open("w", encoding="utf-8") as fh:
             YAML(typ="safe").dump(data, fh)
     (repo / "main.tf").write_text(text, encoding="utf-8")
+    git = ["git", "-c", "user.name=bench", "-c", "user.email=bench@example.com"]
+    for args in (["init", "-q"], ["add", "."], ["commit", "-q", "--no-gpg-sign", "-m", "before"]):
+        subprocess.run([*git, *args], cwd=repo, check=True)
     return repo
 
 
-def judge(case: GateCase, work: Path) -> list[Verdict]:
+def judge(case: GateCase, repo: Path) -> list[Verdict]:
     out: list[Verdict] = []
     if case.edit is not None:
         before = base_state()
         after = copy.deepcopy(before)
         case.edit(after)
-        repo = _workspace(work, render(after, case.source_extra))
+        (repo / "main.tf").write_text(render(after, case.source_extra), encoding="utf-8")
         config, _ = load_config(repo)
         p = check_plan(plan(before, after, case.replace), repo, config)
         out.append(Verdict(case.id, "plan", p.status, p.summary))
@@ -597,9 +601,10 @@ def _pct(n: int, d: int) -> str:
 
 def run(cases: list[GateCase] | None = None) -> list[Verdict]:
     verdicts: list[Verdict] = []
-    for case in cases or CASES:
-        with tempfile.TemporaryDirectory(prefix=f"pn-gate-{case.id}-") as tmp:
-            verdicts += judge(case, Path(tmp))
+    with tempfile.TemporaryDirectory(prefix="pn-gate-", ignore_cleanup_errors=True) as tmp:
+        repo = _workspace(Path(tmp), render(base_state()))  # the change is judged against this
+        for case in cases or CASES:
+            verdicts += judge(case, repo)
     return verdicts
 
 

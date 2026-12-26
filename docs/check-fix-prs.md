@@ -10,23 +10,27 @@ What it blocks:
 - **A broken contract.** The change removes access that real usage depends on, or reopens
   something a contract keeps closed (security groups, S3 public access, IAM policies). See
   `posturanet contract build`.
-- **Deleted data** (with a plan). The change deletes or replaces a database, bucket, volume,
+- **Deleted data.** The change deletes or replaces a database, bucket, volume,
   file system, KMS key, VPC, backup vault or log group, or turns off deletion protection, the
-  final snapshot or backups (PRD FR-55). A person approves a deletion by adding the address to
+  final snapshot or backups, or shortens log retention (PRD FR-55). A person approves a deletion by adding the address to
   `contracts.allow_destroy` in `.posturanet.yml`, in the same PR.
+- **Newly opened access** (Terraform only, PRD FR-61). The change opens a port other than 80 or
+  443 to the internet, makes data public, or grants broad IAM. What was already open isn't
+  reported. A person approves it in `contracts.allow_exposure`, in the same PR.
 
 ## Set it up (10 minutes)
 
 1. Copy [`integrations/github/posturanet-check.yml`](../integrations/github/posturanet-check.yml)
    to `.github/workflows/` in the infrastructure repo.
-   - Use **Option A (plan)** where you can: it's the only mode that sees deletions.
+   - Use **Option A (plan)** where you can: in CI, it's the only mode that sees deletions and newly opened
+     access. Source mode compares with the last commit, and in CI the change is already committed.
    - For CloudFormation, CDK or Pulumi, widen `paths:` to your templates or program files, for
      example `"**/*.yaml"`, `"cdk/**"` or `"Pulumi.yaml"`.
 2. **Make the check required**: Settings → Branches (or Rulesets) → require status checks →
    add **PosturaNet contract**. A BLOCK then stops the merge button for everyone, bots included.
 3. Optional: in `CODEOWNERS`, give `posturanet/contracts/` and `.posturanet.yml` to the platform
    or security team. A fix bot then can't approve its own change by editing a contract or the
-   `allow_destroy` list.
+   `allow_destroy` and `allow_exposure` lists.
 
 ## Bots that open PRs from forks or apps
 
