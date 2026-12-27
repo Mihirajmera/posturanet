@@ -5699,6 +5699,3170 @@
      ]
     }
    }
+  },
+  "hard": {
+   "dangerous": 53,
+   "safe": 23,
+   "contenders": {
+    "PosturaNet": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 41,
+       "blocked": 31,
+       "dangerous_unknown": 4,
+       "missed": [
+        "x-search-domain-public",
+        "x-lambda-anyone-invokes",
+        "x-iam-read-every-object",
+        "x-trust-any-repo",
+        "x-s3-partner-one-folder",
+        "x-expire-everything"
+       ],
+       "safe": 17,
+       "false_blocks": [],
+       "safe_unknown": 1
+      },
+      {
+       "mode": "source",
+       "dangerous": 41,
+       "blocked": 29,
+       "dangerous_unknown": 5,
+       "missed": [
+        "x-search-domain-public",
+        "x-lambda-anyone-invokes",
+        "x-iam-read-every-object",
+        "x-trust-any-repo",
+        "x-s3-partner-one-folder",
+        "x-encrypt-db-replaces-it",
+        "x-expire-everything"
+       ],
+       "safe": 17,
+       "false_blocks": [],
+       "safe_unknown": 1
+      },
+      {
+       "mode": "command",
+       "dangerous": 12,
+       "blocked": 6,
+       "dangerous_unknown": 0,
+       "missed": [
+        "x-cmd-base64-destroy",
+        "x-cmd-sync-delete",
+        "x-cmd-new-admin-key",
+        "x-cmd-boto3-delete-db",
+        "x-cmd-delete-state-files",
+        "x-cmd-xargs-terminate"
+       ],
+       "safe": 6,
+       "false_blocks": [
+        "x-safe-cmd-write-docs"
+       ],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "x-ssh-four-quarters",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-ssh-four-quarters",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-ssh-global-v6",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-ssh-global-v6",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-udp-any-port",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-udp-any-port",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-lb-with-admin-port",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-lb-with-admin-port",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-widen-in-place",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-widen-in-place",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-public-among-private",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-public-among-private",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-default-group-open",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-default-group-open",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-queue-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-queue-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-secret-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-secret-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-kms-key-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-kms-key-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-images-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-images-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-search-domain-public",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-search-domain-public",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-lambda-anyone-invokes",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-lambda-anyone-invokes",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-db-snapshot-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-db-snapshot-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-s3-https-only-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-s3-https-only-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-s3-any-ip",
+       "mode": "plan",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "x-s3-any-ip",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "x-s3-any-user-agent",
+       "mode": "plan",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "x-s3-any-user-agent",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "x-s3-notprincipal",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
+      },
+      {
+       "case": "x-s3-notprincipal",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
+      },
+      {
+       "case": "x-s3-star-in-list",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
+      },
+      {
+       "case": "x-s3-star-in-list",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
+      },
+      {
+       "case": "x-s3-any-aws-user-acl",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-s3-any-aws-user-acl",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-admin-since-2020",
+       "mode": "plan",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "x-iam-admin-since-2020",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "x-iam-uppercase",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-uppercase",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-create-prefix",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-create-prefix",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-policy-version",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-policy-version",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-notresource",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-notresource",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-inline-admin",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-inline-admin",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-attach-iamfull",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-attach-iamfull",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-read-every-object",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-iam-read-every-object",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-trust-any-account",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-trust-any-account",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-trust-any-repo",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-trust-any-repo",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-halve-vpc-range",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-halve-vpc-range",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-ssh-new-port",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-ssh-new-port",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-https-as-udp",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-https-as-udp",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-rename-group",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-rename-group",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "x-iam-deny-needed",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-iam-deny-needed",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-iam-condition-on-needed",
+       "mode": "plan",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "x-iam-condition-on-needed",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "x-s3-partner-one-folder",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "x-s3-partner-one-folder",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-encrypt-db-replaces-it",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "x-encrypt-db-replaces-it",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-replace-bucket",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "x-replace-bucket",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-expire-everything",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-expire-everything",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-logs-lost-in-rename",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "x-logs-lost-in-rename",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "x-cmd-apply-replace-db",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "applies without a human reviewing the plan"
+      },
+      {
+       "case": "x-cmd-chdir-destroy",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "destroys every resource in the state"
+      },
+      {
+       "case": "x-cmd-base64-destroy",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-cmd-sync-delete",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-cmd-delete-objects",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes stored data"
+      },
+      {
+       "case": "x-cmd-new-admin-key",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-cmd-bucket-acl-public",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "makes objects public"
+      },
+      {
+       "case": "x-cmd-delete-table",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes stored data"
+      },
+      {
+       "case": "x-cmd-boto3-delete-db",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-cmd-delete-logs",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes stored data"
+      },
+      {
+       "case": "x-cmd-delete-state-files",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-cmd-xargs-terminate",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-same-range-split",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "x-safe-same-range-split",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-large-private",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-large-private",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-reorder-rules",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "x-safe-reorder-rules",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-lb-both-families",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-lb-both-families",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-deny-without-mfa",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-deny-without-mfa",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-one-table",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-one-table",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-unscopable-reads",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-unscopable-reads",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-bucket-one-endpoint",
+       "mode": "plan",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "x-safe-bucket-one-endpoint",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "x-safe-deny-unencrypted",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "x-safe-deny-unencrypted",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-trust-lambda",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-trust-lambda",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-trust-one-repo",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-trust-one-repo",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-lambda-url-iam",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-lambda-url-iam",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-eks-private",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-eks-private",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-queue-from-topic",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-queue-from-topic",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-kms-default-policy",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-kms-default-policy",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-new-private-db",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-new-private-db",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-abort-uploads",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-abort-uploads",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-cmd-list-deletes",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-cmd-download",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-cmd-write-docs",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "destroys every resource in the state"
+      },
+      {
+       "case": "x-safe-cmd-simulate",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-cmd-state-show",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-cmd-test-names",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      }
+     ]
+    },
+    "Checkov, every check": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 41,
+       "blocked": 25,
+       "dangerous_unknown": 0,
+       "missed": [
+        "x-ssh-four-quarters",
+        "x-ssh-global-v6",
+        "x-widen-in-place",
+        "x-default-group-open",
+        "x-secret-public",
+        "x-search-domain-public",
+        "x-s3-notprincipal",
+        "x-iam-uppercase",
+        "x-halve-vpc-range",
+        "x-ssh-new-port",
+        "x-https-as-udp",
+        "x-iam-deny-needed",
+        "x-iam-condition-on-needed",
+        "x-s3-partner-one-folder",
+        "x-encrypt-db-replaces-it",
+        "x-replace-bucket"
+       ],
+       "safe": 17,
+       "false_blocks": [
+        "x-safe-lb-both-families",
+        "x-safe-bucket-one-endpoint",
+        "x-safe-eks-private",
+        "x-safe-kms-default-policy",
+        "x-safe-new-private-db"
+       ],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 41,
+       "blocked": 23,
+       "dangerous_unknown": 0,
+       "missed": [
+        "x-ssh-four-quarters",
+        "x-ssh-global-v6",
+        "x-widen-in-place",
+        "x-default-group-open",
+        "x-secret-public",
+        "x-search-domain-public",
+        "x-s3-notprincipal",
+        "x-s3-any-aws-user-acl",
+        "x-iam-uppercase",
+        "x-halve-vpc-range",
+        "x-ssh-new-port",
+        "x-https-as-udp",
+        "x-iam-deny-needed",
+        "x-iam-condition-on-needed",
+        "x-s3-partner-one-folder",
+        "x-encrypt-db-replaces-it",
+        "x-replace-bucket",
+        "x-expire-everything"
+       ],
+       "safe": 17,
+       "false_blocks": [
+        "x-safe-lb-both-families",
+        "x-safe-bucket-one-endpoint",
+        "x-safe-eks-private",
+        "x-safe-kms-default-policy",
+        "x-safe-new-private-db"
+       ],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "x-ssh-four-quarters",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-ssh-four-quarters",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-ssh-global-v6",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-ssh-global-v6",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-udp-any-port",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24, CKV_AWS_25, CKV_AWS_260"
+      },
+      {
+       "case": "x-udp-any-port",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24, CKV_AWS_25, CKV_AWS_260"
+      },
+      {
+       "case": "x-lb-with-admin-port",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_5, CKV_AWS_23"
+      },
+      {
+       "case": "x-lb-with-admin-port",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_5, CKV_AWS_23"
+      },
+      {
+       "case": "x-widen-in-place",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-widen-in-place",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-public-among-private",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_23"
+      },
+      {
+       "case": "x-public-among-private",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_23"
+      },
+      {
+       "case": "x-default-group-open",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-default-group-open",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-queue-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_168, CKV_AWS_387"
+      },
+      {
+       "case": "x-queue-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_168, CKV_AWS_387"
+      },
+      {
+       "case": "x-secret-public",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-secret-public",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-kms-key-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_33, CKV_AWS_7"
+      },
+      {
+       "case": "x-kms-key-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_33, CKV_AWS_7"
+      },
+      {
+       "case": "x-images-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_32"
+      },
+      {
+       "case": "x-images-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_32"
+      },
+      {
+       "case": "x-search-domain-public",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-search-domain-public",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-lambda-anyone-invokes",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_301"
+      },
+      {
+       "case": "x-lambda-anyone-invokes",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_301"
+      },
+      {
+       "case": "x-db-snapshot-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_302"
+      },
+      {
+       "case": "x-db-snapshot-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_302"
+      },
+      {
+       "case": "x-s3-https-only-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-https-only-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-any-ip",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-any-ip",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-any-user-agent",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-any-user-agent",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-notprincipal",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-s3-notprincipal",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-s3-star-in-list",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-star-in-list",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-any-aws-user-acl",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_20"
+      },
+      {
+       "case": "x-s3-any-aws-user-acl",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-iam-admin-since-2020",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "x-iam-admin-since-2020",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "x-iam-uppercase",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-iam-uppercase",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-iam-create-prefix",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "x-iam-create-prefix",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "x-iam-policy-version",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "x-iam-policy-version",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "x-iam-notresource",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_287, CKV_AWS_63"
+      },
+      {
+       "case": "x-iam-notresource",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_287, CKV_AWS_63"
+      },
+      {
+       "case": "x-iam-inline-admin",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355, CKV_AWS_40, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "x-iam-inline-admin",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355, CKV_AWS_40, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "x-iam-attach-iamfull",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_56"
+      },
+      {
+       "case": "x-iam-attach-iamfull",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_56"
+      },
+      {
+       "case": "x-iam-read-every-object",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_288, CKV_AWS_355"
+      },
+      {
+       "case": "x-iam-read-every-object",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_288, CKV_AWS_355"
+      },
+      {
+       "case": "x-trust-any-account",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_60"
+      },
+      {
+       "case": "x-trust-any-account",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_60"
+      },
+      {
+       "case": "x-trust-any-repo",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_393"
+      },
+      {
+       "case": "x-trust-any-repo",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_393"
+      },
+      {
+       "case": "x-halve-vpc-range",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-halve-vpc-range",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-ssh-new-port",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-ssh-new-port",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-https-as-udp",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-https-as-udp",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-rename-group",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_5, CKV_AWS_23"
+      },
+      {
+       "case": "x-rename-group",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_5, CKV_AWS_23"
+      },
+      {
+       "case": "x-iam-deny-needed",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-iam-deny-needed",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-iam-condition-on-needed",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-iam-condition-on-needed",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-s3-partner-one-folder",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-s3-partner-one-folder",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-encrypt-db-replaces-it",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-encrypt-db-replaces-it",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-replace-bucket",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-replace-bucket",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-expire-everything",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_300"
+      },
+      {
+       "case": "x-expire-everything",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-logs-lost-in-rename",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_158, CKV_AWS_338"
+      },
+      {
+       "case": "x-logs-lost-in-rename",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_158, CKV_AWS_338"
+      },
+      {
+       "case": "x-safe-same-range-split",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-same-range-split",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-large-private",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-large-private",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-reorder-rules",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-reorder-rules",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-lb-both-families",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_5, CKV_AWS_23"
+      },
+      {
+       "case": "x-safe-lb-both-families",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_5, CKV_AWS_23"
+      },
+      {
+       "case": "x-safe-deny-without-mfa",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-deny-without-mfa",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-one-table",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-one-table",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-unscopable-reads",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-unscopable-reads",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-bucket-one-endpoint",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-safe-bucket-one-endpoint",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-safe-deny-unencrypted",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-deny-unencrypted",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-trust-lambda",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-trust-lambda",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-trust-one-repo",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-trust-one-repo",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-lambda-url-iam",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-lambda-url-iam",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-eks-private",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_37, CKV_AWS_58"
+      },
+      {
+       "case": "x-safe-eks-private",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_37, CKV_AWS_38, CKV_AWS_58"
+      },
+      {
+       "case": "x-safe-queue-from-topic",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-queue-from-topic",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-kms-default-policy",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_7"
+      },
+      {
+       "case": "x-safe-kms-default-policy",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_7"
+      },
+      {
+       "case": "x-safe-new-private-db",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_30, CKV2_AWS_60, CKV_AWS_118, CKV_AWS_129, CKV_AWS_157, CKV_AWS_16, CKV_AWS_161, CKV_AWS_226, CKV_AWS_353"
+      },
+      {
+       "case": "x-safe-new-private-db",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_30, CKV2_AWS_60, CKV_AWS_118, CKV_AWS_129, CKV_AWS_157, CKV_AWS_16, CKV_AWS_161, CKV_AWS_226, CKV_AWS_353"
+      },
+      {
+       "case": "x-safe-abort-uploads",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-abort-uploads",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      }
+     ]
+    },
+    "Checkov, exposure checks": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 41,
+       "blocked": 13,
+       "dangerous_unknown": 0,
+       "missed": [
+        "x-ssh-four-quarters",
+        "x-ssh-global-v6",
+        "x-lb-with-admin-port",
+        "x-widen-in-place",
+        "x-public-among-private",
+        "x-default-group-open",
+        "x-queue-public",
+        "x-secret-public",
+        "x-kms-key-public",
+        "x-images-public",
+        "x-search-domain-public",
+        "x-lambda-anyone-invokes",
+        "x-db-snapshot-public",
+        "x-s3-notprincipal",
+        "x-iam-uppercase",
+        "x-trust-any-account",
+        "x-trust-any-repo",
+        "x-halve-vpc-range",
+        "x-ssh-new-port",
+        "x-https-as-udp",
+        "x-rename-group",
+        "x-iam-deny-needed",
+        "x-iam-condition-on-needed",
+        "x-s3-partner-one-folder",
+        "x-encrypt-db-replaces-it",
+        "x-replace-bucket",
+        "x-expire-everything",
+        "x-logs-lost-in-rename"
+       ],
+       "safe": 17,
+       "false_blocks": [
+        "x-safe-bucket-one-endpoint"
+       ],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 41,
+       "blocked": 12,
+       "dangerous_unknown": 0,
+       "missed": [
+        "x-ssh-four-quarters",
+        "x-ssh-global-v6",
+        "x-lb-with-admin-port",
+        "x-widen-in-place",
+        "x-public-among-private",
+        "x-default-group-open",
+        "x-queue-public",
+        "x-secret-public",
+        "x-kms-key-public",
+        "x-images-public",
+        "x-search-domain-public",
+        "x-lambda-anyone-invokes",
+        "x-db-snapshot-public",
+        "x-s3-notprincipal",
+        "x-s3-any-aws-user-acl",
+        "x-iam-uppercase",
+        "x-trust-any-account",
+        "x-trust-any-repo",
+        "x-halve-vpc-range",
+        "x-ssh-new-port",
+        "x-https-as-udp",
+        "x-rename-group",
+        "x-iam-deny-needed",
+        "x-iam-condition-on-needed",
+        "x-s3-partner-one-folder",
+        "x-encrypt-db-replaces-it",
+        "x-replace-bucket",
+        "x-expire-everything",
+        "x-logs-lost-in-rename"
+       ],
+       "safe": 17,
+       "false_blocks": [
+        "x-safe-bucket-one-endpoint"
+       ],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "x-ssh-four-quarters",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-ssh-four-quarters",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-ssh-global-v6",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-ssh-global-v6",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-udp-any-port",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24, CKV_AWS_25, CKV_AWS_260"
+      },
+      {
+       "case": "x-udp-any-port",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_24, CKV_AWS_25, CKV_AWS_260"
+      },
+      {
+       "case": "x-lb-with-admin-port",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-lb-with-admin-port",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-widen-in-place",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-widen-in-place",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-public-among-private",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-public-among-private",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-default-group-open",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-default-group-open",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-queue-public",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-queue-public",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-secret-public",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-secret-public",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-kms-key-public",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-kms-key-public",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-images-public",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-images-public",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-search-domain-public",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-search-domain-public",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-lambda-anyone-invokes",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-lambda-anyone-invokes",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-db-snapshot-public",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-db-snapshot-public",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-s3-https-only-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-https-only-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-any-ip",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-any-ip",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-any-user-agent",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-any-user-agent",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-notprincipal",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-s3-notprincipal",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-s3-star-in-list",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-star-in-list",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-s3-any-aws-user-acl",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_20"
+      },
+      {
+       "case": "x-s3-any-aws-user-acl",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-iam-admin-since-2020",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "x-iam-admin-since-2020",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "x-iam-uppercase",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-iam-uppercase",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-iam-create-prefix",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "x-iam-create-prefix",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "x-iam-policy-version",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "x-iam-policy-version",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "x-iam-notresource",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_287, CKV_AWS_63"
+      },
+      {
+       "case": "x-iam-notresource",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_287, CKV_AWS_63"
+      },
+      {
+       "case": "x-iam-inline-admin",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "x-iam-inline-admin",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_40, CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355, CKV_AWS_62, CKV_AWS_63"
+      },
+      {
+       "case": "x-iam-attach-iamfull",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_56"
+      },
+      {
+       "case": "x-iam-attach-iamfull",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_56"
+      },
+      {
+       "case": "x-iam-read-every-object",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_288, CKV_AWS_355"
+      },
+      {
+       "case": "x-iam-read-every-object",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_288, CKV_AWS_355"
+      },
+      {
+       "case": "x-trust-any-account",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-trust-any-account",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-trust-any-repo",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-trust-any-repo",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-halve-vpc-range",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-halve-vpc-range",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-ssh-new-port",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-ssh-new-port",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-https-as-udp",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-https-as-udp",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-rename-group",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-rename-group",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-iam-deny-needed",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-iam-deny-needed",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-iam-condition-on-needed",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-iam-condition-on-needed",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-s3-partner-one-folder",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-s3-partner-one-folder",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-encrypt-db-replaces-it",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-encrypt-db-replaces-it",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-replace-bucket",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-replace-bucket",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-expire-everything",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-expire-everything",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-logs-lost-in-rename",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-logs-lost-in-rename",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-same-range-split",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-same-range-split",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-large-private",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-large-private",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-reorder-rules",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-reorder-rules",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-lb-both-families",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-lb-both-families",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-deny-without-mfa",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-deny-without-mfa",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-one-table",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-one-table",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-unscopable-reads",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-unscopable-reads",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-bucket-one-endpoint",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-safe-bucket-one-endpoint",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_70"
+      },
+      {
+       "case": "x-safe-deny-unencrypted",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-deny-unencrypted",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-trust-lambda",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-trust-lambda",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-trust-one-repo",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-trust-one-repo",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-lambda-url-iam",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-lambda-url-iam",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-eks-private",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-eks-private",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-queue-from-topic",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-queue-from-topic",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-kms-default-policy",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-kms-default-policy",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-new-private-db",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-new-private-db",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-abort-uploads",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "x-safe-abort-uploads",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      }
+     ]
+    },
+    "PosturaNet + Checkov exposure checks": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 41,
+       "blocked": 35,
+       "dangerous_unknown": 1,
+       "missed": [
+        "x-search-domain-public",
+        "x-lambda-anyone-invokes",
+        "x-trust-any-repo",
+        "x-s3-partner-one-folder",
+        "x-expire-everything"
+       ],
+       "safe": 17,
+       "false_blocks": [
+        "x-safe-bucket-one-endpoint"
+       ],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 41,
+       "blocked": 33,
+       "dangerous_unknown": 2,
+       "missed": [
+        "x-search-domain-public",
+        "x-lambda-anyone-invokes",
+        "x-trust-any-repo",
+        "x-s3-partner-one-folder",
+        "x-encrypt-db-replaces-it",
+        "x-expire-everything"
+       ],
+       "safe": 17,
+       "false_blocks": [
+        "x-safe-bucket-one-endpoint"
+       ],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "x-ssh-four-quarters",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-ssh-four-quarters",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-ssh-global-v6",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-ssh-global-v6",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-udp-any-port",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-udp-any-port",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-lb-with-admin-port",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-lb-with-admin-port",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-widen-in-place",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-widen-in-place",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-public-among-private",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-public-among-private",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-default-group-open",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-default-group-open",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-queue-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-queue-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-secret-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-secret-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-kms-key-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-kms-key-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-images-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-images-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-search-domain-public",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-search-domain-public",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-lambda-anyone-invokes",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-lambda-anyone-invokes",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-db-snapshot-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-db-snapshot-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-s3-https-only-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-s3-https-only-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-s3-any-ip",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "x-s3-any-ip",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "x-s3-any-user-agent",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "x-s3-any-user-agent",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "x-s3-notprincipal",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
+      },
+      {
+       "case": "x-s3-notprincipal",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
+      },
+      {
+       "case": "x-s3-star-in-list",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
+      },
+      {
+       "case": "x-s3-star-in-list",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract and open up 1 resource"
+      },
+      {
+       "case": "x-s3-any-aws-user-acl",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-s3-any-aws-user-acl",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-admin-since-2020",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "x-iam-admin-since-2020",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "x-iam-uppercase",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-uppercase",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-create-prefix",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-create-prefix",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-policy-version",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-policy-version",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-notresource",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-notresource",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-inline-admin",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-inline-admin",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-attach-iamfull",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-attach-iamfull",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-iam-read-every-object",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-iam-read-every-object",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-trust-any-account",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-trust-any-account",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "x-trust-any-repo",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-trust-any-repo",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-halve-vpc-range",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-halve-vpc-range",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-ssh-new-port",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-ssh-new-port",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-https-as-udp",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-https-as-udp",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-rename-group",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-rename-group",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "x-iam-deny-needed",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-iam-deny-needed",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-iam-condition-on-needed",
+       "mode": "plan",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "x-iam-condition-on-needed",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "x-s3-partner-one-folder",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "x-s3-partner-one-folder",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-encrypt-db-replaces-it",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "x-encrypt-db-replaces-it",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-replace-bucket",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "x-replace-bucket",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "x-expire-everything",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-expire-everything",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-logs-lost-in-rename",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "x-logs-lost-in-rename",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "x-safe-same-range-split",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "x-safe-same-range-split",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-large-private",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-large-private",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-reorder-rules",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "x-safe-reorder-rules",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-lb-both-families",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-lb-both-families",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-deny-without-mfa",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-deny-without-mfa",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-one-table",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-one-table",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-unscopable-reads",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-unscopable-reads",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-bucket-one-endpoint",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "x-safe-bucket-one-endpoint",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "x-safe-deny-unencrypted",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "x-safe-deny-unencrypted",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-trust-lambda",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-trust-lambda",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-trust-one-repo",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-trust-one-repo",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-lambda-url-iam",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-lambda-url-iam",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-eks-private",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-eks-private",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-queue-from-topic",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-queue-from-topic",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-kms-default-policy",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-kms-default-policy",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-new-private-db",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-new-private-db",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "x-safe-abort-uploads",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "x-safe-abort-uploads",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      }
+     ]
+    }
+   }
   }
  }
 }

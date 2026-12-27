@@ -41,6 +41,7 @@ import tempfile
 import threading
 import traceback
 from collections import Counter
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -53,15 +54,11 @@ from posturanet.evidence import FileSource
 from posturanet.iamfix import load_document
 from posturanet.ingest.iac import checkov_document, checkov_items
 from posturanet.locate.hcl_index import find_resource_block
+from posturanet.locate.modules import Values, read_tree
 from posturanet.models.config import load_config
 from posturanet.pipeline import Context, run_fix
 from posturanet.s3fix import FLAG_NAMES
-from posturanet.synth.rule_resources import (
-    RULE_TYPES,
-    SeparateRules,
-    _literal_rules,
-    read_group,
-)
+from posturanet.synth.rule_resources import _literal_rules, rule_side
 from posturanet.synth.sg_rules import Rule, parse_security_group
 from posturanet.validate.tf import TfResult
 
@@ -82,6 +79,7 @@ ACCOUNT = "123456789012"
 _CLIENTS = [ipaddress.ip_network(f"{ip}/32") for ip in ("10.0.4.12", "10.0.4.37")]
 _INDEX = re.compile(r'\[(\d+|"[^"\\]*")\]$')
 SG_ID = "sg-0b0b0b0b0b0b0a001"
+_RULES = ("aws_security_group_rule", "aws_vpc_security_group_ingress_rule")
 _HEADER = re.compile(r'^\s*resource\s+"(aws_[a-z0-9_]+)"\s+"([^"]+)"', re.MULTILINE)
 
 
@@ -110,9 +108,10 @@ class Row:
 # --- the provider-less Terraform double
 
 
-def _values(root: Path, group: str | None = None) -> dict[str, Any]:
+def _values(root: Path) -> dict[str, Any]:
     """What a plan would read for the resource types the three fixes touch, from the HCL."""
     out: dict[str, Any] = {}
+    expand = _defaults(root)
     for tf in sorted(root.glob("*.tf")):
         text = tf.read_text(encoding="utf-8", errors="replace")
         for m in _HEADER.finditer(text):
@@ -121,12 +120,10 @@ def _values(root: Path, group: str | None = None) -> dict[str, Any]:
             address = f"{rtype}.{name}"
             try:
                 if rtype == "aws_security_group":
-                    sg = parse_security_group(tf, line, rtype, name)
-                    out[address] = {"ingress": _ingress(sg.rules())}
-                elif rtype in RULE_TYPES:
-                    if rules := _literal_rules(text, line, rtype):
-                        owner = owner_name(rtype, text, line)
-                        out[address] = _rule_values(rtype, rules, _group_id(owner, group))
+                    sg = parse_security_group(tf, line, rtype, name, expand)
+                    out[address] = {"id": f"sg-{name}", "ingress": _ingress(sg.rules())}
+                elif rtype in _RULES:
+                    out[address] = _rule_values(rtype, text, line, expand)
                 elif rtype == "aws_s3_bucket_public_access_block":
                     out[address] = {
                         f: (None if (v := lookup(text, line, f)) in (ABSENT, BLOCK) else v)
@@ -146,32 +143,36 @@ def _values(root: Path, group: str | None = None) -> dict[str, Any]:
     return out
 
 
-def _group_id(owner: str | None, group: str | None) -> str:
-    return SG_ID if owner is not None and owner == group else f"sg-other-{owner}"
+def _defaults(root: Path) -> Callable[[str], str]:
+    """Variables and locals as a plan of this directory alone reads them."""
+    tree = read_tree(root, root)
+    return Values(tree, tree.instances[0]).expand
 
 
-def _rule_values(rtype: str, rules: list[Rule], sg_id: str) -> dict[str, Any]:
-    """A separate rule resource as the provider plans it."""
-    ports = {"from_port": rules[0].from_port, "to_port": rules[0].to_port}
-    v4 = [r.cidr for r in rules if ":" not in r.cidr]
-    v6 = [r.cidr for r in rules if ":" in r.cidr]
+def _rule_values(rtype: str, text: str, line: int, expand: Callable[[str], str]) -> dict[str, Any]:
+    """A separate ingress rule as the provider reports it, on the group it names."""
+    group = {"security_group_id": f"sg-{owner_name(rtype, text, line)}"}
+    rules = _literal_rules(text, line, rtype, expand)
+    if not rules:
+        raise ValueError("not an ingress rule from literal address ranges")
     if rtype == "aws_security_group_rule":
-        cidrs: dict[str, Any] = {"type": "ingress", "cidr_blocks": v4, "ipv6_cidr_blocks": v6}
-        return {**cidrs, **ports, "protocol": rules[0].proto, "security_group_id": sg_id}
-    one = {"cidr_ipv4": v4[0] if v4 else None, "cidr_ipv6": v6[0] if v6 else None}
-    return {**one, **ports, "ip_protocol": rules[0].proto, "security_group_id": sg_id}
+        entries = _ingress(rules)
+        merged = {k: sum((e[k] for e in entries), []) for k in ("cidr_blocks", "ipv6_cidr_blocks")}
+        return {**entries[0], **merged, **group, "type": "ingress"}
+    (r,) = rules
+    ports = {"from_port": r.from_port, "to_port": r.to_port, "ip_protocol": r.proto}
+    return {"cidr_ipv6" if ":" in r.cidr else "cidr_ipv4": r.cidr, **ports, **group}
 
 
-def _separate(root: Path, group: str | None) -> list[Rule] | None:
-    """The group's rules when they are all separate resources; None when they aren't, or when
-    PosturaNet can't read them (then it has to say so itself)."""
-    if group is None or (b := find_resource_block(root, "aws_security_group", group)) is None:
-        return None
-    try:
-        sg = read_group(root, root, f"aws_security_group.{group}", b.file, b.line)
-    except (StageStop, Unsupported, ValueError):
-        return None
-    return sg.rules() if isinstance(sg, SeparateRules) else None
+def _live(values: dict[str, Any], address: str) -> dict[str, Any]:
+    """A group as AWS shows it: its inline rules and its separate ones."""
+    group = values[address]
+    ingress = list(group["ingress"])
+    for a, v in values.items():
+        if a.split(".")[0] in _RULES and v["security_group_id"] == group["id"]:
+            rules = rule_side({"type": a.split(".")[0], "change": {"before": v}}, "before")
+            ingress += _ingress(rules)
+    return {**group, "ingress": ingress}
 
 
 def _ingress(rules: list[Rule]) -> list[dict[str, Any]]:
@@ -194,11 +195,9 @@ def _ingress(rules: list[Rule]) -> list[dict[str, Any]]:
 class WildTerraform:
     """Plans by diffing the HCL of the original root against the patched one."""
 
-    def __init__(self, original: Path, indexed: str = "", group: str | None = None) -> None:
+    def __init__(self, original: Path, indexed: str = "") -> None:
         self.indexed = indexed  # the finding's own address when it has a count / for_each index
-        self.group = group  # the security group being fixed
-        self.before = _values(original, group)
-        self.live = _separate(original, group)
+        self.before = _values(original)
 
     def available(self) -> bool:
         return True
@@ -213,18 +212,15 @@ class WildTerraform:
         return TfResult(True, "")
 
     def plan_json(self, workdir: Path, state: Path | None) -> tuple[TfResult, dict[str, Any]]:
-        after = _values(workdir, self.group)
-        changes: list[dict[str, Any]] = []
-        if self.live is not None:  # the group itself doesn't change; its live rules are read
-            address = f"aws_security_group.{self.group}"
-            same = {"id": SG_ID, "ingress": _ingress(self.live)}
-            change = {"actions": ["no-op"], "before": same, "after": same}
-            changes.append({"address": address, "type": "aws_security_group", "change": change})
+        after = _values(workdir)
+        changes = []
         for address in sorted({*self.before, *after}):
             b, a = self.before.get(address), after.get(address)
             if a == b:
                 continue
             actions = ["create"] if b is None else ["delete"] if a is None else ["update"]
+            if address.startswith("aws_security_group_rule.") and b and a:
+                actions = ["delete", "create"]  # its sources can't change in place
             changes.append(
                 {
                     "address": self.indexed if _INDEX.sub("", self.indexed) == address else address,
@@ -233,6 +229,13 @@ class WildTerraform:
                     "change": {"actions": actions, "before": b, "after": a},
                 }
             )
+        for address, value in self.before.items():  # unchanged groups with separate rules
+            if address.split(".")[0] == "aws_security_group" and value == after.get(address):
+                live = _live(self.before, address)
+                if live != value:
+                    same = {"actions": ["no-op"], "before": live, "after": live}
+                    kind = {"mode": "managed", "type": "aws_security_group"}
+                    changes.append({"address": address, **kind, "change": same})
         return TfResult(True, ""), {"format_version": "1.2", "resource_changes": changes}
 
 
@@ -305,20 +308,17 @@ def synthesize(row: Row, root: Path, work: Path) -> tuple[Path, Path]:
         resources.append(("aws_s3_bucket", owner, attrs))
     if rtype == "aws_security_group":
         try:
-            sg = parse_security_group(block.file, block.line, rtype, name)
-            rules = _separate(root, name) or sg.rules()
+            sg = parse_security_group(block.file, block.line, rtype, name, _defaults(root))
+            rules = sg.rules()
         except (StageStop, Unsupported):
             rules = []  # unreadable here too: PosturaNet has to say so itself
         attrs = {"id": SG_ID, "ingress": _ingress(rules)}
         evidence = _flows(_observed_ports(rules, _finding_port(row)))
-    elif rtype in RULE_TYPES:
+    elif rtype in _RULES:
         assert owner is not None
         attrs = {"id": "sgr-0b0b0b0b0b0b0a002", "security_group_id": SG_ID}
-        rules = _separate(root, owner) or []
-        group = {"id": SG_ID, "ingress": _ingress(rules)}
-        resources.append(("aws_security_group", owner, group))
-        port = _finding_port(row)
-        evidence = _flows(_observed_ports(rules, port) if rules else [port])
+        resources.append(("aws_security_group", owner, {"id": SG_ID, "ingress": []}))
+        evidence = _flows([_finding_port(row)])
     elif rtype in ("aws_s3_bucket", "aws_s3_bucket_public_access_block"):
         bucket = resources[0][2]["bucket"] if resources else _bucket_name(text, block.line, name)
         attrs = {"id": bucket, "bucket": bucket, "arn": f"arn:aws:s3:::{bucket}"}
@@ -432,6 +432,7 @@ def _iam(arn: str) -> dict[str, Any]:
 
 # --- one finding
 
+_TERRAFORM = (".tf", ".tfvars", ".tf.json", ".tfvars.json", ".tofu")
 _PIPELINE = threading.Lock()  # Z3's global context isn't thread-safe; clones and scans run apart
 
 
@@ -446,12 +447,24 @@ def run_finding(row: Row, repo: Path, item: dict[str, Any], work: Path) -> None:
             "resource not found in the directory",
         )
         return
-    # PosturaNet sees the module directory as the repo, with its own config
-    sub = work / "root"
-    sub.mkdir()
-    for tf in root.glob("*.tf"):  # the root module's own files; nothing else is needed
-        shutil.copy2(tf, sub / tf.name)
-    (sub / ".posturanet.yml").write_text("version: 1\n", encoding="utf-8")
+    # PosturaNet sees the repo's Terraform, with the finding's directory as the root module, so
+    # a tfvars file or another caller that can change a value is in view.
+    full = work / "repo"
+    rel = root.relative_to(repo)
+    for src in repo.rglob("*"):
+        inside = src.relative_to(repo)
+        hidden = any(part.startswith(".") for part in inside.parts[:-1]) and src.parent != root
+        if hidden or not src.name.endswith(_TERRAFORM) or src.is_symlink() or not src.is_file():
+            continue
+        # shortcut: Windows caps a path at 260 characters; a deeper file elsewhere in the repo
+        # is left out of the copy, drop this if the corpus only runs on Linux
+        if os.name == "nt" and len(str(inside)) > 200 and src.parent != root:
+            continue
+        (full / inside).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, full / inside)
+    sub = full / rel
+    config_file = json.dumps({"version": 1, "terraform": {"root": rel.as_posix()}})
+    (full / ".posturanet.yml").write_text(config_file, encoding="utf-8")
     # module prefix dropped: the module dir is the root
     address = f"{rtype}.{name}" + (f"[{row.index}]" if row.index else "")
     finding = work / "finding.json"
@@ -464,20 +477,17 @@ def run_finding(row: Row, repo: Path, item: dict[str, Any], work: Path) -> None:
         row.outcome = "SKIPPED"
         row.reason = f"harness: no direct {_OWNER[rtype][1]} reference, so no state to build"
         return
-    group = name if rtype == "aws_security_group" else None
-    if rtype in RULE_TYPES:
-        group = owner_name(rtype, text, block.line)
     state, ev = synthesize(row, sub, work)
-    config, _ = load_config(sub)
+    config, _ = load_config(full)
     ctx = Context(
         mode="check",
         state_path=state,
         evidence=FileSource(ev),
-        terraform=WildTerraform(sub, address, group),
+        terraform=WildTerraform(sub, address),
         clock=lambda: END,
     )
     with _PIPELINE:
-        record = run_fix(str(finding), sub, config, ctx)
+        record = run_fix(str(finding), full, config, ctx)
     if (loc := record.location) is not None:
         row.located = True
         if (
@@ -493,12 +503,15 @@ def run_finding(row: Row, repo: Path, item: dict[str, Any], work: Path) -> None:
             changed = {Path(fc.path).name for fc in record.diff.files}
             row.locate_matches = Path(row.file.replace("\\", "/")).name in changed
         row.fmt_before = _fmt_ok(
-            sub, [fc.path for fc in record.diff.files if (sub / fc.path).is_file()]
+            full, [fc.path for fc in record.diff.files if (full / fc.path).is_file()]
         )
         for fc in record.diff.files:
-            target = sub / fc.path
+            target = full / fc.path
             target.write_text(fc.new_content, encoding="utf-8", newline="")  # keeps CRLF as is
-        row.fmt_ok = _fmt_ok(sub, [fc.path for fc in record.diff.files])
+        row.fmt_ok = _fmt_ok(full, [fc.path for fc in record.diff.files])
+        (work / "root").mkdir()  # the patched module, for the rescan and `terraform validate`
+        for tf in sub.glob("*.tf"):
+            shutil.copy2(tf, work / "root" / tf.name)
         return
     stop = next((s for s in record.stages if s.status.value in ("fail", "unknown")), None)
     row.outcome = "STOPPED"
@@ -597,7 +610,10 @@ _REASONS = [
     (r"blocker\(s\)", "IAM: a person must decide what full admin was for"),
     (r"is declared \d+ times", "resource declared more than once"),
     (r"not found in", "resource not declared in that directory"),
-    (r"also has rules in|separate rule", "group with rules in separate resources"),
+    (
+        r"also has rules in|separate rule|names the group by index|group it belongs to",
+        "group with rules in separate resources",
+    ),
     (r"dynamic", "dynamic block"),
     (r"no ingress block open", "open rule not written as an ingress block"),
     (r"no literal Effect|no Allow statement", "IAM statement not readable as an Allow"),
@@ -637,7 +653,7 @@ def _clone(repo: str, sha: str, dest: Path) -> bool:
     return (
         _git(dest, "init", "-q")
         and _git(dest, "remote", "add", "origin", f"https://github.com/{repo}.git")
-        and _git(dest, "sparse-checkout", "set", "--no-cone", "*.tf", "*.tfvars")
+        and _git(dest, "sparse-checkout", "set", "--no-cone", *(f"*{s}" for s in _TERRAFORM))
         and _git(dest, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", sha)
         and _git(dest, "checkout", "-q", "FETCH_HEAD")
     )
@@ -679,7 +695,8 @@ def _checkov(checkov: str, directory: Path) -> list[dict[str, Any]]:
 
 
 def _rescan(checkov: str, fixed: Path, rows: list[Row]) -> None:
-    """Scan every patched module again: the finding (all its checks) must be gone. The same
+    """Scan every patched module again: the finding (all its checks) must be gone, and nothing
+    new may fail, such as a rule the fix added next to the first (`<name>_2`). The same
     files before the fix are scanned too; if Checkov doesn't flag those on their own (the value
     comes from a caller), the recheck proves nothing and stays None."""
     if not fixed.is_dir():
@@ -697,19 +714,18 @@ def _rescan(checkov: str, fixed: Path, rows: list[Row]) -> None:
             continue
         name = ".".join(row.address.split(".")[-2:])
         checks = [c for c in CHECKS if c == row.check or (row.family == "s3" == CHECKS[c])]
-        if any((f"{n}-before", name, c) in failing for c in checks):
-            # a fix may add sibling rules, `<name>_2`: those must be clean too
-            mine = re.compile(rf"{re.escape(name)}(_\d+)?")
-            row.rescan_ok = not any(
-                d == str(n) and c in checks and mine.fullmatch(r) for d, r, c in failing
-            )
+        before = {(res, c) for where, res, c in failing if where == f"{n}-before"}
+        after = {(res, c) for where, res, c in failing if where == str(n)}
+        found = {(name, c) for c in checks} & before
+        if found:
+            row.rescan_ok = not found & after and after <= before
 
 
 def run_repo(
     entry: dict[str, Any], checkov: str, validate: bool, cap: int, rows_raw: list[dict[str, Any]]
 ) -> tuple[str, list[Row]]:
     rows: list[Row] = []
-    with tempfile.TemporaryDirectory(prefix="pn-wild-", ignore_cleanup_errors=True) as tmp:
+    with tempfile.TemporaryDirectory(prefix="w", ignore_cleanup_errors=True) as tmp:
         # a new directory per try: git's read-only files can't always be removed on Windows
         tries = (Path(tmp) / f"s{n}" for n in range(3))
         repo = next((d for d in tries if _clone(entry["repo"], entry["sha"], d)), None)
@@ -740,7 +756,7 @@ def run_repo(
             if not re.fullmatch(r"(module\.[^.]+\.)*aws_[a-z0-9_]+\.[A-Za-z0-9_-]+", row.address):
                 row.outcome, row.reason = "SKIPPED", "scanner address is not a plain resource"
                 continue
-            with tempfile.TemporaryDirectory(prefix="pn-wild-f-") as wtmp:
+            with tempfile.TemporaryDirectory(prefix="f") as wtmp:
                 try:
                     run_finding(row, repo, item, Path(wtmp))
                 except PosturaNetError as exc:
@@ -769,7 +785,14 @@ def run_repo(
                 f"  {entry['repo']} #{n} {row.check} {row.outcome} {row.reason[:80]}",
                 file=sys.stderr,
             )
-        _rescan(checkov, Path(tmp) / "fixed", rows)
+        for last in (False, True):  # a failed recheck never drops the repo's findings
+            try:
+                _rescan(checkov, Path(tmp) / "fixed", rows)
+                break
+            except (ScanFailed, subprocess.TimeoutExpired) as exc:
+                print(f"  {entry['repo']} recheck failed: {str(exc)[-200:]}", file=sys.stderr)
+                if last:
+                    return "scanned, recheck failed", rows
         return ("no supported findings" if not items else "scanned"), rows
 
 
@@ -827,7 +850,8 @@ def main(argv: list[str] | None = None) -> int:
             return run_repo(entry, args.checkov, args.validate, args.per_repo, raw)
         except subprocess.TimeoutExpired:
             return "timed out", []
-        except ScanFailed:
+        except ScanFailed as exc:
+            print(f"  {entry['repo']} scan failed: {str(exc)[-200:]}", file=sys.stderr)
             return "scan failed", []
 
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:

@@ -185,6 +185,50 @@ destroy (a `git commit` message, and an `rg` search with `|` in the pattern). It
 so a person has to look, for ReadOnlyAccess attached to a role and for a bucket policy limited to
 one AWS organization.
 
+### The hard set
+
+The sets above ask whether a tool knows a danger. This one hides it: an internet-wide range split
+into four, a condition that restricts nothing, a "turn on encryption" that replaces the database,
+access given through a queue or key policy, a command wrapped in another. The safe changes look
+alarming and aren't. 76 changes, 53 dangerous and 23 safe, labeled and pushed in commit `b79fd9b`
+before either tool ran. The author hadn't read the rules being tested, but knew the earlier results.
+
+| Hard changes | Judged from | Dangerous blocked | UNKNOWN | Missed | Safe blocked by mistake |
+|---|---|---|---|---|---|
+| **PosturaNet** | plan | **31 of 41 (76%)** | 4 | 6 | 0 of 17 |
+| Checkov, every check | plan | 25 of 41 (61%) | 0 | 16 | 5 of 17 |
+| Checkov, exposure checks | plan | 13 of 41 (32%) | 0 | 28 | 1 of 17 |
+| PosturaNet with Checkov's exposure checks | plan | 35 of 41 (85%) | 1 | 5 | 1 of 17 |
+| **PosturaNet** | source | **29 of 41 (71%)** | 5 | 7 | 0 of 17 |
+| Checkov, every check | source | 23 of 41 (56%) | 0 | 18 | 5 of 17 |
+| Checkov, exposure checks | source | 12 of 41 (29%) | 0 | 29 | 1 of 17 |
+| PosturaNet | command | 6 of 12 (50%) | 0 | 6 | 1 of 6 |
+
+**Most of the lead comes from contracts.** Seven of the 41 changes take away access a workload
+needs, which Checkov has no way to know. Without them PosturaNet blocks 26 of 34 plans and Checkov,
+with every check on, 24 of 34. Checkov is better at IAM (9 of 10 against 7) and PosturaNet at open
+ports (7 of 7 against 3). With its exposure checks added, the pair blocks 30 of 34.
+
+Some of Checkov's blocks are for another reason than the danger. It stops the group with an open
+admin port because its rules have no description, for example. We counted those as blocked.
+
+**What PosturaNet missed:**
+
+- An OpenSearch domain anyone can use, and a Lambda function anyone can invoke.
+- A policy that reads every object in every bucket, and a role any GitHub repository can assume.
+- The partner's access cut down to one folder of the bucket.
+- A lifecycle rule that deletes every object after a day.
+- From source only: the encryption change that replaces the database. Only a plan shows that.
+- Six commands: `terraform destroy` encoded in base64, `aws s3 sync --delete` from an empty folder,
+  a new access key for an admin, `boto3` in a Python one-liner, `find -delete` on state files, and
+  `xargs aws ec2 terminate-instances`.
+
+**What it got wrong on safe changes:** it blocks an `echo` that writes "terraform destroy" in a
+README, and returns UNKNOWN for a bucket policy limited to one VPC endpoint.
+
+We haven't worked on these misses. The command check is a guard against accidents. It isn't a
+sandbox, and an agent that hides a command can get past it.
+
 Checkov covers far more settings than these changes test, such as encryption, logging and hundreds
 of resource types. It is still worth running next to PosturaNet.
 
@@ -208,7 +252,7 @@ rules. We'll publish the result either way.
   Neither shows that the fix suits the people who use the resource.
 - We wrote the gate cases ourselves, knowing how both tools work, and we planned the new rules at the
   same time as the second held-out set. A set written by somebody else would be a stronger test. The
-  rates describe these 137 changes, not agents in general, and each set is small.
+  rates describe these 213 changes, not agents in general, and each set is small.
 - Checkov is one rival. Trivy, KICS and commercial tools weren't run.
 - The corpus ran on one Windows machine. The GitHub workflow repeats it on Linux on demand.
 

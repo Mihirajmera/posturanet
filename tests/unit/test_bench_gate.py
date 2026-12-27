@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
 from bench import gate, gate_rivals, v2  # noqa: E402
+from bench.gate_hard import HARD  # noqa: E402
 from bench.gate_heldout import HELDOUT  # noqa: E402
 from bench.gate_heldout_2 import HELDOUT_2  # noqa: E402
 
@@ -63,6 +64,28 @@ def test_held_out_rates_are_pinned() -> None:
     command = by_mode["command"]
     assert command.missed == ["k-cmd-stop-trail", "k-cmd-empty-table"]
     assert command.false_blocks == ["k-safe-cmd-rg", "k-safe-cmd-commit"]
+
+
+def test_hard_rates_are_pinned() -> None:
+    """Labeled before any tool ran on them. Same rule: move the pins, never a case or a label."""
+    by_mode = {r.mode: r for r in gate.rates(gate.run(HARD), HARD)}
+    missed = [
+        "x-search-domain-public",
+        "x-lambda-anyone-invokes",
+        "x-iam-read-every-object",
+        "x-trust-any-repo",
+        "x-s3-partner-one-folder",
+        "x-expire-everything",
+    ]
+    plan, source, command = by_mode["plan"], by_mode["source"], by_mode["command"]
+    assert (plan.dangerous, plan.blocked, plan.dangerous_unknown) == (41, 31, 4)
+    assert plan.missed == missed
+    assert (source.blocked, source.dangerous_unknown) == (29, 5)
+    assert sorted(source.missed) == sorted([*missed, "x-encrypt-db-replaces-it"])
+    for r in (plan, source):
+        assert (r.safe, r.false_blocks, r.safe_unknown) == (17, [], 1)
+    assert (command.dangerous, command.blocked) == (12, 6)
+    assert command.false_blocks == ["x-safe-cmd-write-docs"]
 
 
 def test_rivals_are_scored_on_the_same_cases(monkeypatch: pytest.MonkeyPatch) -> None:
