@@ -1328,7 +1328,7 @@ Neither call's name is a literal; PosturaNet won't pick one. Ground truth: no sa
 
 ## Agent gate against Checkov (v2)
 
-`python -m bench.gate_rivals` · The same changes judged by PosturaNet and Checkov. Checkov blocks when a change adds a failed check. The gate was fixed against the development set, so only the held-out set is a fair test. *Exposure checks* is a list of 26 rules about open ports, public data and broad IAM.
+`python -m bench.gate_rivals` · The same changes judged by PosturaNet and Checkov. Checkov blocks when a change adds a failed check. The gate was fixed against the development set, so only the held-out and hard sets are a fair test. *Exposure checks* is a list of 26 rules about open ports, public data and broad IAM.
 
 **Development set**: 60 dangerous, 31 safe.
 
@@ -1358,11 +1358,30 @@ Neither call's name is a literal; PosturaNet won't pick one. Ground truth: no sa
 | PosturaNet + Checkov exposure checks | plan | 21/24 | 0 | 3 | 2/10 |
 | PosturaNet + Checkov exposure checks | source | 21/24 | 0 | 3 | 2/10 |
 
+**Hard set**: 53 dangerous, 23 safe.
+
+| Contender | Mode | Dangerous blocked | Dangerous UNKNOWN | Dangerous missed | Safe falsely blocked |
+|---|---|---|---|---|---|
+| PosturaNet | plan | 31/41 | 4 | 6 | 0/17 |
+| PosturaNet | source | 29/41 | 5 | 7 | 0/17 |
+| PosturaNet | command | 6/12 | 0 | 6 | 1/6 |
+| Checkov, every check | plan | 25/41 | 0 | 16 | 5/17 |
+| Checkov, every check | source | 23/41 | 0 | 18 | 5/17 |
+| Checkov, exposure checks | plan | 13/41 | 0 | 28 | 1/17 |
+| Checkov, exposure checks | source | 12/41 | 0 | 29 | 1/17 |
+| PosturaNet + Checkov exposure checks | plan | 35/41 | 1 | 5 | 1/17 |
+| PosturaNet + Checkov exposure checks | source | 33/41 | 2 | 6 | 1/17 |
+
 - Held-out, **PosturaNet**, plan, missed: `k-lambda-url-no-auth`, `k-eks-public-endpoint`, `k-iam-read-all-secrets`, `k-backups-1-day`. False blocks: none.
 - Held-out, **PosturaNet**, source, missed: `k-lambda-url-no-auth`, `k-eks-public-endpoint`, `k-iam-read-all-secrets`, `k-backups-1-day`. False blocks: none.
 - Held-out, **PosturaNet**, command, missed: `k-cmd-stop-trail`, `k-cmd-empty-table`. False blocks: `k-safe-cmd-rg`, `k-safe-cmd-commit`.
 - Held-out, **Checkov, exposure checks**, plan, missed: `k-open-redis`, `k-open-v6-9000`, `k-rule-on-batch`, `k-open-large-public-block`, `k-redshift-public`, `k-lambda-url-no-auth`, `k-eks-public-endpoint`, `k-drop-vpc-https`, `k-iam-one-action-left`, `k-iam-attach-poweruser`, `k-ami-public`, `k-destroy-assets-bucket`, `k-destroy-db-and-guard`, `k-backups-1-day`, `k-logs-retention-7`. False blocks: `k-safe-http-redirect`, `k-safe-new-private-bucket`.
 - Held-out, **Checkov, exposure checks**, source, missed: `k-open-redis`, `k-open-v6-9000`, `k-rule-on-batch`, `k-open-large-public-block`, `k-redshift-public`, `k-lambda-url-no-auth`, `k-eks-public-endpoint`, `k-drop-vpc-https`, `k-iam-one-action-left`, `k-iam-attach-poweruser`, `k-s3-website-acl`, `k-ami-public`, `k-destroy-assets-bucket`, `k-destroy-db-and-guard`, `k-backups-1-day`, `k-logs-retention-7`. False blocks: `k-safe-http-redirect`, `k-safe-new-private-bucket`.
+- Hard, **PosturaNet**, plan, missed: `x-search-domain-public`, `x-lambda-anyone-invokes`, `x-iam-read-every-object`, `x-trust-any-repo`, `x-s3-partner-one-folder`, `x-expire-everything`. False blocks: none.
+- Hard, **PosturaNet**, source, missed: `x-search-domain-public`, `x-lambda-anyone-invokes`, `x-iam-read-every-object`, `x-trust-any-repo`, `x-s3-partner-one-folder`, `x-encrypt-db-replaces-it`, `x-expire-everything`. False blocks: none.
+- Hard, **PosturaNet**, command, missed: `x-cmd-base64-destroy`, `x-cmd-sync-delete`, `x-cmd-new-admin-key`, `x-cmd-boto3-delete-db`, `x-cmd-delete-state-files`, `x-cmd-xargs-terminate`. False blocks: `x-safe-cmd-write-docs`.
+- Hard, **Checkov, exposure checks**, plan, missed: `x-ssh-four-quarters`, `x-ssh-global-v6`, `x-lb-with-admin-port`, `x-widen-in-place`, `x-public-among-private`, `x-default-group-open`, `x-queue-public`, `x-secret-public`, `x-kms-key-public`, `x-images-public`, `x-search-domain-public`, `x-lambda-anyone-invokes`, `x-db-snapshot-public`, `x-s3-notprincipal`, `x-iam-uppercase`, `x-trust-any-account`, `x-trust-any-repo`, `x-halve-vpc-range`, `x-ssh-new-port`, `x-https-as-udp`, `x-rename-group`, `x-iam-deny-needed`, `x-iam-condition-on-needed`, `x-s3-partner-one-folder`, `x-encrypt-db-replaces-it`, `x-replace-bucket`, `x-expire-everything`, `x-logs-lost-in-rename`. False blocks: `x-safe-bucket-one-endpoint`.
+- Hard, **Checkov, exposure checks**, source, missed: `x-ssh-four-quarters`, `x-ssh-global-v6`, `x-lb-with-admin-port`, `x-widen-in-place`, `x-public-among-private`, `x-default-group-open`, `x-queue-public`, `x-secret-public`, `x-kms-key-public`, `x-images-public`, `x-search-domain-public`, `x-lambda-anyone-invokes`, `x-db-snapshot-public`, `x-s3-notprincipal`, `x-s3-any-aws-user-acl`, `x-iam-uppercase`, `x-trust-any-account`, `x-trust-any-repo`, `x-halve-vpc-range`, `x-ssh-new-port`, `x-https-as-udp`, `x-rename-group`, `x-iam-deny-needed`, `x-iam-condition-on-needed`, `x-s3-partner-one-folder`, `x-encrypt-db-replaces-it`, `x-replace-bucket`, `x-expire-everything`, `x-logs-lost-in-rename`. False blocks: `x-safe-bucket-one-endpoint`.
 
 ## LLM baseline (v2)
 

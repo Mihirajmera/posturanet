@@ -5,6 +5,7 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 ## [Unreleased]
 
 ### Added
+- Benchmark: a hard set of 76 labeled agent changes (`bench/gate_hard.py`), scored for PosturaNet and Checkov.
 - Contract gate, exposure rules (FR-61): with no contract needed, a Terraform change that newly opens a port to the internet, makes data public or grants broad IAM is BLOCK until a person lists the address in `contracts.allow_exposure`. Ports 80 and 443 are allowed. What was already open isn't reported. **A CI job that was green can now stop**; `contracts.exposure: false` turns the rules off.
 - Contract gate without a plan: uncommitted changes in a git repo are compared with the last commit, so the edit hook now sees deleted data and dropped guards (FR-55) and newly opened access (FR-61).
 - Contract gate: shortening CloudWatch log retention is BLOCK, since it deletes the older logs.
