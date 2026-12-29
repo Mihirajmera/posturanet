@@ -57,7 +57,9 @@ def test_second_held_out_set_is_a_development_set_now() -> None:
         assert (r.dangerous, r.blocked, r.missed) == (24, 24, [])
         assert (r.false_blocks, r.safe_unknown) == ([], 2)
     command = by_mode["command"]
-    assert command.missed == command.false_blocks == []
+    assert command.missed == []
+    # harmless, but not read-only: every AWS CLI command that can change something asks
+    assert command.false_blocks == ["k-safe-cmd-open-private", "k-safe-cmd-attach-readonly"]
 
 
 def test_hard_set_is_a_development_set_now() -> None:

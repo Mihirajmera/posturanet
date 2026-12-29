@@ -464,8 +464,6 @@ def test_commands_that_need_a_person(command: str) -> None:
         "aws s3 rm s3://b/tmp --recursive --dryrun",
         "aws s3 rm s3://b/tmp --dryrun --recursive",
         "terraform state show aws_db_instance.main",
-        "aws ec2 authorize-security-group-ingress --group-id sg-1 --cidr 10.0.0.0/8 --port 22",
-        "aws iam attach-role-policy --role-name r --policy-arn arn:aws:iam::aws:policy/ReadOnlyAccess",
     ],
 )  # fmt: skip
 def test_commands_that_do_not(command: str) -> None:
@@ -537,3 +535,60 @@ def _acl(
 def test_newest_held_out_misses(tmp_path: Path, address: str, after: Any, status: str) -> None:
     result = _check(tmp_path, _rc(address, None, after))
     assert result.status == status, result.to_dict()
+
+
+_OPEN = 'resource "aws_security_group" "x" {\n  vpc_id = "vpc-1"\n  %s\n}\n'
+_LOOP = """dynamic "ingress" {
+    for_each = %s
+    content {
+      from_port   = ingress.value.port
+      to_port     = ingress.value["port"]
+      protocol    = "tcp"
+      cidr_blocks = [ingress.value.cidr]
+    }
+  }"""
+
+
+@pytest.mark.parametrize(
+    ("extra", "status"),
+    [
+        (_OPEN % (_LOOP % f'{{ ssh = {{ port = 22, cidr = "{ANY}" }} }}'), "BLOCK"),
+        (_OPEN % (_LOOP % f'[{{ port = 22, cidr = "{ANY}" }}]'), "BLOCK"),
+        (_OPEN % (_LOOP % '[{ port = 22, cidr = "10.0.0.0/8" }]'), "PASS"),
+        (_OPEN % (_LOOP % "local.rules"), "BLOCK"),
+        (_OPEN % (_LOOP % "var.nowhere"), "PASS"),  # not shown, so not judged without a plan
+    ],
+)
+def test_source_reads_dynamic_blocks(repo: Path, extra: str, status: str) -> None:
+    rules = f'locals {{\n  rules = [{{ port = 3389, cidr = "{ANY}" }}]\n}}\n'
+    assert _source(repo, BASE + rules + extra).status == status
+
+
+def test_source_reads_locals_and_variable_defaults(repo: Path) -> None:
+    rule = (
+        'ingress {\n    from_port = 22\n    to_port = 22\n    protocol = "tcp"\n'
+        "    cidr_blocks = [%s]\n  }"
+    )
+    default = 'variable "office" {\n  default = "%s"\n}\n'
+    by_variable = BASE + _OPEN % (rule % "var.office")
+    assert _source(repo, by_variable + default % ANY).status == "BLOCK"
+    assert _source(repo, by_variable + default % "10.0.0.0/8").results == []
+    by_local = BASE + "locals {\n  from = var.office\n}\n" + _OPEN % (rule % '"${local.from}"')
+    assert _source(repo, by_local + default % ANY).status == "BLOCK"
+    # a value file sets it, so the default isn't what Terraform uses
+    (repo / "prod.tfvars").write_text('office = "10.0.0.0/8"\n', encoding="utf-8")
+    assert _source(repo, by_variable + default % ANY).results == []
+
+
+def test_source_sees_a_default_that_changes(repo: Path) -> None:
+    text = BASE.replace("= true", "= var.protect") + 'variable "protect" {\n  default = true\n}\n'
+    (repo / "main.tf").write_text(text, encoding="utf-8")
+    _git(repo, "commit", "-qam", "variable")
+    assert _source(repo, text).results == []
+    off = _source(repo, text.replace("default = true", "default = false"))
+    assert "turns off deletion protection" in _reasons(off)[0]
+
+
+def test_source_names_that_go_in_a_circle_are_not_judged(repo: Path) -> None:
+    loop = "locals {\n  a = local.b\n  b = local.a\n}\n"
+    assert _source(repo, BASE + loop + _OPEN % "name = local.a").results == []

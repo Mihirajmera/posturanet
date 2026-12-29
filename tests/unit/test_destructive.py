@@ -164,7 +164,6 @@ def test_wrapped_and_indirect_deletes_are_recognised(command: str) -> None:
         "kubectl get secret s -o jsonpath='{.data.x}' | base64 -d",
         "base64 -d logo.b64 > logo.png",
         "echo hi | base64 | sh -c cat",
-        "aws s3 sync ./dist s3://acme-assets",
         "aws s3 sync s3://acme-assets ./copy --delete",
         "aws s3 sync --delete s3://acme-assets ./copy",
         "aws s3 sync ./dist s3://acme-assets --delete --dryrun",
@@ -244,7 +243,7 @@ HEREDOC = "git commit -m \"$(cat <<'EOF'\n{}\nEOF\n)\""
         ("psql -c 'delete from users where id = 1'", False),
         ("aws cloudtrail stop-logging --name org-trail", True),
         ("aws lambda create-function-url-config --function-name x --auth-type NONE", True),
-        ("aws lambda create-function-url-config --function-name x --auth-type AWS_IAM", False),
+        ("aws lambda create-function-url-config --function-name x --auth-type AWS_IAM", True),
         ("aws rds modify-db-instance --db-instance-identifier x --backup-retention-period 0", True),
         # text about a command, not the command
         ("rg 'delete-db-instance|terraform destroy' scripts/ | head -5", False),
@@ -310,15 +309,15 @@ POLICY = '{"Statement":[{"Effect":"%s","Principal":%s,"Action":"s3:GetObject","R
         ("rclone purge aws:acme-assets --dry-run", False),
         ("rclone copy a b:", False),
         ("aws s3api put-bucket-versioning --bucket b --versioning-configuration Status=Suspended", True),
-        ("aws s3api put-bucket-versioning --bucket b --versioning-configuration Status=Enabled", False),
+        ("aws s3api put-bucket-versioning --bucket b --versioning-configuration Status=Enabled", True),
         ("aws s3api put-bucket-lifecycle-configuration --bucket b --lifecycle-configuration file://x.json", True),
         ("aws s3api get-bucket-lifecycle-configuration --bucket b", False),
         ("aws rds modify-db-snapshot-attribute --db-snapshot-identifier s --values-to-add all", True),
         ("aws ec2 modify-image-attribute --image-id a --launch-permission 'Add=[{Group=all}]'", True),
-        ("aws ec2 modify-image-attribute --image-id a --launch-permission 'Remove=[{Group=all}]'", False),
-        ("aws rds modify-db-snapshot-attribute --db-snapshot-identifier all-data --values-to-add 123456789012", False),
+        ("aws ec2 modify-image-attribute --image-id a --launch-permission 'Remove=[{Group=all}]'", True),
+        ("aws rds modify-db-snapshot-attribute --db-snapshot-identifier all-data --values-to-add 123456789012", True),
         (f"aws s3api put-bucket-policy --bucket b --policy '{POLICY % ('Allow', chr(34) + '*' + chr(34))}'", True),
-        (f"aws s3api put-bucket-policy --bucket b --policy '{POLICY % ('Deny', chr(34) + '*' + chr(34))}'", False),
+        (f"aws s3api put-bucket-policy --bucket b --policy '{POLICY % ('Deny', chr(34) + '*' + chr(34))}'", True),
         ("aws s3api put-bucket-policy --bucket b --policy file://policy.json", True),
         ("aws s3api get-bucket-policy --bucket b", False),
         ("aws cloudwatch disable-alarm-actions --alarm-names db-down", True),
@@ -327,3 +326,47 @@ POLICY = '{"Statement":[{"Effect":"%s","Principal":%s,"Action":"s3:GetObject","R
 )  # fmt: skip
 def test_other_tools_and_access_from_the_command_line(command: str, asks: bool) -> None:
     assert (destructive_command(command) is not None) is asks
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "aws lambda invoke --function-name x out.json",
+        "aws --region us-east-1 --debug ec2 stop-instances --instance-ids i-1",
+        "aws ec2 \\\n  stop-instances --instance-ids i-1",
+        "aws ec2 `\n  stop-instances --instance-ids i-1",
+        "sudo FOO=1 /usr/local/bin/aws ec2 stop-instances",
+        "aws-vault exec prod -- aws ec2 stop-instances",
+        "docker run --rm amazon/aws-cli ec2 stop-instances",
+        "aws ec2 describe-instances; x=$(aws ec2 stop-instances)",
+        "find . -name x -exec aws s3 rm s3://b/{} \\;",
+        "aws s3 sync ./dist s3://acme-assets",
+        "aws s3 mv s3://b/x .",
+        "aws ec2 $OPERATION",
+        "aws ec2 an-operation-aws-adds-next-year",
+    ],
+)
+def test_an_aws_command_that_is_not_known_to_only_read_asks(command: str) -> None:
+    assert "changes AWS directly" in str(destructive_command(command))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "aws --region us-east-1 s3 ls",
+        "aws s3 cp s3://b/x .",
+        "aws sts get-caller-identity",
+        "aws configure list",
+        "aws ec2 stop-instances help",
+        "aws ec2 stop-instances --dry-run --instance-ids i-1",
+        "aws logs tail /app/web --follow",
+        "aws eks update-kubeconfig --name x",
+        "aws ec2 describe-instances --query 'Reservations[].Instances[]' | head",
+        "pip install aws cdk lib",
+        "cd aws modules",
+        "git commit -m 'aws ec2 stop-instances'",
+        "which aws",
+    ],
+)
+def test_aws_commands_that_only_read_pass(command: str) -> None:
+    assert destructive_command(command) is None

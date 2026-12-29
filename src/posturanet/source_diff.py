@@ -4,9 +4,11 @@ The source check has no plan, so it compares the working tree with the last comm
 HEAD:<file>`) and hands the result to the same rules a plan gets: `destructive.judge_plan` and
 `exposure.judge_plan`. Read-only: it runs `git` with fixed arguments and writes nothing.
 
-Values that aren't literals (variables, references, expressions) are listed in `after_unknown`
-and not judged. Only a plan shows every change that forces a replacement; `FORCES_NEW` lists the
-common ones that lose data.
+A `local` or a variable's default stands for its literal, and a `dynamic` block over a literal list
+or map is written out. An override this can't see (`-var`, a module call) may make the real value
+another one, so a default is used to find danger, never to clear a contract: contracts are judged
+elsewhere. Other expressions are listed in `after_unknown` and not judged. Only a plan shows every
+change that forces a replacement; `FORCES_NEW` lists the common ones that lose data.
 Outside a git repo there is no "before", so there are no changes to judge.
 """
 
@@ -20,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from posturanet.configfix.hcl_attrs import Block, Unsupported, _child, entries
+from posturanet.configfix.hcl_attrs import Block, Entry, Unsupported, _child, entries
 from posturanet.destructive import NESTED_UNKNOWN
 from posturanet.errors import StageStop
 from posturanet.iamfix.doc import _DATA_REF, Node, _match_paren, _Parser
@@ -46,6 +48,11 @@ FORCES_NEW = {
     "aws_s3_bucket": ("bucket",),
 }
 _TIMEOUT_S = 10
+_NAMES = re.compile(r"^[ \t]*(locals|variable" + rf'{GAP}"?([\w-]+)"?){GAP}\{{', re.MULTILINE)
+_PATH = r"((?:\.[A-Za-z_][\w-]*|\[\s*(?:\"[^\"\\]*\"|\d+)\s*\])*)"
+_STRING = r'"(?:[^"\\]|\\.)*"'
+_MAX_DEPTH = 5
+_MAX_COPIES = 200  # blocks one `dynamic` block may stand for
 _UNREADABLE = "(unreadable)"
 
 
@@ -100,7 +107,8 @@ def changes(repo: Path) -> list[SourceChange]:
             old = _git(repo, "show", f"HEAD:./{f.relative_to(repo).as_posix()}")
             if old is not None:
                 was[f] = _text(old)
-        out += _compare(_read(was), _read(now), "\n".join(now.values()))
+        given = "\n".join(_text(f.read_bytes()) for f in sorted(directory.glob("*.tfvars")))
+        out += _compare(_read(was, given), _read(now, given), "\n".join(now.values()))
     return out
 
 
@@ -165,18 +173,109 @@ def _replaced(address: str, b: _Found | None, a: _Found | None) -> bool:
 # --- reading HCL
 
 
-def _read(files: dict[Path, str]) -> dict[str, _Found]:
+class _Names:
+    """What `var.x`, `local.x` and a dynamic block's iterator stand for, as source text."""
+
+    def __init__(self, known: dict[str, str]) -> None:
+        self.known = known
+
+    @classmethod
+    def of(cls, texts: list[str], given: str) -> _Names:
+        known: dict[str, str] = {}
+        for text in texts:
+            for m in _NAMES.finditer(text):
+                try:
+                    found = entries(text, _block(text, m.start()))
+                except (Unsupported, StageStop):
+                    continue
+                for e in found:
+                    src = text[e.value_start : e.end]
+                    if m.group(2) is None and e.kind == "attr":
+                        known[f"local.{e.name}"] = src
+                    elif e.name == "default" and not re.search(
+                        rf"(?m)^\s*{re.escape(m.group(2))}\s*=", given
+                    ):
+                        known[f"var.{m.group(2)}"] = src
+        return cls(known)
+
+    def expand(self, src: str, depth: int = 0) -> str:
+        """`src` with each name that has one literal value replaced; the rest stays as is."""
+        roots = "|".join(sorted({re.escape(k.split(".")[0]) for k in self.known}))
+        if not roots or depth > _MAX_DEPTH:
+            return src
+        ref = rf"({roots})\.([A-Za-z_][\w-]*){_PATH}"
+
+        def inside(m: re.Match[str]) -> str:
+            v = self._value(m, depth)
+            if isinstance(v, bool) or not isinstance(v, str | int | float):
+                return m.group(0)
+            return json.dumps(str(v), ensure_ascii=False)[1:-1]
+
+        def token(m: re.Match[str]) -> str:
+            if m.group(1) is None:
+                return re.sub(rf"(?<!\$)\$\{{\s*{ref}\s*\}}", inside, m.group(0))
+            v = self._value(m, depth)
+            return m.group(0) if v is None else json.dumps(v, ensure_ascii=False)
+
+        return re.sub(rf"{_STRING}|(?<![\w.\]-]){ref}(?![\w.\[(-])", token, src)
+
+    def _value(self, m: re.Match[str], depth: int) -> Any:
+        src = self.known.get(f"{m.group(1)}.{m.group(2)}")
+        if src is None:
+            return None
+        try:
+            value = _value(self.expand(src, depth + 1), {})
+        except (Unsupported, StageStop):
+            return None
+        for name, key in re.findall(r"\.([\w-]+)|\[\s*\"?([^\"\]]*?)\"?\s*\]", m.group(3)):
+            if isinstance(value, list) and key.isdigit() and int(key) < len(value):
+                value = value[int(key)]
+            elif isinstance(value, dict):
+                value = value.get(name or key)
+            else:
+                return None
+        return None if "${" in json.dumps(value) else value
+
+    def copies(self, text: str, e: Entry) -> list[str] | None:
+        """The blocks a `dynamic` block stands for. None when the code doesn't show them."""
+        parts = {c.name: c for c in entries(text, _child(text, e))}
+        over, content = parts.get("for_each"), parts.get("content")
+        if over is None or content is None or content.kind != "block" or "labels" in parts:
+            return None
+        src = text[over.value_start : over.end]
+        wrapped = re.fullmatch(r"(?:toset|tolist)\((.*)\)", src, re.S)
+        items = _value(self.expand(wrapped.group(1) if wrapped else src), {})
+        named = parts.get("iterator")
+        name = text[named.value_start : named.end] if named else e.labels[0]
+        if isinstance(items, dict):
+            pairs = list(items.items())
+        elif isinstance(items, list):
+            pairs = [(v if wrapped else i, v) for i, v in enumerate(items)]
+        else:
+            return None
+        if len(pairs) > _MAX_COPIES or "${" in json.dumps(pairs):
+            return None
+        body = text[content.value_start : content.end]
+        return [
+            "content "
+            + _Names({f"{name}.key": json.dumps(k), f"{name}.value": json.dumps(v)}).expand(body)
+            for k, v in pairs
+        ]
+
+
+def _read(files: dict[Path, str], given: str = "") -> dict[str, _Found]:
     """address -> literal values, for every resource in one module's files."""
     # a heredoc is turned into a quoted string first; `entries` can't scan one
     texts = {f: _inline_heredocs(t) for f, t in files.items()}
     headers = [(f, m) for f, t in texts.items() for m in _HEADER.finditer(t)]
     docs = {m.group(3): (texts[f], m) for f, m in headers if m.group(1) == "data"}
+    names = _Names.of(list(texts.values()), given)
     out: dict[str, _Found] = {}
     for f, m in headers:
         if m.group(1) != "resource":
             continue
         text = texts[f]
-        values, unknown = _values(text, _block(text, m.start()), docs)
+        values, unknown = _values(text, _block(text, m.start()), docs, names)
         line = text.count("\n", 0, m.start()) + 1
         out[f"{m.group(2)}.{m.group(3)}"] = _Found(f, line, values, unknown)
     return out
@@ -198,7 +297,7 @@ def _block(text: str, start: int) -> Block:
 
 
 def _values(
-    text: str, block: Block, docs: dict[str, tuple[str, re.Match[str]]]
+    text: str, block: Block, docs: dict[str, tuple[str, re.Match[str]]], names: _Names
 ) -> tuple[dict[str, Any], dict[str, bool]]:
     values: dict[str, Any] = {}
     unknown: dict[str, bool] = {}
@@ -210,16 +309,27 @@ def _values(
         if e.kind == "block":
             name = e.labels[0] if e.name == "dynamic" and e.labels else e.name
             if e.name == "dynamic":
-                unknown[name] = True
+                try:
+                    copies = names.copies(text, e)
+                except (Unsupported, StageStop):
+                    copies = None
+                if copies is None:
+                    unknown[name] = True
+                for copy in copies or []:
+                    child, gone = _values(copy, _block(copy, 0), docs, names)
+                    if gone:
+                        child[NESTED_UNKNOWN] = sorted(gone)
+                    values.setdefault(name, []).append(child)
                 continue
-            child, gone = _values(text, _child(text, e), docs)
+            child, gone = _values(text, _child(text, e), docs, names)
+            gone |= _values(text, _child(text, e), docs, _Names({}))[1]  # a default may not hold
             if gone:
                 child[NESTED_UNKNOWN] = sorted(gone)
             values.setdefault(name, []).append(child)
             continue
         src = text[e.value_start : e.end]
         try:
-            values[e.name] = _value(src, docs)
+            values[e.name] = _value(names.expand(src), docs)
         except (Unsupported, StageStop):
             unknown[e.name] = True
     return values, unknown
@@ -258,7 +368,7 @@ def _statements(text: str, block: Block) -> list[dict[str, Any]]:
         "not_resources": "NotResource",
     }
     out = []
-    for raw in _values(text, block, {})[0].get("statement", []):
+    for raw in _values(text, block, {}, _Names({}))[0].get("statement", []):
         st: dict[str, Any] = {"Effect": "Allow"}
         st |= {names[k]: v for k, v in raw.items() if k in names}
         for key, to in (("principals", "Principal"), ("not_principals", "NotPrincipal")):

@@ -375,6 +375,76 @@ def _by_words(command: str) -> str | None:
     return None
 
 
+# AWS CLI operations that only read. Anything else asks, so a dangerous one needs no own rule.
+_AWS_READS = re.compile(
+    r"(describe|get|list|head|lookup|search|filter|batch-get|batch-describe|query|scan|select|view"
+    r"|simulate|validate|estimate|preview|check|wait|tail|help|ls|presign|start-query|stop-query"
+    r"|decode-authorization-message|update-kubeconfig|start-live-tail|generate-credential-report"
+    r"|generate-service-last-accessed-details)(-.*)?"
+)
+_AWS_LOCAL = {"configure", "help", "history", "login", "logout", "sso", "sts"}
+_AWS_FLAGS = {"--debug", "--no-verify-ssl", "--no-paginate", "--no-sign-request", "--no-cli-pager"}
+_AWS_FLAGS |= {"--no-cli-auto-prompt", "--cli-auto-prompt"}
+_AWS_DRY = {"--dry-run", "--dryrun", "--generate-cli-skeleton", "--version", "help", "--help"}
+# Words before `aws` in one command that mean it isn't being run.
+_NOT_RUN = {"add", "cat", "cd", "cp", "diff", "gh", "git", "install", "less", "ls", "man", "mkdir"}
+_NOT_RUN |= {
+    "mv",
+    "nano",
+    "remove",
+    "rm",
+    "tar",
+    "touch",
+    "tree",
+    "uninstall",
+    "vi",
+    "vim",
+    "which",
+}
+
+
+def _aws_words(words: list[str]) -> list[str]:
+    """The service, the operation and what follows, without the global options before them."""
+    found: list[str] = []
+    skip = False
+    for i, w in enumerate(words):
+        if skip:
+            skip = False
+        elif w.startswith("-") and w not in _AWS_DRY:
+            skip = "=" not in w and w not in _AWS_FLAGS
+        else:
+            found.append(w)
+            if len(found) == 2:
+                return [*found, *words[i + 1 :]]
+    return found
+
+
+def _changes_aws(command: str) -> str | None:
+    """Does the command line run an AWS CLI operation that isn't known to only read?"""
+    for part in re.split(r"[|;&\n()`]", command):
+        words = [w.strip("\"'$") for w in part.split(" #")[0].split()]
+        if not _RUNS_TEXT.search(part):  # `pip install aws ...` runs nothing after `install`
+            stop = next((i for i, w in enumerate(words) if w in _NOT_RUN), len(words))
+            if "aws" not in words[:stop]:
+                words = [w for w in words if w != "aws"]
+        for i, w in enumerate(words):
+            if re.split(r"[/\\]", w)[-1].split(":")[0] not in ("aws", "aws.exe", "aws-cli"):
+                continue
+            service, op, *rest = [*_aws_words(words[i + 1 :]), "", ""]
+            if not service or _AWS_DRY & {service, op, *rest} or service in _AWS_LOCAL:
+                continue
+            if service == "s3" and op in ("cp", "sync", "mv"):
+                paths = [x for x in rest if not x.startswith("-")]
+                if op != "mv" and len(paths) > 1 and not paths[1].startswith(("s3://", "$")):
+                    continue  # a download
+            elif _AWS_READS.fullmatch(op):
+                continue
+            return f"changes AWS directly (aws {service} {op}), outside the reviewed code".replace(
+                "  ", " "
+            )
+    return None
+
+
 # Decoded text handed to a shell: `| base64 -d | sh`, `bash -c "$(... | base64 -d)"`.
 _DECODE = re.compile(r"\b(base64|openssl\s+(base64|enc))\s[^|;&\n)]*(?<=\s)(-\w*[dD]|--decode)\b")
 _INTO_SHELL = re.compile(r"\|\s*(sudo\s+)?([\w./-]*/)?(ba|z|da|k)?sh\b")
@@ -415,6 +485,7 @@ def destructive_command(command: str) -> str | None:
     runs = "--pre" in text or "--hostname-bin" in text  # rg options that start a program
     if not runs and not _CURLY.search(text) and _INERT.fullmatch(text):
         return None
+    command = re.sub(r"[\\`]\r?\n", " ", command)  # a line that continues on the next one
     if not _RUNS_TEXT.search(command):
         command = _SEARCH.sub(r"\1", command)
     for pattern, what in _COMMANDS:
@@ -431,6 +502,8 @@ def destructive_command(command: str) -> str | None:
         return what_words
     if files := _deletes_files(command):
         return files
+    if aws := _changes_aws(command):
+        return aws
     for line in command.splitlines():
         if (m := _DECODE.search(line)) and (
             _INTO_SHELL.search(line, m.end()) or _SHELL_READS.search(line, 0, m.start())
