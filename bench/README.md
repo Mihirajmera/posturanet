@@ -200,8 +200,9 @@ python -m bench.wild.run --checkov checkov --validate   # also terraform init an
 Only totals are published. `wild/detail.local.json` names repos and is gitignored. `--validate`
 lets Terraform install HashiCorp's own providers and no others.
 
-On 2026-12-24: 477 findings, 280 fixed, 186 stopped with a reason, 11 skipped by the harness, 0
-crashed.
+On 0.5.8 (2026-12-29): 477 findings, 319 fixed, 147 stopped with a reason, 11 skipped by the harness, 0
+crashed. The first run (2026-12-24) fixed 280 of the same 477, and what stopped it chose what we built
+next, so the first run is the fair test.
 
 ### Agent gate
 
