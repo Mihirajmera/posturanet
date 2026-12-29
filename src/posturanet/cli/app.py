@@ -47,6 +47,8 @@ contract_app = typer.Typer(help="Build and check behavior contracts.", no_args_i
 app.add_typer(contract_app, name="contract")
 hook_app = typer.Typer(help="Editor and AI agent hooks.", no_args_is_help=True)
 app.add_typer(hook_app, name="hook")
+agent_app = typer.Typer(help="Least privilege for AI agents.", no_args_is_help=True)
+app.add_typer(agent_app, name="agent")
 fixes_app = typer.Typer(help="List the controls PosturaNet fixes.", no_args_is_help=True)
 app.add_typer(fixes_app, name="fixes")
 findings_app = typer.Typer(
@@ -597,6 +599,65 @@ def hook_claude_code(repo: RepoOpt = Path(".")) -> None:
 
     console.write(claude_code(sys.stdin.read(), repo))
     raise typer.Exit(0)
+
+
+@agent_app.command("fix", epilog=_examples(
+    ("posturanet agent fix --log release-bot.jsonl --policy agents/release-bot.yaml", "see what the agent never uses; writes nothing"),  # noqa: E501 (copyable example)
+    ("posturanet agent fix --log release-bot.jsonl --policy agents/release-bot.yaml --write", "edit the policy and draft the contract, for a PR"),  # noqa: E501 (copyable example)
+))  # fmt: skip
+def agent_fix(
+    log: Annotated[
+        list[Path], typer.Option(help="agent-flight-recorder log. Repeat it for older logs.")
+    ],
+    policy: Annotated[Path, typer.Option(help="The agent's policy file, relative to the repo.")],
+    pubkey: Annotated[
+        Path | None, typer.Option(help="Public key: every entry must be signed with it.")
+    ] = None,
+    write: Annotated[bool, typer.Option("--write", help="Write the change to the repo.")] = False,
+    repo: RepoOpt = Path("."),
+    output_format: FormatOpt = OutputFormat.TEXT,
+    ascii_mode: AsciiOpt = False,
+) -> None:
+    """Deny the MCP tools an agent was offered and never called, from its recorded sessions."""
+    import difflib
+
+    from posturanet import agentfix
+
+    try:
+        fix = agentfix.plan(repo, log, policy, pubkey)
+        written = agentfix.write(fix) if write else []
+    except StageStop as exc:
+        steps = "".join(f"\n  next: {s}" for s in exc.next_steps)
+        typer.echo(f"UNKNOWN: {exc}. Nothing was changed.{steps}", err=True)
+        raise typer.Exit(exc.exit_code) from exc
+    paths = [p.relative_to(repo.resolve()).as_posix() for p in written]
+    if output_format is OutputFormat.JSON:
+        found = [c.model_dump(by_alias=True, mode="json") for _, c, _ in fix.contracts]
+        changed = fix.after != fix.before
+        doc = {"contracts": found, "policy_changes": changed, "written": paths}
+        console.write(json.dumps(doc, indent=2) + "\n")
+        raise typer.Exit(0)
+    fr = _frame(ascii_mode)
+    lines = fr.open(console.header("agent fix", fix.contracts[0][1].agent, fr.style))
+    for _, c, _ in fix.contracts:
+        signed = "signed" if c.signed else "not checked for signatures"
+        rows = [f"evidence  {c.days} days, {c.sessions} sessions, {signed}"]
+        for label, tools in (
+            ("keeps", c.must_allow),
+            ("review", c.needs_review),
+            ("removes", c.must_remove),
+        ):
+            rows.append(f"{label:<9} {', '.join(t.tool for t in tools) or 'nothing'}")
+        lines += fr.box(f"{c.server} · confidence {c.confidence.value}", rows)
+    before, after = fix.before.splitlines(), fix.after.splitlines()
+    diff = [d for d in difflib.unified_diff(before, after, lineterm="", n=0) if d[:1] == "+"][1:]
+    if diff:
+        lines += fr.box(policy.as_posix(), diff)
+    lines += [fr.step(f"Wrote {p}", info=True) for p in paths]
+    note = "A tool used less often than this window shows would be refused, with the reason."
+    end = "Nothing to remove." if not diff else note
+    lines += fr.close(end if write or not diff else f"{end} Add --write to change the file.")
+    _framed(fr, lines)
 
 
 def _fix_rows() -> list[dict[str, str]]:
