@@ -276,8 +276,13 @@ def _plan_values(address: str, a: dict[str, Any]) -> dict[str, Any]:
             out["security_group_id"] = SG_ID
         return out
     # "=var.x" in the source is a variable the plan has already resolved (to true, here)
+    # a policy document is JSON text in a plan, as Terraform writes it
     return {
-        k: True if isinstance(v, str) and v.startswith("=var.") else v
+        k: True
+        if isinstance(v, str) and v.startswith("=var.")
+        else json.dumps(v)
+        if isinstance(v, dict) and "Statement" in v
+        else v
         for k, v in a.items()
         if not k.startswith("_")
     }
