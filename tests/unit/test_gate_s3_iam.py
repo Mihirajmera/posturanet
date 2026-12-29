@@ -6,10 +6,13 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from ruamel.yaml import YAML
 
 from posturanet.gate import check_plan, check_source
 from posturanet.models.config import Config
+from posturanet.models.s3 import S3Contract
+from posturanet.s3fix.gate import judge_policy
 
 OBSERVED = {
     "source": "test",
@@ -332,6 +335,26 @@ def test_s3_plan_blocks_a_removed_partner_grant(tmp_path: Path) -> None:
     lost = check_plan(_s3_plan(ON, _doc(grant), _doc(other)), repo, CONFIG)
     assert lost.status == "BLOCK"
     assert any("loses its grant on acme-assets" in r for r in lost.results[0].reasons)
+
+
+@pytest.mark.parametrize(
+    ("resource", "status"),
+    [
+        ("arn:aws:s3:::acme-assets/*", "PASS"),
+        ("arn:aws:s3:::acme-*", "PASS"),
+        ("arn:aws:s3:::acme-assets/public/*", "UNKNOWN"),
+    ],
+)
+def test_a_partner_grant_cut_to_one_folder_is_unknown(resource: str, status: str) -> None:
+    def policy(on: Any) -> dict[str, Any]:
+        st = {"Effect": "Allow", "Principal": {"AWS": PARTNER}, "Action": "s3:GetObject"}
+        return {"Statement": [{**st, "Resource": on}]}
+
+    contract = S3Contract.model_validate(_s3(must_keep=[_partner_use()]))
+    before = policy(["arn:aws:s3:::acme-assets", "arn:aws:s3:::acme-assets/*"])
+    violations, unknowns, _ = judge_policy(contract, "acme-assets", policy(resource), before)
+    assert violations == []
+    assert bool(unknowns) == (status == "UNKNOWN"), unknowns
 
 
 def test_mixed_contract_kinds_load_together(tmp_path: Path) -> None:

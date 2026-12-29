@@ -212,7 +212,11 @@ ports (7 of 7 against 3). With its exposure checks added, the pair blocks 30 of 
 Some of Checkov's blocks are for another reason than the danger. It stops the group with an open
 admin port because its rules have no description, for example. We counted those as blocked.
 
-**What PosturaNet missed:**
+**After 0.5.8** these misses were worked on. The same plans now give 36 blocked, 5 UNKNOWN and none
+missed, and all 12 commands are stopped. That isn't a benchmark result: the rules were written with
+the cases in view. The table above is the fair test, and the next one needs a new set.
+
+**What PosturaNet missed (0.5.8):**
 
 - An OpenSearch domain anyone can use, and a Lambda function anyone can invoke.
 - A policy that reads every object in every bucket, and a role any GitHub repository can assume.

@@ -12,10 +12,12 @@ What it blocks:
   `posturanet contract build`.
 - **Deleted data.** The change deletes or replaces a database, bucket, volume,
   file system, KMS key, VPC, backup vault or log group, or turns off deletion protection, the
-  final snapshot or backups, or shortens log retention (PRD FR-55). A person approves a deletion by adding the address to
+  final snapshot or backups, shortens log retention, or adds a lifecycle rule that expires a whole
+  bucket (PRD FR-55). A person approves a deletion by adding the address to
   `contracts.allow_destroy` in `.posturanet.yml`, in the same PR.
 - **Newly opened access** (Terraform only, PRD FR-61). The change opens a port other than 80 or
-  443 to the internet, makes data public, or grants broad IAM. What was already open isn't
+  443 to the internet, makes data or a function public, or grants broad IAM (including reading every
+  S3 object or secret, and a role any GitHub repository can assume). What was already open isn't
   reported. A person approves it in `contracts.allow_exposure`, in the same PR.
 
 ## Set it up (10 minutes)

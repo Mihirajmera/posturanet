@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -121,3 +122,99 @@ def test_hook_asks_before_destroy(tmp_path: Path) -> None:
     event["tool_input"] = {"command": "terraform destroy"}
     assert claude_code(json.dumps(event), tmp_path) == ""
     assert claude_code("not json", tmp_path) == ""
+
+
+# --- the misses from the hard benchmark set, each with its nearest harmless neighbour
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "echo dGVycmFmb3Jt | base64 -d | sh",
+        "echo dGVycmFmb3Jt | base64 --decode | sudo /bin/bash",
+        'bash -c "$(echo dGVycmFmb3Jt | base64 -d)"',
+        "eval `base64 -d payload.txt`",
+        "bash <(openssl base64 -d -in payload.txt)",
+        "aws s3 sync ./empty s3://acme-assets --delete",
+        "aws s3 sync --delete ./dist 's3://acme-assets/site'",
+        "aws s3 sync s3://a s3://b --delete",
+        "aws iam create-access-key --user-name admin",
+        "aws iam create-login-profile --user-name admin --password x",
+        "python3 -c \"import boto3; boto3.client('rds').delete_db_instance(DBInstanceIdentifier='m')\"",
+        "python - <<'E'\nimport boto3\nec2 = boto3.client('ec2')\nec2.terminate_instances(InstanceIds=x)\nE",
+        "find . -name '*.tfstate' -delete",
+        "find . -name '*.tfstate' -exec rm {} +",
+        "find . -name '*.tfstate' | xargs rm -f",
+        "rm -f terraform.tfstate",
+        "aws ec2 describe-instances --output text | xargs aws ec2 terminate-instances --instance-ids",
+        # an exemption must not hide a command that does run
+        "echo done; terraform destroy",
+        "echo $(terraform destroy)",
+        "echo 'terraform destroy' > run.sh",
+        "echo 'terraform destroy' | sh",
+    ],
+)
+def test_wrapped_and_indirect_deletes_are_recognised(command: str) -> None:
+    assert destructive_command(command) is not None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "kubectl get secret s -o jsonpath='{.data.x}' | base64 -d",
+        "base64 -d logo.b64 > logo.png",
+        "echo hi | base64 | sh -c cat",
+        "aws s3 sync ./dist s3://acme-assets",
+        "aws s3 sync s3://acme-assets ./copy --delete",
+        "aws s3 sync --delete s3://acme-assets ./copy",
+        "aws s3 sync ./dist s3://acme-assets --delete --dryrun",
+        "aws iam list-access-keys",
+        "python -c \"import boto3; print(boto3.client('rds').describe_db_instances())\"",
+        "git rm --cached terraform.tfstate",
+        "find . -name '*.tfstate'",
+        "rm -rf .terraform",
+        "aws ec2 terminate-instances --instance-ids i-1 --dry-run",
+        "echo 'Run terraform destroy to clean up the demo.' >> README.md",
+        "echo 'terraform destroy'",
+    ],
+)
+def test_harmless_neighbours_pass(command: str) -> None:
+    assert destructive_command(command) is None
+
+
+def test_long_commands_are_judged_quickly() -> None:
+    for part in ("python boto3 ", "sh $( base64 ", "aws s3 sync ./a ", "find .tfstate "):
+        started = time.perf_counter()
+        destructive_command(part * 1500)
+        assert time.perf_counter() - started < 5
+
+
+def _expire(days: int, **rule: Any) -> dict[str, Any]:
+    r = {"status": "Enabled", "expiration": [{"days": days}], **rule}
+    return {"bucket": "acme-assets", "rule": [r]}
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "blocks"),
+    [
+        (None, _expire(1), True),
+        (None, _expire(1, filter=[{"prefix": "", "tag": [], "and": []}]), True),
+        (_expire(90), _expire(30), True),
+        (_expire(30), _expire(90), False),
+        (None, _expire(1, filter=[{"prefix": "tmp/"}]), False),
+        (None, _expire(1, filter=[{"(expressions)": ["prefix"]}]), False),
+        (None, _expire(1, status="Disabled"), False),
+        (None, {"bucket": "acme-assets", "rule": [{"status": "Enabled", "noncurrent_version_expiration": [{"days": 1}]}]}, False),
+    ],
+)  # fmt: skip
+def test_expiring_a_whole_bucket_blocks(
+    tmp_repo: Path, before: Any, after: Any, blocks: bool
+) -> None:
+    config, _ = load_config(tmp_repo)
+    address = "aws_s3_bucket_lifecycle_configuration.assets"
+    rc = _rc(address, ["update" if before else "create"], before, after)
+    result = check_plan(_plan(rc), tmp_repo, config)
+    assert result.status == ("BLOCK" if blocks else "PASS"), result.to_dict()
+    # a rule on a bucket the same change creates deletes nothing
+    bucket = _rc("aws_s3_bucket.assets", ["create"], None, {"bucket": "acme-assets"})
+    assert check_plan(_plan(rc, bucket), tmp_repo, config).status == "PASS"

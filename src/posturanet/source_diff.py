@@ -5,7 +5,8 @@ HEAD:<file>`) and hands the result to the same rules a plan gets: `destructive.j
 `exposure.judge_plan`. Read-only: it runs `git` with fixed arguments and writes nothing.
 
 Values that aren't literals (variables, references, expressions) are listed in `after_unknown`
-and not judged. Nothing here can see that a change forces a replacement; only a plan can.
+and not judged. Only a plan shows every change that forces a replacement; `FORCES_NEW` lists the
+common ones that lose data.
 Outside a git repo there is no "before", so there are no changes to judge.
 """
 
@@ -20,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from posturanet.configfix.hcl_attrs import Block, Unsupported, _child, entries
+from posturanet.destructive import NESTED_UNKNOWN
 from posturanet.errors import StageStop
 from posturanet.iamfix.doc import _DATA_REF, Node, _match_paren, _Parser
 from posturanet.locate.hcl_index import GAP, block_span
@@ -32,6 +34,17 @@ _REMOVED = re.compile(r"^[ \t]*removed\s*\{([^}]*\{[^}]*\bdestroy\s*=\s*false\b)
 _HEREDOC = re.compile(
     r"(?m)^([ \t]*[\w-]+[ \t]*=[ \t]*)<<(-?)(\w+)[ \t]*\n(.*?)\n[ \t]*\3[ \t]*$", re.S
 )
+# Arguments the AWS provider can't change in place on a resource that holds data.
+FORCES_NEW = {
+    "aws_db_instance": ("storage_encrypted", "username"),
+    "aws_docdb_cluster": ("storage_encrypted",),
+    "aws_dynamodb_table": ("name", "hash_key", "range_key"),
+    "aws_ebs_volume": ("availability_zone", "encrypted"),
+    "aws_efs_file_system": ("encrypted",),
+    "aws_neptune_cluster": ("storage_encrypted",),
+    "aws_rds_cluster": ("cluster_identifier", "master_username", "storage_encrypted"),
+    "aws_s3_bucket": ("bucket",),
+}
 _TIMEOUT_S = 10
 _UNREADABLE = "(unreadable)"
 
@@ -60,7 +73,11 @@ def _git(repo: Path, *args: str) -> bytes | None:
         proc = subprocess.run(  # noqa: S603 - fixed binary, list args, read-only commands
             cmd, capture_output=True, timeout=_TIMEOUT_S, check=False
         )
-    except (OSError, subprocess.TimeoutExpired):
+    except subprocess.TimeoutExpired as exc:  # not "no changes": the check would pass unread
+        raise StageStop(
+            "gate", f"git took over {_TIMEOUT_S} seconds, so changes weren't read"
+        ) from exc
+    except OSError:
         return None
     return proc.stdout if proc.returncode == 0 else None
 
@@ -113,8 +130,9 @@ def _compare(was: dict[str, _Found], now: dict[str, _Found], text: str) -> list[
                     after[k] = False
         found = a or b
         assert found is not None
+        update = ["delete", "create"] if _replaced(address, b, a) else ["update"]
         change = {
-            "actions": ["delete"] if a is None else ["create"] if b is None else ["update"],
+            "actions": ["delete"] if a is None else ["create"] if b is None else update,
             "before": b.values if b else None,
             "after": after,
             "after_unknown": a.unknown if a else {},
@@ -127,6 +145,21 @@ def _compare(was: dict[str, _Found], now: dict[str, _Found], text: str) -> list[
         }
         out.append(SourceChange(rc, found.file, a.line if a else None))
     return out
+
+
+def _replaced(address: str, b: _Found | None, a: _Found | None) -> bool:
+    if a is None or b is None:
+        return False
+    for key in FORCES_NEW.get(address.split(".")[0], ()):
+        old, new = b.values.get(key), a.values.get(key)
+        if key in b.unknown or key in a.unknown:
+            continue
+        if isinstance(old, bool) or isinstance(new, bool):  # left out means false
+            if bool(old) != bool(new):
+                return True
+        elif old is not None and new is not None and old != new:
+            return True
+    return False
 
 
 # --- reading HCL
@@ -179,7 +212,10 @@ def _values(
             if e.name == "dynamic":
                 unknown[name] = True
                 continue
-            values.setdefault(name, []).append(_values(text, _child(text, e), docs)[0])
+            child, gone = _values(text, _child(text, e), docs)
+            if gone:
+                child[NESTED_UNKNOWN] = sorted(gone)
+            values.setdefault(name, []).append(child)
             continue
         src = text[e.value_start : e.end]
         try:

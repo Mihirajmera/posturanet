@@ -56,6 +56,8 @@ ESCALATION = (
     "iam:UpdateLoginProfile",
     "sts:AssumeRole",
 )
+# Reading every object, or every secret, is a leak even though it grants nothing else.
+READS_DATA = ("s3:GetObject", "secretsmanager:GetSecretValue")
 # `*`, or an ARN that names no single resource: `arn:aws:s3:::*`, `arn:aws:iam::1234:role/*`.
 # In an S3 ARN the part before the slash is a bucket's name, not a resource type.
 _ANY_RESOURCE = re.compile(
@@ -75,6 +77,24 @@ _SCOPING = {
     "aws:sourcevpce",
     "kms:calleraccount",
 }
+_GITHUB = "token.actions.githubusercontent.com"
+# Claims in a GitHub Actions token that say whose repository is asking.
+_GITHUB_CLAIMS = {
+    "sub",
+    "repository",
+    "repository_id",
+    "repository_owner",
+    "repository_owner_id",
+    "job_workflow_ref",
+}
+# Arguments that limit `principal = "*"` on a permission resource.
+_PRINCIPAL_LIMITS = (
+    "condition",
+    "organization_id",
+    "principal_org_id",
+    "source_account",
+    "source_arn",
+)
 # A policy here with `Principal: *` doesn't make anything public.
 _NOT_PUBLIC = ("aws_vpc_endpoint", "aws_vpc_endpoint_policy")
 
@@ -227,10 +247,11 @@ def _identity_docs(values: dict[str, Any]) -> list[dict[str, Any] | None]:
 def _unreadable(rc: dict[str, Any]) -> list[str]:
     """A policy with parts the rules would skip: finding nothing in it means nothing."""
     before, after = _sides(rc)
-    docs = [d for d in [*_identity_docs(after), _doc(after.get("assume_role_policy"))] if d]
+    others = ("assume_role_policy", "access_policies")
+    docs = [d for d in [*_identity_docs(after), *(_doc(after.get(k)) for k in others)] if d]
     # `policy` also holds other documents, such as an ECR lifecycle policy
     iam = [d for d in docs if {str(k).lower() for k in d} & {"statement", "version"}]
-    old = [*_identity_docs(before), _doc(before.get("assume_role_policy"))]
+    old = [*_identity_docs(before), *(_doc(before.get(k)) for k in others)]
     if any(misread(d) for d in iam if d not in old):
         return ["the change writes a policy with parts PosturaNet can't read; check it by hand"]
     return []
@@ -256,7 +277,7 @@ def _is_broad(action: str) -> bool:
     service, _, name = action.partition(":")
     if "*" in service or (name and not name.strip("*?")):
         return True  # `*`, `s3:*`
-    return any(covers(action, e) for e in ESCALATION)
+    return any(covers(action, e) for e in (*ESCALATION, *READS_DATA))
 
 
 def _identity(rc: dict[str, Any], contract: AnyContract | None) -> Found:
@@ -298,9 +319,14 @@ def _everyone(values: dict[str, Any]) -> tuple[set[str], set[str]]:
     under: set[str] = set()
     for key, what in (
         ("policy", "its policy allows everyone"),
+        ("access_policies", "its policy allows everyone"),  # OpenSearch
         ("assume_role_policy", "anyone can assume this role"),
     ):
+        if key == "access_policies" and values.get("vpc_options"):
+            continue  # only reachable from inside the VPC
         for s in statements(_doc(values.get(key))):
+            if s.get("Effect") == "Allow" and _any_repo(s):
+                plain.add("any GitHub repository can assume this role")
             who = principals(s)
             if s.get("Effect") != "Allow" or not (who is None or "*" in who):
                 continue
@@ -309,6 +335,29 @@ def _everyone(values: dict[str, Any]) -> tuple[set[str], set[str]]:
             elif not _scoped(s):
                 under.add(f"{what} under a condition PosturaNet doesn't evaluate")
     return plain, under
+
+
+def _any_repo(st: dict[str, Any]) -> bool:
+    """Does the statement trust GitHub Actions without naming whose repositories?"""
+    p = st.get("Principal")
+    issuers = as_list(p.get("Federated")) if isinstance(p, dict) else []
+    if not any(i.endswith(_GITHUB) for i in issuers):
+        return False
+    operators = st.get("Condition")
+    for op, keys in operators.items() if isinstance(operators, dict) else []:
+        if not isinstance(keys, dict) or re.search(r"Not|IfExists|Null", str(op)):
+            continue
+        for key, value in keys.items():
+            claim = str(key).lower().removeprefix(f"{_GITHUB}:")
+            # the owner is the part before the slash: `repo:acme/*` names one, `repo:*` doesn't
+            owners = [v.removeprefix("repo:").split("/")[0] for v in as_list(value)]
+            if (
+                claim in _GITHUB_CLAIMS
+                and owners
+                and not any(re.search(r"[*?]", o) for o in owners)
+            ):
+                return False
+    return True
 
 
 def _scoped(st: dict[str, Any]) -> bool:
@@ -343,6 +392,10 @@ def _open_settings(rc: dict[str, Any], values: dict[str, Any], unknown: dict[str
         found.add(f"the change sets the {values['acl']} ACL")
     if rc.get("type") == "aws_ami_launch_permission" and values.get("group") == "all":
         found.add("the change shares the machine image with everyone")
+    if values.get("principal") == "*" and not any(
+        values.get(k) or unknown.get(k) for k in _PRINCIPAL_LIMITS
+    ):
+        found.add("the change lets everyone use it (principal *)")
     if "all" in as_list(values.get("shared_accounts")):
         found.add("the change shares the snapshot with everyone")
     if rc.get("type") in BPA_TYPES and values:
