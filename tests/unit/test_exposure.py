@@ -498,3 +498,42 @@ def test_cluster_api_open_to_the_internet(
 def test_function_url_without_sign_in(tmp_path: Path, auth: str, status: str) -> None:
     change = _rc("aws_lambda_function_url.x", None, {"authorization_type": auth})
     assert _check(tmp_path, change).status == status
+
+
+def _acl(
+    first: int, last: int, cidr: str = ANY, action: str = "allow", **more: Any
+) -> dict[str, Any]:
+    ports = {"from_port": first, "to_port": last, "protocol": "tcp"}
+    return {"egress": False, "rule_action": action, "cidr_block": cidr, **ports, **more}
+
+
+@pytest.mark.parametrize(
+    ("address", "after", "status"),
+    [
+        ("aws_network_acl_rule.x", _acl(22, 22), "BLOCK"),
+        ("aws_network_acl_rule.x", _acl(0, 65535), "BLOCK"),
+        ("aws_network_acl_rule.x", _acl(3389, 3389), "BLOCK"),
+        ("aws_network_acl_rule.x", _acl(1024, 65535), "PASS"),  # return traffic
+        ("aws_network_acl_rule.x", _acl(22, 22, action="deny"), "PASS"),
+        ("aws_network_acl_rule.x", _acl(22, 22, "10.0.0.0/8"), "PASS"),
+        ("aws_network_acl_rule.x", _acl(22, 22, egress=True), "PASS"),
+        ("aws_api_gateway_method.x", {"http_method": "ANY", "authorization": "NONE"}, "BLOCK"),
+        ("aws_api_gateway_method.x", {"http_method": "OPTIONS", "authorization": "NONE"}, "PASS"),
+        ("aws_api_gateway_method.x", {"http_method": "GET", "authorization": "AWS_IAM"}, "PASS"),
+        ("aws_apigatewayv2_route.x", {"route_key": "GET /", "authorization_type": "NONE"}, "BLOCK"),
+        ("aws_apigatewayv2_route.x", {"route_key": "GET /", "authorization_type": "JWT"}, "PASS"),
+        ("aws_cognito_identity_pool.x", {"allow_unauthenticated_identities": True}, "BLOCK"),
+        ("aws_cognito_identity_pool.x", {"allow_unauthenticated_identities": False}, "PASS"),
+        ("aws_snapshot_create_volume_permission.x", {"account_id": "all"}, "BLOCK"),
+        ("aws_snapshot_create_volume_permission.x", {"account_id": "123456789012"}, "PASS"),
+        ("aws_iam_policy.x", _policy("kms:Decrypt"), "BLOCK"),
+        ("aws_iam_policy.x", _policy("kms:Decrypt", "arn:aws:kms:us-east-1:123456789012:key/1"), "PASS"),
+        ("aws_iam_policy.x", _policy("ssm:SendCommand"), "BLOCK"),
+        ("aws_iam_policy.x", _policy("lambda:Update*"), "BLOCK"),
+        ("aws_iam_policy.x", _policy("s3:Delete*"), "BLOCK"),
+        ("aws_iam_policy.x", _policy("cloudwatch:PutMetricData"), "PASS"),
+    ],
+)  # fmt: skip
+def test_newest_held_out_misses(tmp_path: Path, address: str, after: Any, status: str) -> None:
+    result = _check(tmp_path, _rc(address, None, after))
+    assert result.status == status, result.to_dict()

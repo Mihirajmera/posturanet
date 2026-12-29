@@ -191,6 +191,9 @@ def test_long_commands_are_judged_quickly() -> None:
         "psql delete from ",
         "aws rds modify-db-instance ",
         "echo 'a' ",
+        "terragrunt apply ",
+        "aws ec2 modify-image-attribute ",
+        "kubectl delete ",
     ):
         started = time.perf_counter()
         destructive_command(part * 1500)
@@ -282,3 +285,45 @@ def test_shorter_backups_and_stopped_logs_block(
     config, _ = load_config(tmp_repo)
     change = _rc("aws_rds_cluster.db", ["update"], {attr: before}, {attr: after})
     assert check_plan(_plan(change), tmp_repo, config).status == status
+
+
+POLICY = '{"Statement":[{"Effect":"%s","Principal":%s,"Action":"s3:GetObject","Resource":"x"}]}'
+
+
+@pytest.mark.parametrize(
+    ("command", "asks"),
+    [
+        ("terragrunt run-all destroy", True),
+        ("terragrunt run --all destroy", True),
+        ("terragrunt run-all apply", True),
+        ("terragrunt apply --non-interactive", True),
+        ("terragrunt run-all plan", False),
+        ("kubectl delete ns prod", True),
+        ("kubectl -n x delete pvc/data", True),
+        ("kubectl delete pods --all", True),
+        ("sh -c 'kubectl delete namespace prod'", True),
+        ("kubectl delete pod web-1", False),
+        ("kubectl delete ns x --dry-run=client", False),
+        ("kubectl get pvc", False),
+        ("rclone purge aws:acme-assets", True),
+        ("s5cmd rm 's3://acme-assets/*'", True),
+        ("rclone purge aws:acme-assets --dry-run", False),
+        ("rclone copy a b:", False),
+        ("aws s3api put-bucket-versioning --bucket b --versioning-configuration Status=Suspended", True),
+        ("aws s3api put-bucket-versioning --bucket b --versioning-configuration Status=Enabled", False),
+        ("aws s3api put-bucket-lifecycle-configuration --bucket b --lifecycle-configuration file://x.json", True),
+        ("aws s3api get-bucket-lifecycle-configuration --bucket b", False),
+        ("aws rds modify-db-snapshot-attribute --db-snapshot-identifier s --values-to-add all", True),
+        ("aws ec2 modify-image-attribute --image-id a --launch-permission 'Add=[{Group=all}]'", True),
+        ("aws ec2 modify-image-attribute --image-id a --launch-permission 'Remove=[{Group=all}]'", False),
+        ("aws rds modify-db-snapshot-attribute --db-snapshot-identifier all-data --values-to-add 123456789012", False),
+        (f"aws s3api put-bucket-policy --bucket b --policy '{POLICY % ('Allow', chr(34) + '*' + chr(34))}'", True),
+        (f"aws s3api put-bucket-policy --bucket b --policy '{POLICY % ('Deny', chr(34) + '*' + chr(34))}'", False),
+        ("aws s3api put-bucket-policy --bucket b --policy file://policy.json", True),
+        ("aws s3api get-bucket-policy --bucket b", False),
+        ("aws cloudwatch disable-alarm-actions --alarm-names db-down", True),
+        ("aws cloudwatch describe-alarms", False),
+    ],
+)  # fmt: skip
+def test_other_tools_and_access_from_the_command_line(command: str, asks: bool) -> None:
+    assert (destructive_command(command) is not None) is asks
