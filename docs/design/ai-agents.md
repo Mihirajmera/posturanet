@@ -1,6 +1,6 @@
 # Design: remediation for AI agents and AI infrastructure
 
-Status: **design proposed 2026-12-15, not built.** Part B, least privilege for agents, was **approved by the human on 2026-12-16 as the fourth evidence-backed fix type** (PRD §4, AGENTS.md §1.4); build it by architecture §14 in full once the open questions below are answered. Part A fits R12 routing once R12 is built. Part D (a non-AWS catalog) still needs its own scope decision.
+Status: **design proposed 2026-12-15. Part B's first piece is built (PRD FR-62): denying the tools an agent never calls, in its own `afr` policy. The rest isn't.** Part B, least privilege for agents, was **approved by the human on 2026-12-16 as the fourth evidence-backed fix type** (PRD §4, AGENTS.md §1.4); build it by architecture §14 in full once the open questions below are answered. Part A fits R12 routing once R12 is built. Part D (a non-AWS catalog) still needs its own scope decision.
 
 ## Why
 
