@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -130,3 +131,15 @@ def test_guardrail_paths(tmp_repo: Path, flows_path: Path, sg_finding_path: Path
     report = validate(inputs, FakeTerraform(), offline=False)
     assert report.status is ReportStatus.FAIL
     assert report.checks[0].id == "guardrails" and report.checks[0].result is CheckResult.FAIL
+
+
+def test_ports_on_an_all_traffic_rule_are_not_drift(
+    tmp_repo: Path, flows_path: Path, sg_finding_path: Path
+) -> None:
+    """AWS drops the ports of a `-1` rule, so the code's `from_port = 47` isn't a difference."""
+    odd = Rule("10.0.0.0/8", 47, 47, "-1")
+    inputs = _inputs(tmp_repo, flows_path, sg_finding_path)
+    synthesis = replace(inputs.synthesis, kept=[*inputs.synthesis.kept, odd])
+    tf = FakeTerraform(live_before=[OPEN_22, Rule("10.0.0.0/8", 0, 0, "-1")])
+    report = validate(replace(inputs, synthesis=synthesis), tf, offline=False)
+    assert next(c for c in report.checks if c.id == "drift").result is CheckResult.PASS

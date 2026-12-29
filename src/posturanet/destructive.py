@@ -71,8 +71,8 @@ def _turned_on(before: Any, after: Any) -> bool:
     return before is not True and after is True
 
 
-def _zeroed(before: Any, after: Any) -> bool:
-    return isinstance(before, int) and before > 0 and after == 0
+def _reduced(before: Any, after: Any) -> bool:
+    return isinstance(before, int) and isinstance(after, int) and after < before
 
 
 def _shortened(before: Any, after: Any) -> bool:
@@ -87,7 +87,10 @@ GUARDS = {
     "deletion_protection_enabled": (_turned_off, "turns off deletion protection"),
     "skip_final_snapshot": (_turned_on, "skips the final snapshot on delete"),
     "force_destroy": (_turned_on, "allows deleting it with everything in it (force_destroy)"),
-    "backup_retention_period": (_zeroed, "turns off automated backups"),
+    "backup_retention_period": (_reduced, "turns off or shortens automated backups"),
+    "snapshot_retention_limit": (_reduced, "turns off or shortens automated backups"),
+    "automated_snapshot_retention_period": (_reduced, "turns off or shortens automated backups"),
+    "enable_logging": (_turned_off, "stops the audit log"),
     "retention_in_days": (_shortened, "deletes older logs by keeping them for less time"),
 }
 
@@ -263,13 +266,39 @@ _COMMANDS = [
         "makes objects public",
     ),
     (rf"{_AWS}{_SEP}\s--publicly-accessible\b", "makes a database reachable from the internet"),
+    (
+        rf"{_AWS}{_SEP}\blambda\s+(create|update)-function-url-config\b{_SEP}--auth-type[ =]NONE\b",
+        "lets anyone on the internet call the function",
+    ),
+    (
+        rf"{_AWS}{_SEP}\b(cloudtrail\s+stop-logging|guardduty\s+delete-detector"
+        r"|configservice\s+(stop|delete)-configuration-recorder)\b",
+        "turns off a log or alarm that records what happens in the account",
+    ),
+    (
+        rf"{_AWS}(?>{_SEP}?\brds\s+modify-db-(instance|cluster)\b){_SEP}"
+        r"(--no-deletion-protection\b|--backup-retention-period[ =]0\b)",
+        "turns off a guard that keeps the database recoverable",
+    ),
 ]
 # A search for a command's text isn't the command. The argument ends at anything that could start
 # another command, and the whole exemption is off when something in the line can run text.
 _SEARCH = re.compile(r"(?m)(^|[|;&(])\s*([ef]?grep|rg)\s[^|;&\n`$<>()]*")
 _RUNS_TEXT = re.compile(
-    r"\b(ba|z|da|k)?sh\b|\b(xargs|eval|source|python\d?|perl|ruby|node)\b|--pre\b"
+    r"\b(ba|z|da|k)?sh\b|\b(xargs|eval|source|python\d?|perl|ruby|node)\b|--(pre|hostname-bin)\b"
 )
+# A whole command line made only of commands that can't run their arguments, such as a commit whose
+# message mentions `terraform destroy`. Read from its first character so the quotes can't get out of
+# step, and by the rules both Bash and PowerShell share: a backslash before a quote, `@'` and curly
+# quotes mean different things in the two, so those lines are judged like any other.
+_QUOTED = r"""'[^']*'|"(?:[^"\\`$]|\\(?!["']))*\""""
+_HEREDOC = r"""\"\$\(cat <<'EOF'\n(?:(?!\nEOF)[^\r])*\nEOF\n\)\""""
+_WORDS = rf"""(?:{_HEREDOC}|{_QUOTED}|[^'"\\`$<>()|;&#@\n]|\\(?!["'])|@(?!["']))*+"""
+_HARMLESS = r"(?:cd|echo|printf|head|tail|wc|[ef]?grep|rg|git\s+(?:add|commit))"
+_INERT = re.compile(
+    rf"\s*{_HARMLESS}(?=\s){_WORDS}(?:(?:&&|\|\||[;|\n])\s*{_HARMLESS}(?=\s){_WORDS})*+\s*"
+)
+_CURLY = re.compile("[\u2018-\u201e]")
 
 
 _PLAN = re.compile(rf"{_TF}{_SEP}\bplan\b")
@@ -277,6 +306,14 @@ _APPLY = re.compile(rf"{_TF}{_SEP}\bapply\b")
 # Inline code that deletes through the SDK. The client may sit in a variable, so any delete asks.
 _PYTHON = re.compile(r"\bpython[\d.]*\b")
 _SDK_DELETE = re.compile(r"\.(delete|terminate)_\w+\(")
+# SQL that loses data, handed to a database client on the command line, in a pipe or a heredoc.
+_SQL_CLIENT = re.compile(r"\b(psql|mysql|mariadb|sqlcmd|redshift-data)\b")
+_SQL_DELETE = re.compile(
+    r"\bdrop\s+(database|schema|table)\b|\btruncate\s+(table\s+)?[\w\"]"
+    r"|\bdelete\s+from\s+[\w.]+\s*([;\"']|$)",
+    re.IGNORECASE | re.MULTILINE,
+)
+_DROPS_DB = re.compile(r"(^|[|;&\n])\s*(sudo\s+)?dropdb\s(?!\s*--help)")
 # Decoded text handed to a shell: `| base64 -d | sh`, `bash -c "$(... | base64 -d)"`.
 _DECODE = re.compile(r"\b(base64|openssl\s+(base64|enc))\s[^|;&\n)]*(?<=\s)(-\w*[dD]|--decode)\b")
 _INTO_SHELL = re.compile(r"\|\s*(sudo\s+)?([\w./-]*/)?(ba|z|da|k)?sh\b")
@@ -313,6 +350,10 @@ def destructive_command(command: str) -> str | None:
     """What `command` would do, if it destroys infrastructure or data, or opens access."""
     if _PRINTS.fullmatch(command):
         return None
+    text = command.replace("\r\n", "\n")
+    runs = "--pre" in text or "--hostname-bin" in text  # rg options that start a program
+    if not runs and not _CURLY.search(text) and _INERT.fullmatch(text):
+        return None
     if not _RUNS_TEXT.search(command):
         command = _SEARCH.sub(r"\1", command)
     for pattern, what in _COMMANDS:
@@ -323,6 +364,8 @@ def destructive_command(command: str) -> str | None:
         return "applies a plan in the same command that made it, before a human reviewed it"
     if "boto3" in command and _PYTHON.search(command) and _SDK_DELETE.search(command):
         return "deletes AWS resources from inline code"
+    if _DROPS_DB.search(command) or _SQL_CLIENT.search(command) and _SQL_DELETE.search(command):
+        return "deletes data from a database"
     if files := _deletes_files(command):
         return files
     for line in command.splitlines():

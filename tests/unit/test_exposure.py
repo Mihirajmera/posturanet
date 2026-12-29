@@ -470,3 +470,31 @@ def test_commands_that_need_a_person(command: str) -> None:
 )  # fmt: skip
 def test_commands_that_do_not(command: str) -> None:
     assert destructive_command(command) is None
+
+
+def _eks(**vpc: Any) -> dict[str, Any]:
+    return {"name": "main", "vpc_config": [{"subnet_ids": ["subnet-1"], **vpc}]}
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "unknown", "status"),
+    [
+        (None, _eks(endpoint_public_access=True, public_access_cidrs=[ANY]), None, "BLOCK"),
+        (None, _eks(endpoint_public_access=True, public_access_cidrs=["198.51.100.0/24"]), None, "PASS"),
+        (None, _eks(endpoint_public_access=False), None, "PASS"),
+        (None, _eks(endpoint_public_access=True), {"vpc_config": [{"public_access_cidrs": True}]}, "UNKNOWN"),
+        (_eks(endpoint_public_access=False), _eks(endpoint_public_access=True, public_access_cidrs=["0.0.0.0/1", "128.0.0.0/1"]), None, "BLOCK"),
+        (_eks(endpoint_public_access=True, public_access_cidrs=[ANY]), _eks(endpoint_public_access=True, public_access_cidrs=[ANY], x=1), None, "PASS"),
+    ],
+)  # fmt: skip
+def test_cluster_api_open_to_the_internet(
+    tmp_path: Path, before: Any, after: Any, unknown: Any, status: str
+) -> None:
+    result = _check(tmp_path, _rc("aws_eks_cluster.main", before, after, unknown))
+    assert result.status == status, result.to_dict()
+
+
+@pytest.mark.parametrize(("auth", "status"), [("NONE", "BLOCK"), ("AWS_IAM", "PASS")])
+def test_function_url_without_sign_in(tmp_path: Path, auth: str, status: str) -> None:
+    change = _rc("aws_lambda_function_url.x", None, {"authorization_type": auth})
+    assert _check(tmp_path, change).status == status

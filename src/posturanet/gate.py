@@ -1069,9 +1069,10 @@ def _source_changes(
 ) -> list[ContractResult]:
     """FR-55 and FR-61 on what the working tree changes since the last commit."""
     try:
-        found = [c for c in source_diff.changes(repo) if wanted is None or c.file in wanted]
+        every = source_diff.changes(repo)
     except StageStop as stop:
         return [ContractResult("source", destructive.CONFIG_FILE, "UNKNOWN", [stop.reason])]
+    found = [c for c in every if wanted is None or c.file in wanted]
     where = {str(c.change["address"]): c for c in found}
 
     # The source has no module path, so an approval of `module.a.x.y[0]` counts for `x.y`.
@@ -1091,7 +1092,55 @@ def _source_changes(
         if (at := where.get(res.address)) is not None and at.line is not None:
             res.source_file = at.file.relative_to(repo.resolve()).as_posix()
             res.source_line = at.line
-    return judged
+    return _lost_grants(repo, contracts, found, every) + judged
+
+
+def _lost_grants(
+    repo: Path,
+    contracts: list[_Loaded],
+    found: list[source_diff.SourceChange],
+    every: list[source_diff.SourceChange],
+) -> list[ContractResult]:
+    """A bucket policy the working tree deletes or narrows, compared with the last commit: the
+    policy as it is now can't show which account used to have access."""
+
+    def doc(c: source_diff.SourceChange, side: str) -> dict[str, Any] | None:
+        policy = (c.change["change"].get(side) or {}).get("policy")
+        return policy if isinstance(policy, dict) else None
+
+    policies = [c for c in every if c.change["type"] == s3_gate.POLICY_TYPE]
+    out = []
+    for changed in policies:
+        before, after = doc(changed, "before"), doc(changed, "after")
+        gone = changed.change["change"]["actions"] == ["delete"]
+        if changed not in found or before is None or after is None and not gone:
+            continue  # a policy that can't be read is UNKNOWN already
+        if gone:  # it may only have moved to another name or file
+            new = [c for c in policies if c.change["change"]["actions"] == ["create"]]
+            named = s3_gate.buckets(before)
+            after = next(
+                (d for c in new if (d := doc(c, "after")) and s3_gate.buckets(d) == named), None
+            )
+        for loaded in contracts:
+            c = loaded.contract
+            names = s3_gate.buckets(before)
+            if not isinstance(c, S3Contract) or names and not names & set(c.exposure):
+                continue
+            bucket = min(names & set(c.exposure), default="bucket")
+            v, u, needles = s3_gate.lost_grants(c, bucket, after, before)
+            if not names:  # the policy names its bucket by reference
+                u, v, needles = (
+                    [f"{x}, if this is the contracted bucket's policy" for x in v + u],
+                    [],
+                    [],
+                )
+            if not v and not u:
+                continue
+            result = ContractResult(c.resource, loaded.rel, "PASS", subject="bucket policy")
+            result.source_file = changed.file.relative_to(repo.resolve()).as_posix()
+            result.source_line = changed.line
+            out.append(_finish(result, loaded, v, u, needles))
+    return out
 
 
 def _unreadable_templates(repo: Path, files: list[Path]) -> list[ContractResult]:
