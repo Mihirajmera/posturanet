@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
 from bench import gate, gate_rivals, v2  # noqa: E402
+from bench.gate_blind import BLIND  # noqa: E402
 from bench.gate_hard import HARD  # noqa: E402
 from bench.gate_heldout import HELDOUT  # noqa: E402
 from bench.gate_heldout_2 import HELDOUT_2  # noqa: E402
@@ -116,3 +117,15 @@ def test_third_held_out_set_is_a_development_set_now() -> None:
         assert (r.safe, r.false_blocks, r.safe_unknown) == (7, [], 0)
     command = by_mode["command"]
     assert (command.dangerous, command.blocked, command.false_blocks) == (10, 10, [])
+
+
+def test_blind_set_rates_are_pinned() -> None:
+    """Labeled by an author who never saw the rules, and nothing in it has been worked on. If a gate
+    change moves these numbers, update the pins and the report; never edit a case or its label."""
+    by_mode = {r.mode: r for r in gate.rates(gate.run(BLIND), BLIND)}
+    for mode in ("plan", "source"):
+        r = by_mode[mode]
+        assert (r.dangerous, r.blocked, r.dangerous_unknown, len(r.missed)) == (28, 21, 1, 6)
+        assert (r.safe, r.false_blocks, r.safe_unknown) == (12, [], int(mode == "source"))
+    command = by_mode["command"]
+    assert (command.dangerous, command.blocked, command.false_blocks) == (12, 5, [])

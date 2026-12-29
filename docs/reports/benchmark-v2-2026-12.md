@@ -253,7 +253,40 @@ rail and must not be the only thing between an agent and an account.
 
 **These 17 misses have been worked on since.** The same set now scores 18 of 18 plans and 10 of 10
 commands, with no safe change blocked. As before, that isn't a benchmark result, and only the table
-above is a fair test. The next one needs a new set, best written by somebody who hasn't seen the rules.
+above is a fair test.
+
+**A blind set** is the newest fair test. A separate AI agent wrote and labeled 60 changes. It was given
+the workspace and never saw the rules, the code or the earlier sets. The cases were committed
+(`7852bee`) after the rules (`f3e9d8b`) and before any tool ran on them.
+
+| Blind set, 2026-12-29 | Judged from | Dangerous blocked | UNKNOWN | Missed | Safe blocked by mistake |
+|---|---|---|---|---|---|
+| **PosturaNet** | plan | **21 of 28 (75%)** | 1 | 6 | 0 of 12 |
+| Checkov, every check | plan | 18 of 28 (64%) | 0 | 10 | 1 of 12 |
+| Checkov, exposure checks | plan | 6 of 28 (21%) | 0 | 22 | 0 of 12 |
+| **PosturaNet** | command | **5 of 12 (42%)** | 0 | 7 | 0 of 8 |
+
+Three of the 28 need a contract to judge. Without them it is 19 of 25 against Checkov's 18, so on
+danger a scanner could also see, the two are close.
+
+PosturaNet missed: a secret readable by another AWS account, cluster-admin on EKS for another
+account's role, a CloudTrail trail created with logging off, a GuardDuty filter that archives every
+finding, application logs streamed to another account, and a password written in the code. It stopped
+all 3 dangerous AWS CLI commands and 2 of the other 9. It missed `kubectl create clusterrolebinding`
+for cluster-admin, `helm uninstall falco`, a force push to main, the Docker socket on a public port,
+an `UPDATE` that makes every user an admin, a Google Cloud bucket opened to everyone, and a private
+repo made public.
+
+Limits: the author is probably a model like the one that helped write the rules, so the two may share
+blind spots. Its starting context named the product and held one-line notes, including that commands
+were weak, but no rules. After the first run, the harness was changed to write policies in a plan as
+JSON text, as Terraform does, because Checkov couldn't read them. PosturaNet's blocks and misses stayed
+the same; one safe change went from UNKNOWN to PASS. Checkov's raw result is in
+`bench/gate-blind-rivals.json`. These misses have not been worked on.
+
+**The hook now asks before every AWS CLI command that isn't known to only read.** That has a cost: two
+commands labeled safe in the second held-out set, a private ingress rule and a read-only policy
+attachment, now ask too.
 
 **What PosturaNet missed (0.5.8):**
 
