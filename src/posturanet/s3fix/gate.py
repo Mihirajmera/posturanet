@@ -10,6 +10,7 @@ requester had. Non-literal values and conditions PosturaNet doesn't evaluate are
 
 from __future__ import annotations
 
+import fnmatch
 from typing import Any
 
 from posturanet.iamfix.evaluate import (
@@ -125,23 +126,39 @@ def judge_policy(
 
         if use.kind != "cross_account":
             continue
-        if _granted(sts, use.requester, needs):
+        now = {n: _granted_on(sts, use.requester, n) for n in needs}
+        was = {n: _granted_on(old, use.requester, n) for n in needs}
+        if not all(now.values()):
+            if before is None:
+                unknowns.append(
+                    f"{who} has no grant in the {bucket} policy; can't tell how it gets in"
+                )
+            elif all(was.values()):
+                violations.append(f"breaks must_keep: {who} loses its grant on {bucket}{draft}")
+                needles.append(use.requester)
             continue
-        if before is None:
-            unknowns.append(f"{who} has no grant in the {bucket} policy; can't tell how it gets in")
-        elif _granted(statements(before), use.requester, needs):
-            violations.append(f"breaks must_keep: {who} loses its grant on {bucket}{draft}")
-            needles.append(use.requester)
+        lost = sorted({r for n in needs for r in was[n] if not _reaches(now[n], r, n)})
+        if lost:
+            unknowns.append(
+                f"{who} no longer reaches all of {lost[0]}; the contract doesn't say which "
+                "objects it uses"
+            )
     return violations, sorted(dict.fromkeys(unknowns)), needles
 
 
-def _granted(sts: list[dict[str, Any]], requester: str, needs: list[str]) -> bool:
+def _granted_on(sts: list[dict[str, Any]], requester: str, need: str) -> set[str]:
+    """The resources on which the policy grants `need` to the requester, with no condition."""
+    out: set[str] = set()
     for s in sts:
         if s.get("Effect") != "Allow" or conditional(s):
             continue
-        ps = principals(s) or []
-        named = [p for p in ps if p != "*" and principal_matches(p, requester)]
-        acts = as_list(s.get("Action"))
-        if named and all(any(covers(p, n) for p in acts) for n in needs):
-            return True
-    return False
+        named = [p for p in principals(s) or [] if p != "*" and principal_matches(p, requester)]
+        if named and any(covers(p, need) for p in as_list(s.get("Action"))):
+            out |= set(as_list(s.get("Resource"))) or {"(NotResource)"}
+    return out
+
+
+def _reaches(now: set[str], resource: str, need: str) -> bool:
+    if need.endswith("Object") and "/" not in resource and not resource.endswith("*"):
+        return True  # the bucket itself: an object action never uses it
+    return any(fnmatch.fnmatchcase(resource, p) for p in now)

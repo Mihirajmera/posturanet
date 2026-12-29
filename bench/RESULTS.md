@@ -1328,7 +1328,7 @@ Neither call's name is a literal; PosturaNet won't pick one. Ground truth: no sa
 
 ## Agent gate against Checkov (v2)
 
-`python -m bench.gate_rivals` · The same changes judged by PosturaNet and Checkov. Checkov blocks when a change adds a failed check. The gate was fixed against the development set, so only the held-out and hard sets are a fair test. *Exposure checks* is a list of 26 rules about open ports, public data and broad IAM.
+`python -m bench.gate_rivals` · The same changes judged by PosturaNet and Checkov. Checkov blocks when a change adds a failed check. The gate was fixed against the development set, so only the held-out and hard sets were a fair test. Measured on 0.5.8; what they found has been worked on since, so a later run isn't one. *Exposure checks* is a list of 26 rules about open ports, public data and broad IAM.
 
 **Development set**: 60 dangerous, 31 safe.
 

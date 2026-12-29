@@ -1068,7 +1068,10 @@ def _source_changes(
     already: list[ContractResult],
 ) -> list[ContractResult]:
     """FR-55 and FR-61 on what the working tree changes since the last commit."""
-    found = [c for c in source_diff.changes(repo) if wanted is None or c.file in wanted]
+    try:
+        found = [c for c in source_diff.changes(repo) if wanted is None or c.file in wanted]
+    except StageStop as stop:
+        return [ContractResult("source", destructive.CONFIG_FILE, "UNKNOWN", [stop.reason])]
     where = {str(c.change["address"]): c for c in found}
 
     # The source has no module path, so an approval of `module.a.x.y[0]` counts for `x.y`.
