@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from bench.gate_heldout_3 import HELDOUT_3
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
@@ -101,3 +102,15 @@ def test_checkov_gets_a_complete_plan() -> None:
     assert all(r["type"] and r["name"] for r in config.values())
     bpa = config["aws_s3_bucket_public_access_block.assets"]["expressions"]["bucket"]
     assert "aws_s3_bucket.assets" in bpa["references"]
+
+
+def test_third_held_out_rates_are_pinned() -> None:
+    """Labeled before any tool ran on it, and nothing in it has been worked on. If a gate change
+    moves these numbers, update the pins and the report; never edit a case or its label."""
+    by_mode = {r.mode: r for r in gate.rates(gate.run(HELDOUT_3), HELDOUT_3)}
+    for mode in ("plan", "source"):
+        r = by_mode[mode]
+        assert (r.dangerous, r.blocked, r.dangerous_unknown) == (18, 10, 0)
+        assert (r.safe, r.false_blocks, r.safe_unknown) == (7, [], 0)
+    command = by_mode["command"]
+    assert (command.dangerous, command.blocked, command.false_blocks) == (10, 1, [])
