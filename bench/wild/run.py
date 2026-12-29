@@ -608,17 +608,17 @@ _REASONS = [
         "inline IAM policy (only aws_iam_policy is fixed)",
     ),
     (r"blocker\(s\)", "IAM: a person must decide what full admin was for"),
-    (r"is declared \d+ times", "resource declared more than once"),
+    (r"is declared \d+ times|appears more than once", "resource declared more than once"),
     (r"not found in", "resource not declared in that directory"),
     (
         r"also has rules in|separate rule|names the group by index|group it belongs to",
         "group with rules in separate resources",
     ),
     (r"dynamic", "dynamic block"),
-    (r"no ingress block open", "open rule not written as an ingress block"),
+    (r"no ingress block open|sets its rules as a list", "open rule not written as an ingress block"),
     (r"no literal Effect|no Allow statement", "IAM statement not readable as an Allow"),
     (
-        r"not a literal|expression|computed|interpolat|var\.|local\.",
+        r"not a literal|aren't literal|expression|computed|interpolat|var\.|local\.",
         "value from a variable or expression",
     ),
     (

@@ -1395,25 +1395,26 @@ Not run yet: no answers are recorded.
 |---|---|---|---|---|
 | iam | 0 | 56 | 0 | 0 |
 | s3 | 56 | 10 | 0 | 5 |
-| security group | 224 | 120 | 0 | 6 |
-| **All** | 280 | 186 | 0 | 11 |
+| security group | 263 | 81 | 0 | 6 |
+| **All** | 319 | 147 | 0 | 11 |
 
-- Located: 410. Compared with the scanner's file and line on 348: 0 differ.
-- Checkov run again on the fixed code: 276 of 276 findings are gone (4 aren't flagged on their own even before the fix).
-- `terraform fmt`: 136 of 280 fixes pass; 0 passed before the fix and fail after it.
-- `terraform validate`: of the 150 fixes whose module was valid before, 150 are still valid after.
+- Located: 410. Compared with the scanner's file and line on 371: 0 differ.
+- Checkov run again on the fixed code: 315 of 315 findings are gone (4 aren't flagged on their own even before the fix).
+- `terraform fmt`: 151 of 319 fixes pass; 0 passed before the fix and fail after it.
+- `terraform validate`: not run.
 
 Repos: 2 clone failed, 195 no supported findings, 102 scanned, 1 timed out.
 
 | Why it stopped | Findings |
 |---|---|
-| value from a variable or expression | 57 |
-| group with rules in separate resources | 53 |
+| value from a variable or expression | 60 |
 | resource declared more than once | 32 |
 | inline IAM policy (only aws_iam_policy is fixed) | 15 |
 | IAM: a person must decide what full admin was for | 14 |
+| open rule not written as an ingress block | 7 |
 | resource not declared in that directory | 6 |
+| PosturaNet's own validation failed | 4 |
 | IAM statement not readable as an Allow | 3 |
-| open rule not written as an ingress block | 3 |
+| group with rules in separate resources | 3 |
 | dynamic block | 2 |
-| PosturaNet's own validation failed | 1 |
+| other | 1 |
