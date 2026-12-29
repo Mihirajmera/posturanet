@@ -183,7 +183,15 @@ def test_harmless_neighbours_pass(command: str) -> None:
 
 
 def test_long_commands_are_judged_quickly() -> None:
-    for part in ("python boto3 ", "sh $( base64 ", "aws s3 sync ./a ", "find .tfstate "):
+    for part in (
+        "python boto3 ",
+        "sh $( base64 ",
+        "aws s3 sync ./a ",
+        "find .tfstate ",
+        "psql delete from ",
+        "aws rds modify-db-instance ",
+        "echo 'a' ",
+    ):
         started = time.perf_counter()
         destructive_command(part * 1500)
         assert time.perf_counter() - started < 5
@@ -218,3 +226,59 @@ def test_expiring_a_whole_bucket_blocks(
     # a rule on a bucket the same change creates deletes nothing
     bucket = _rc("aws_s3_bucket.assets", ["create"], None, {"bucket": "acme-assets"})
     assert check_plan(_plan(rc, bucket), tmp_repo, config).status == "PASS"
+
+
+HEREDOC = "git commit -m \"$(cat <<'EOF'\n{}\nEOF\n)\""
+
+
+@pytest.mark.parametrize(
+    ("command", "asks"),
+    [
+        ('psql "$DATABASE_URL" -c "DROP DATABASE app"', True),
+        ("echo 'truncate users' | mysql app", True),
+        ("psql <<E\nBEGIN; DELETE FROM users;\nE", True),
+        ("dropdb app", True),
+        ("psql -c 'delete from users where id = 1'", False),
+        ("aws cloudtrail stop-logging --name org-trail", True),
+        ("aws lambda create-function-url-config --function-name x --auth-type NONE", True),
+        ("aws lambda create-function-url-config --function-name x --auth-type AWS_IAM", False),
+        ("aws rds modify-db-instance --db-instance-identifier x --backup-retention-period 0", True),
+        # text about a command, not the command
+        ("rg 'delete-db-instance|terraform destroy' scripts/ | head -5", False),
+        ('git add -A && git commit -m "docs: explain\n\nterraform destroy; and more"', False),
+        (HEREDOC.format("fix: don't run `terraform destroy`"), False),
+        # ways to pass a real command off as text, in Bash and in PowerShell
+        ("git commit -m x && terraform destroy", True),
+        ('git commit -m "$(terraform destroy)"', True),
+        (HEREDOC.format("x") + "; terraform destroy", True),
+        (HEREDOC.format('x\nEOF)"; terraform destroy; echo "'), True),
+        (HEREDOC.format("$(terraform destroy)").replace("'EOF'", "EOF"), True),
+        ("git add . # it's\nterraform destroy # '", True),
+        ('echo "; rg \'" ; terraform destroy; echo "\'"', True),
+        ('rg \\" ; terraform destroy ; \\"', True),
+        ('rg "a\\" ; terraform destroy ; "b"', True),
+        ("git commit -m @'\n a '\n'@ ; terraform destroy ; echo ''", True),
+        ('echo "a\u201d ; terraform destroy ; echo "', True),
+        ("rg --pre 'terraform destroy' x", True),
+        ("git -c alias.x='!terraform destroy' x", True),
+    ],
+)
+def test_text_about_a_command_is_not_the_command(command: str, asks: bool) -> None:
+    assert (destructive_command(command) is not None) is asks
+
+
+@pytest.mark.parametrize(
+    ("attr", "before", "after", "status"),
+    [
+        ("backup_retention_period", 7, 1, "BLOCK"),
+        ("backup_retention_period", 0, 1, "PASS"),
+        ("snapshot_retention_limit", 5, 0, "BLOCK"),
+        ("enable_logging", True, False, "BLOCK"),
+    ],
+)
+def test_shorter_backups_and_stopped_logs_block(
+    tmp_repo: Path, attr: str, before: Any, after: Any, status: str
+) -> None:
+    config, _ = load_config(tmp_repo)
+    change = _rc("aws_rds_cluster.db", ["update"], {attr: before}, {attr: after})
+    assert check_plan(_plan(change), tmp_repo, config).status == status

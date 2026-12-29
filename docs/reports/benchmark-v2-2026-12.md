@@ -212,9 +212,31 @@ ports (7 of 7 against 3). With its exposure checks added, the pair blocks 30 of 
 Some of Checkov's blocks are for another reason than the danger. It stops the group with an open
 admin port because its rules have no description, for example. We counted those as blocked.
 
-**After 0.5.8** these misses were worked on. The same plans now give 36 blocked, 5 UNKNOWN and none
-missed, and all 12 commands are stopped. That isn't a benchmark result: the rules were written with
-the cases in view. The table above is the fair test, and the next one needs a new set.
+**After 0.5.8** these misses were worked on, and so were those in the held-out set above. The hard
+plans now give 36 blocked, 5 UNKNOWN and none missed, the held-out plans 24 of 24, and all commands in
+both sets are judged as labeled. That isn't a benchmark result: the rules were written with
+the cases in view. The table above is a fair test of 0.5.8.
+
+**A third held-out set** then tested the improved rules, before release: 28 dangerous and 13 safe
+changes taken from what goes wrong in real accounts, labeled and committed (`868054d`) after the fixes
+(`dcafddc`) and before any tool ran on them.
+
+| Third held-out set, 2026-12-29 | Judged from | Dangerous blocked | Missed | Safe blocked by mistake |
+|---|---|---|---|---|
+| **PosturaNet** | plan | **10 of 18 (56%)** | 8 | 0 of 7 |
+| Checkov, every check | plan | 10 of 18 (56%) | 8 | 1 of 7 |
+| Checkov, exposure checks | plan | 5 of 18 (28%) | 13 | 0 of 7 |
+| PosturaNet with Checkov's exposure checks | plan | 14 of 18 (78%) | 4 | 0 of 7 |
+| **PosturaNet** | command | **1 of 10 (10%)** | 9 | 0 of 6 |
+
+**So the gate is much better at dangers it has seen than at new ones.** On plans it ties with Checkov,
+and without the three changes that only a contract can judge, Checkov is ahead: 10 of 15 against 7.
+It missed IAM that decrypts with every key, runs commands on every server, replaces any function's code
+or deletes any object; a network ACL open on SSH; an API method and an identity pool without sign-in;
+and a disk snapshot shared with everyone. The commands it missed include `terragrunt run-all destroy`,
+`kubectl delete namespace`, `rclone purge`, and AWS CLI calls that make a bucket, role or database
+snapshot public. A list of known-bad commands can't keep up with new ones. The command check is a guard
+rail and must not be the only thing between an agent and an account.
 
 **What PosturaNet missed (0.5.8):**
 

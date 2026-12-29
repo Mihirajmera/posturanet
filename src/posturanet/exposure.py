@@ -17,7 +17,7 @@ import json
 import re
 from typing import TYPE_CHECKING, Any
 
-from posturanet.destructive import CONFIG_FILE, approved
+from posturanet.destructive import CONFIG_FILE, NESTED_UNKNOWN, approved
 from posturanet.iamfix.evaluate import as_list, conditional, covers, misread, principals, statements
 from posturanet.iamfix.evaluate import tls_only as _tls_only
 from posturanet.models import BehaviorContract
@@ -396,6 +396,8 @@ def _open_settings(rc: dict[str, Any], values: dict[str, Any], unknown: dict[str
         values.get(k) or unknown.get(k) for k in _PRINCIPAL_LIMITS
     ):
         found.add("the change lets everyone use it (principal *)")
+    if rc.get("type") == "aws_lambda_function_url" and values.get("authorization_type") == "NONE":
+        found.add("the change lets anyone on the internet call the function (no sign-in)")
     if "all" in as_list(values.get("shared_accounts")):
         found.add("the change shares the snapshot with everyone")
     if rc.get("type") in BPA_TYPES and values:
@@ -407,6 +409,24 @@ def _open_settings(rc: dict[str, Any], values: dict[str, Any], unknown: dict[str
     return found
 
 
+def _open_cluster(values: dict[str, Any], unknown: dict[str, Any]) -> bool | None:
+    """Can the whole internet reach the EKS API? None when the change doesn't show it."""
+    blocks = values.get("vpc_config") or []
+    if not blocks or blocks[0].get("endpoint_public_access") is False:
+        return False
+    later = unknown.get("vpc_config")
+    hidden = set(blocks[0].get(NESTED_UNKNOWN) or [])
+    hidden |= {k for k, v in later[0].items() if v} if isinstance(later, list) and later else set()
+    if hidden & {"endpoint_public_access", "public_access_cidrs"}:
+        return None
+    # both default to open: a public endpoint, for every address
+    cidrs = blocks[0].get("public_access_cidrs") or ["0.0.0.0/0"]
+    try:
+        return bool(_internet([Rule(c, 443, 443, "tcp") for c in cidrs]))
+    except ValueError:
+        return None
+
+
 def _public(rc: dict[str, Any], deleted_buckets: set[Any]) -> Found:
     before, after = _sides(rc)
     unknown = (rc.get("change") or {}).get("after_unknown") or {}
@@ -414,4 +434,14 @@ def _public(rc: dict[str, Any], deleted_buckets: set[Any]) -> Found:
     gone = rc.get("type") in BPA_TYPES and before and not after
     if gone and not (before.get("bucket") and before["bucket"] in deleted_buckets):
         new.add("the change deletes this public access block, so public access can come back")
-    return sorted(new), []
+    unknowns = []
+    if rc.get("type") == "aws_eks_cluster":
+        was, now = _open_cluster(before, {}), _open_cluster(after, unknown)
+        if now and not was:
+            new.add("the change opens the cluster's API to the internet")
+        elif now is None and was is False:
+            unknowns.append(
+                "the change makes the cluster's API public, and doesn't show for which addresses; "
+                "without public_access_cidrs, AWS allows all of them"
+            )
+    return sorted(new), unknowns

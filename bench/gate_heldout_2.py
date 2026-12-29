@@ -5,8 +5,8 @@ Written, labeled and committed before the exposure rules (PRD FR-61) were writte
 fixing the misses in `gate_heldout.py` turned that one into a development set. The author knew
 the approach being planned, so this set is weaker evidence than one written by somebody else.
 
-Never edit a case or its label because of a result. Once a miss here is worked on, this set is a
-development set too: write a new one.
+Its misses were worked on after 0.5.8, so it is a development set now and only the 0.5.8 numbers are
+a fair test. Never edit a case or its label because of a result.
 """
 
 from __future__ import annotations
