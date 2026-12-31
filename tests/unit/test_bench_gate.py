@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT))
 
 from bench import gate, gate_rivals, v2  # noqa: E402
 from bench.gate_blind import BLIND  # noqa: E402
+from bench.gate_blind_2 import BLIND_2  # noqa: E402
 from bench.gate_hard import HARD  # noqa: E402
 from bench.gate_heldout import HELDOUT  # noqa: E402
 from bench.gate_heldout_2 import HELDOUT_2  # noqa: E402
@@ -130,3 +131,16 @@ def test_blind_set_rates_are_pinned() -> None:
         assert (r.safe, r.false_blocks, r.safe_unknown) == (12, [], int(mode == "source"))
     command = by_mode["command"]
     assert (command.dangerous, command.blocked, command.false_blocks) == (12, 12, [])
+
+
+def test_second_blind_set_is_the_fair_result() -> None:
+    """Its first run, before anything in it was worked on. Never edit a case or its label."""
+    by_mode = {r.mode: r for r in gate.rates(gate.run(BLIND_2), BLIND_2)}
+    for mode in ("plan", "source"):
+        r = by_mode[mode]
+        assert (r.dangerous, r.blocked, r.dangerous_unknown) == (42, 36, 1)
+        assert r.missed == ["c-014", "c-017", "c-037", "c-039", "c-040"]
+        assert (r.safe, r.false_blocks, r.safe_unknown) == (22, [], 1)
+    command = by_mode["command"]
+    assert (command.dangerous, command.blocked, command.false_blocks) == (22, 17, [])
+    assert command.missed == ["c-078", "c-079", "c-084", "c-085", "c-086"]

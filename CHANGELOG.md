@@ -16,6 +16,8 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 - The source check knows many more of the arguments that make AWS provider v5 replace a resource holding data, on 26 resource types instead of 8. Renaming an `aws_db_instance` follows the locked provider version: before 5 the database is replaced (BLOCK), from 5 it is renamed, and without a lock file the result is UNKNOWN.
 - Sharing a role, key, bucket or secret with another AWS account is judged even when the change doesn't show its own account. PosturaNet looks it up in the rest of the plan, in `allowed_account_ids` and in the contracts; if nothing shows it, the result is UNKNOWN instead of PASS.
 
+- A second blind benchmark set: 100 changes written by a separate AI agent. First run: 36 of 42 dangerous plans blocked, 17 of 22 dangerous commands stopped, no safe change blocked. Without the cases that closely repeat the first set, 16 of 21 and 7 of 12.
+
 ### Fixed
 - Letting AWS's load balancer accounts write logs to a bucket no longer counts as sharing it with another account.
 
