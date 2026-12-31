@@ -12,6 +12,8 @@ The misses from the hard benchmark set and the second held-out set. Some changes
 - Contract gate: BLOCK for a lifecycle rule that expires every object in an existing bucket, or expires them sooner.
 - Contract gate without a plan: a change that makes AWS replace a database, table, volume or bucket is BLOCK for the common arguments, such as `storage_encrypted`.
 
+- The hook asks before every AWS CLI command that isn't known to only read (`describe-`, `get-`, `list-` and similar, downloads, `--dry-run`), instead of only before known-bad ones. This includes harmless changes, such as `aws s3 sync ./dist s3://...`. A command split over lines is read as one.
+- Checks without a plan read `locals`, variable defaults and `dynamic` blocks over a literal list or map. A default can add a BLOCK; it never clears a contract, since `-var` or a module call may override it.
 - The hook also asks before `DROP`, `TRUNCATE` or an unfiltered `DELETE` given to `psql`, `mysql` and similar clients, `dropdb`, AWS CLI calls that stop CloudTrail, GuardDuty or AWS Config, a function URL without sign-in, and turning off an RDS database's backups or deletion protection.
 - Contract gate: BLOCK for a Lambda function URL without sign-in, an EKS API endpoint opened to the internet (UNKNOWN when the plan doesn't show the allowed addresses), automated backups kept for fewer days, and a stopped CloudTrail trail.
 - Contract gate without a plan: a bucket policy is compared with the last commit, so a partner's grant that is deleted (BLOCK) or cut down to part of the bucket (UNKNOWN) is seen.
