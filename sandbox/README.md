@@ -19,8 +19,9 @@ A small, deliberately open AWS setup for testing PosturaNet end to end: one secu
 1. Copy this folder into a new private GitHub repo, e.g. `posturanet-sandbox`. In `.github/CODEOWNERS` and `.posturanet.yml`, put your GitHub handle.
 2. Apply with **your own admin credentials** (PosturaNet never applies):
    ```bash
+   echo 'trusted_principal_arn = "arn:aws:iam::<ACCOUNT_ID>:user/<you>"' > terraform.tfvars
    terraform init
-   terraform apply -var trusted_principal_arn=arn:aws:iam::<ACCOUNT_ID>:user/<you>
+   terraform apply
    ```
    Note the outputs: `security_group_id`, `bastion_public_ip`, `posturanet_role_arn`.
 3. Add a profile that assumes the read-only role, in `~/.aws/config`:
@@ -36,6 +37,9 @@ A small, deliberately open AWS setup for testing PosturaNet end to end: one secu
    - macOS/Linux: `0 9-18 * * * /path/to/traffic/traffic.sh <bastion_public_ip>` in `crontab -e`
 5. Optional: copy `traffic/github-actions-traffic.yml.example` to `.github/workflows/traffic.yml` for irregular public sources.
 6. Commit and push, including `.terraform.lock.hcl`. Never commit `terraform.tfstate`; it's git-ignored.
+
+## Run the checks
+`python live_check.py` runs the read-only commands below as the sandbox role, and saves each result in `live-results/` with account ids masked. Run it on day 1, then again after day 14. It changes nothing in AWS and opens no PR.
 
 ## Test plan
 | When | Run | Expect |
@@ -66,6 +70,6 @@ bash sandbox/ci/smoke.sh                    # on Windows, set PYTHONUTF8=1 first
 
 ## Clean up
 ```bash
-terraform destroy -var trusted_principal_arn=<same as apply>
+terraform destroy
 ```
 and remove the scheduled task or cron entry.

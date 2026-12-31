@@ -282,7 +282,12 @@ blind spots. Its starting context named the product and held one-line notes, inc
 were weak, but no rules. After the first run, the harness was changed to write policies in a plan as
 JSON text, as Terraform does, because Checkov couldn't read them. PosturaNet's blocks and misses stayed
 the same; one safe change went from UNKNOWN to PASS. Checkov's raw result is in
-`bench/gate-blind-rivals.json`. These misses have not been worked on.
+`bench/gate-blind-rivals.json`.
+
+**These misses have been worked on since.** The same set now gives 26 plans blocked, 2 UNKNOWN and none
+missed, all 12 dangerous commands stopped, and no safe change blocked. That isn't a benchmark result:
+the rules were written with the cases in view. Only the table above is a fair test, and the next one
+needs a new set.
 
 **The hook now asks before every AWS CLI command that isn't known to only read.** That has a cost: two
 commands labeled safe in the second held-out set, a private ingress rule and a read-only policy

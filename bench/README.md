@@ -243,7 +243,9 @@ it is a development set now too.
 
 [`gate_blind.py`](gate_blind.py) is the newest fair test: 60 changes written by a separate AI agent that
 never saw the rules. PosturaNet blocks 21 of 28 dangerous plans, Checkov with every check 18, and
-PosturaNet stops 5 of 12 dangerous commands. Its misses haven't been worked on.
+PosturaNet stops 5 of 12 dangerous commands. Those are its first-run results, and the fair ones. The
+misses have been worked on since, so it is a development set now too, and the next fair test needs a
+new one.
 
 Never edit a held-out case or label because of a result. Once its misses are worked on, write a new
 set.

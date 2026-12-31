@@ -123,7 +123,7 @@ One new test builds random splits of the whole IPv4 internet, over inline and se
 
 - The gate judges **contracted** resources (plus destructive changes in a plan). A new, uncontracted security group isn't judged.
 - A pull request can change its own contracts and settings. Require review with CODEOWNERS on `.posturanet.yml`, `.posturanet/` and the contracts folder.
-- The hook asks before any AWS CLI command that isn't known to only read. For other tools it knows a list of dangerous commands, so it is a guard rail, not a sandbox. It doesn't see scripts, aliases or edits made through a shell. Use `contract check --plan` in CI as the check to rely on.
+- The hook asks before any `aws`, `kubectl`, `oc`, `helm`, `gcloud`, `gsutil` or `az` command that isn't known to only read. For other tools it knows a list of dangerous commands, so it is a guard rail, not a sandbox. It doesn't see scripts, aliases or edits made through a shell. Use `contract check --plan` in CI as the check to rely on.
 - A plan made with `-target` is judged only for what it holds.
 - Resources created inside `aws_cloudformation_stack` or by other tools aren't judged.
 - Narrower IAM wildcards that add up to a removed one are found by simple rules (a wildcard after at most one letter, or `Get`, `List`, `Put` and `Delete` together), so other combinations can pass.
