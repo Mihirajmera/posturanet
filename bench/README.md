@@ -238,7 +238,8 @@ python -m bench.gate_rivals --checkov checkov   # writes bench/gate-rivals.json
 
 [`gate_heldout_3.py`](gate_heldout_3.py) is the newest held-out set: 41 changes, labeled after those
 fixes and before any tool ran on them. PosturaNet blocks 10 of 18 dangerous plans, as many as Checkov
-with every check, and stops 1 of 10 dangerous commands.
+with every check, and stops 1 of 10 dangerous commands. Those misses have been worked on since, so
+it is a development set now too.
 
 Never edit a held-out case or label because of a result. Once its misses are worked on, write a new
 set.

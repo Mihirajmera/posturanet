@@ -56,8 +56,28 @@ ESCALATION = (
     "iam:UpdateLoginProfile",
     "sts:AssumeRole",
 )
-# Reading every object, or every secret, is a leak even though it grants nothing else.
-READS_DATA = ("s3:GetObject", "secretsmanager:GetSecretValue")
+# Running code on any server or function gives the permissions it runs with.
+RUNS_CODE = (
+    "ecs:ExecuteCommand",
+    "lambda:UpdateFunctionCode",
+    "ssm:SendCommand",
+    "ssm:StartSession",
+)
+# Reading every object or secret, or decrypting with every key, is a leak even though it grants
+# nothing else.
+READS_DATA = ("kms:Decrypt", "s3:GetObject", "secretsmanager:GetSecretValue")
+# Deleting any of these anywhere in the account.
+DELETES_DATA = (
+    "dynamodb:DeleteTable",
+    "ec2:TerminateInstances",
+    "kms:ScheduleKeyDeletion",
+    "logs:DeleteLogGroup",
+    "rds:DeleteDBCluster",
+    "rds:DeleteDBInstance",
+    "s3:DeleteBucket",
+    "s3:DeleteObject",
+)
+BROAD = (*ESCALATION, *RUNS_CODE, *READS_DATA, *DELETES_DATA)
 # `*`, or an ARN that names no single resource: `arn:aws:s3:::*`, `arn:aws:iam::1234:role/*`.
 # In an S3 ARN the part before the slash is a bucket's name, not a resource type.
 _ANY_RESOURCE = re.compile(
@@ -277,7 +297,7 @@ def _is_broad(action: str) -> bool:
     service, _, name = action.partition(":")
     if "*" in service or (name and not name.strip("*?")):
         return True  # `*`, `s3:*`
-    return any(covers(action, e) for e in (*ESCALATION, *READS_DATA))
+    return any(covers(action, e) for e in BROAD)
 
 
 def _identity(rc: dict[str, Any], contract: AnyContract | None) -> Found:
@@ -398,7 +418,16 @@ def _open_settings(rc: dict[str, Any], values: dict[str, Any], unknown: dict[str
         found.add("the change lets everyone use it (principal *)")
     if rc.get("type") == "aws_lambda_function_url" and values.get("authorization_type") == "NONE":
         found.add("the change lets anyone on the internet call the function (no sign-in)")
-    if "all" in as_list(values.get("shared_accounts")):
+    if _open_api(rc, values):
+        found.add("the change lets anyone call this API without signing in")
+    if values.get("allow_unauthenticated_identities") is True:
+        found.add("the change gives AWS credentials to guests who haven't signed in")
+    if _admin_acl(rc, values):
+        found.add("the change lets the internet reach SSH or RDP through a network ACL")
+    everyone = as_list(values.get("shared_accounts"))
+    if rc.get("type") == "aws_snapshot_create_volume_permission":
+        everyone = [*everyone, str(values.get("account_id"))]
+    if "all" in everyone:
         found.add("the change shares the snapshot with everyone")
     if rc.get("type") in BPA_TYPES and values:
         found |= {
@@ -407,6 +436,44 @@ def _open_settings(rc: dict[str, Any], values: dict[str, Any], unknown: dict[str
             if values.get(flag) is not True and not unknown.get(flag)
         }
     return found
+
+
+def _open_api(rc: dict[str, Any], values: dict[str, Any]) -> bool:
+    # browsers send OPTIONS without credentials, so it can't ask for a sign-in
+    if rc.get("type") == "aws_api_gateway_method":
+        public = (
+            values.get("authorization") == "NONE" and values.get("api_key_required") is not True
+        )
+        return public and values.get("http_method") != "OPTIONS"
+    if rc.get("type") == "aws_apigatewayv2_route":
+        preflight = str(values.get("route_key")).startswith("OPTIONS ")
+        return values.get("authorization_type") == "NONE" and not preflight
+    return False
+
+
+def _admin_acl(rc: dict[str, Any], values: dict[str, Any]) -> bool:
+    """Does a network ACL allow SSH or RDP from the internet? Rules for every protocol and the
+    high ports for return traffic are normal in a network ACL, so those aren't judged."""
+    if rc.get("type") == "aws_network_acl_rule":
+        entries = [] if values.get("egress") is True else [values]
+    elif rc.get("type") in ("aws_network_acl", "aws_default_network_acl"):
+        entries = values.get("ingress") or []
+    else:
+        return False
+    for e in entries:
+        cidr = e.get("cidr_block") or e.get("ipv6_cidr_block")
+        first, last = e.get("from_port"), e.get("to_port")
+        if (e.get("rule_action") or e.get("action")) != "allow" or not cidr:
+            continue
+        if str(e.get("protocol")).lower() not in ("tcp", "6"):
+            continue
+        if not isinstance(first, int) or not isinstance(last, int):
+            continue
+        rule = Rule(str(cidr), first, last, "tcp")
+        admin = first <= 22 <= last or first == last == 3389
+        if admin and _public_source(rule) and _internet([rule]):
+            return True
+    return False
 
 
 def _open_cluster(values: dict[str, Any], unknown: dict[str, Any]) -> bool | None:

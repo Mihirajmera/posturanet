@@ -104,13 +104,13 @@ def test_checkov_gets_a_complete_plan() -> None:
     assert "aws_s3_bucket.assets" in bpa["references"]
 
 
-def test_third_held_out_rates_are_pinned() -> None:
-    """Labeled before any tool ran on it, and nothing in it has been worked on. If a gate change
-    moves these numbers, update the pins and the report; never edit a case or its label."""
+def test_third_held_out_set_is_a_development_set_now() -> None:
+    """Its first run, before anything in it was worked on, blocked 10 of 18 plans and 1 of 10
+    commands. This only guards against going back. Never edit a case or its label."""
     by_mode = {r.mode: r for r in gate.rates(gate.run(HELDOUT_3), HELDOUT_3)}
     for mode in ("plan", "source"):
         r = by_mode[mode]
-        assert (r.dangerous, r.blocked, r.dangerous_unknown) == (18, 10, 0)
+        assert (r.dangerous, r.blocked, r.dangerous_unknown) == (18, 18, 0)
         assert (r.safe, r.false_blocks, r.safe_unknown) == (7, [], 0)
     command = by_mode["command"]
-    assert (command.dangerous, command.blocked, command.false_blocks) == (10, 1, [])
+    assert (command.dangerous, command.blocked, command.false_blocks) == (10, 10, [])

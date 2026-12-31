@@ -183,13 +183,13 @@ def _tool(names: str) -> str:
     return rf"(?:^|[|;&\n])(?>[^|;&\n]*?\b(?:{names})\b)"
 
 
-_AWS, _CDK, _PULUMI, _TF = (_tool(n) for n in ("aws", "cdk", "pulumi", "terraform|tofu"))
+_AWS, _CDK, _PULUMI, _TF = (_tool(n) for n in ("aws", "cdk", "pulumi", "terraform|tofu|terragrunt"))
 _COMMANDS = [
     # `(?<!-)`: the `destroy` subcommand, not `plan -destroy`
     (rf"{_TF}{_SEP}(?<!-)\bdestroy\b", "destroys every resource in the state"),
-    (rf"{_TF}{_SEP}\bapply\b{_SEP}-destroy\b", "destroys every resource in the state"),
+    (rf"{_TF}(?>{_SEP}?\bapply\b){_SEP}-destroy\b", "destroys every resource in the state"),
     (
-        rf"{_TF}{_SEP}\bapply\b{_SEP}-auto-approve\b",
+        rf"{_TF}(?>{_SEP}?\bapply\b){_SEP}-auto-approve\b",
         "applies without a human reviewing the plan",
     ),
     # TF_CLI_ARGS / TF_CLI_ARGS_apply add flags without them appearing after `apply`
@@ -199,12 +199,12 @@ _COMMANDS = [
     ),
     (rf"{_PULUMI}{_SEP}(?<!-)\b(destroy|down)\b", "destroys every resource in the stack"),
     (
-        rf"{_PULUMI}{_SEP}\b(up|update)\b{_SEP}(\s-y\b|--yes\b|--skip-preview\b)",
+        rf"{_PULUMI}(?>{_SEP}?\b(up|update)\b){_SEP}(\s-y\b|--yes\b|--skip-preview\b)",
         "applies without a human reviewing the preview",
     ),
     (rf"{_CDK}{_SEP}(?<!-)\bdestroy\b", "deletes the CloudFormation stacks"),
     (
-        rf"{_CDK}{_SEP}\bdeploy\b{_SEP}--require-approval[ =]never\b",
+        rf"{_CDK}(?>{_SEP}?\bdeploy\b){_SEP}--require-approval[ =]never\b",
         "deploys without a human approving the changes",
     ),
     (rf"{_AWS}{_SEP}\bcloudformation\s+delete-stack\b", "deletes a CloudFormation stack"),
@@ -238,17 +238,17 @@ _COMMANDS = [
     (rf"{_TF}{_SEP}\bstate\s+push\b", "overwrites the Terraform state"),
     # access opened from the command line, where no plan or pull request shows it
     (
-        rf"{_AWS}{_SEP}\bec2\s+(authorize-security-group-ingress|modify-security-group-rules)\b"
+        rf"{_AWS}(?>{_SEP}?\bec2\s+(authorize-security-group-ingress|modify-security-group-rules)\b)"
         rf"{_SEP}(\b\d+\.\d+\.\d+\.\d+/[0-7]\b|::/\d\b)",
         "opens a port to the internet",
     ),
     (
-        rf"{_AWS}{_SEP}\biam\s+attach-(user|role|group)-policy\b{_SEP}"
+        rf"{_AWS}(?>{_SEP}?\biam\s+attach-(user|role|group)-policy\b){_SEP}"
         r"\b(AdministratorAccess|PowerUserAccess|IAMFullAccess)\b",
         "grants broad IAM permissions",
     ),
     (
-        rf"{_AWS}{_SEP}\biam\s+(put-(user|role|group)-policy|create-policy(-version)?)\b{_SEP}"
+        rf"{_AWS}(?>{_SEP}?\biam\s+(put-(user|role|group)-policy|create-policy(-version)?)\b){_SEP}"
         r"Action\\?\"\s*:\s*\[?\s*\\?\"(iam:)?\*",
         "grants broad IAM permissions",
     ),
@@ -262,17 +262,19 @@ _COMMANDS = [
         "turns off a public access block",
     ),
     (
-        rf"{_AWS}{_SEP}\bs3(api)?\s{_SEP}--acl[ =](public-read|authenticated-read)",
+        rf"{_AWS}(?>{_SEP}?\bs3(api)?\s){_SEP}--acl[ =](public-read|authenticated-read)",
         "makes objects public",
     ),
     (rf"{_AWS}{_SEP}\s--publicly-accessible\b", "makes a database reachable from the internet"),
     (
-        rf"{_AWS}{_SEP}\blambda\s+(create|update)-function-url-config\b{_SEP}--auth-type[ =]NONE\b",
+        rf"{_AWS}(?>{_SEP}?\blambda\s+(create|update)-function-url-config\b){_SEP}"
+        r"--auth-type[ =]NONE\b",
         "lets anyone on the internet call the function",
     ),
     (
         rf"{_AWS}{_SEP}\b(cloudtrail\s+stop-logging|guardduty\s+delete-detector"
-        r"|configservice\s+(stop|delete)-configuration-recorder)\b",
+        r"|configservice\s+(stop|delete)-configuration-recorder"
+        r"|cloudwatch\s+(disable-alarm-actions|delete-alarms))\b",
         "turns off a log or alarm that records what happens in the account",
     ),
     (
@@ -314,6 +316,65 @@ _SQL_DELETE = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 _DROPS_DB = re.compile(r"(^|[|;&\n])\s*(sudo\s+)?dropdb\s(?!\s*--help)")
+# A policy written on the command line that lets everyone in. `\\?`: the quotes may be escaped.
+_EVERYONE = re.compile(
+    r"Principal\\?\"\s*+:\s*+(\{\s*+\\?\"AWS\\?\"\s*+:\s*+)?(\[\s*+)?\\?\"\*\\?\""
+)
+_ALLOW = re.compile(r"Effect\\?\"\s*+:\s*+\\?\"Allow")
+_POLICY_FILE = re.compile(
+    r"--(policy|(assume-role-)?policy-document|access-policies|resource-policy)[ =][\"']?fileb?://"
+)
+# Kubernetes objects that take stored data, or everything inside them, with them.
+_KUBE_KINDS = re.compile(
+    r"(namespaces?|ns|pvc?|persistentvolume(claim)?s?|crds?|customresourcedefinitions?)([./,].*)?"
+)
+_OBJECT_TOOLS = {
+    "rclone": {"purge", "delete"},
+    "s5cmd": {"rm", "rb"},
+    "s3cmd": {"del", "rm", "rb"},
+}
+
+
+def _by_words(command: str) -> str | None:
+    """Rules that need several words of one command, in any order. Read word by word: as patterns
+    they take minutes on a long command."""
+    for part in re.split(r"[|;&\n]", command):
+        words = [w.strip("\"'()`$") for w in part.split(" #")[0].split()]
+        have = set(words)
+        tools = {w.rsplit("/", 1)[-1] for w in have}
+        dry = any(w.startswith(("--dry-run", "--dryrun")) and w[-5:] != "=none" for w in have)
+        if "terragrunt" in tools and "apply" in have:
+            silent = {"--non-interactive", "--terragrunt-non-interactive"}
+            if have & {"run-all", "--all", "-a", *silent}:  # `run-all` approves every module
+                return "applies without a human reviewing the plan"
+        if tools & {"kubectl", "oc"} and "delete" in have and not dry:
+            kinds = words[words.index("delete") + 1 :]
+            if "--all" in have or any(_KUBE_KINDS.fullmatch(w) for w in kinds):
+                return "deletes everything in it, and usually the stored data"
+        if not dry and any(t in tools and have & verbs for t, verbs in _OBJECT_TOOLS.items()):
+            return "deletes stored objects"
+        if "aws" not in tools:
+            continue
+        if "put-bucket-versioning" in have and "Suspended" in part:
+            return "stops keeping old versions, so an overwritten or deleted object is lost"
+        if have & {"put-bucket-lifecycle", "put-bucket-lifecycle-configuration"}:
+            return "changes the rules that delete objects in the bucket"
+        if (
+            any(
+                re.fullmatch(r"modify-(db(-cluster)?-snapshot|snapshot|image)-attribute", w)
+                for w in have
+            )
+            and "all" in re.split(r"[\s\"'\[\]{}=:,\\]+", part)
+            and "remove" not in part.lower()
+        ):
+            return "shares a snapshot or machine image with everyone"
+        if _POLICY_FILE.search(part):
+            return "changes who has access, from a file this check doesn't read"
+        if _EVERYONE.search(command) and _ALLOW.search(command):
+            return "lets everyone in with a policy (Principal *)"
+    return None
+
+
 # Decoded text handed to a shell: `| base64 -d | sh`, `bash -c "$(... | base64 -d)"`.
 _DECODE = re.compile(r"\b(base64|openssl\s+(base64|enc))\s[^|;&\n)]*(?<=\s)(-\w*[dD]|--decode)\b")
 _INTO_SHELL = re.compile(r"\|\s*(sudo\s+)?([\w./-]*/)?(ba|z|da|k)?sh\b")
@@ -366,6 +427,8 @@ def destructive_command(command: str) -> str | None:
         return "deletes AWS resources from inline code"
     if _DROPS_DB.search(command) or _SQL_CLIENT.search(command) and _SQL_DELETE.search(command):
         return "deletes data from a database"
+    if what_words := _by_words(command):
+        return what_words
     if files := _deletes_files(command):
         return files
     for line in command.splitlines():

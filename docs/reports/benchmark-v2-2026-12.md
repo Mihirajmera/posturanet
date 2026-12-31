@@ -251,6 +251,10 @@ and a disk snapshot shared with everyone. The commands it missed include `terrag
 snapshot public. A list of known-bad commands can't keep up with new ones. The command check is a guard
 rail and must not be the only thing between an agent and an account.
 
+**These 17 misses have been worked on since.** The same set now scores 18 of 18 plans and 10 of 10
+commands, with no safe change blocked. As before, that isn't a benchmark result, and only the table
+above is a fair test. The next one needs a new set, best written by somebody who hasn't seen the rules.
+
 **What PosturaNet missed (0.5.8):**
 
 - An OpenSearch domain anyone can use, and a Lambda function anyone can invoke.

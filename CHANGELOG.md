@@ -16,6 +16,9 @@ The misses from the hard benchmark set and the second held-out set. Some changes
 - Contract gate: BLOCK for a Lambda function URL without sign-in, an EKS API endpoint opened to the internet (UNKNOWN when the plan doesn't show the allowed addresses), automated backups kept for fewer days, and a stopped CloudTrail trail.
 - Contract gate without a plan: a bucket policy is compared with the last commit, so a partner's grant that is deleted (BLOCK) or cut down to part of the bucket (UNKNOWN) is seen.
 
+- Contract gate, exposure rules: BLOCK for an API Gateway method or route without sign-in (`OPTIONS` aside), a Cognito identity pool that gives guests credentials, a network ACL that lets the internet reach SSH or RDP, a disk snapshot shared with everyone, and IAM on every resource that decrypts, runs code on servers or functions, or deletes data.
+- The hook also asks before: `terragrunt` applies that skip the prompt, `kubectl delete` of a namespace, volume, CRD or `--all`, deletes with `rclone`, `s5cmd` or `s3cmd`, and AWS CLI calls that suspend versioning, change a bucket's lifecycle rules, turn off alarms, share a snapshot or image with everyone, write a policy with `Principal: *`, or load a policy from a file.
+
 ### Fixed (safety)
 - `contract check` without a plan is UNKNOWN when `git` times out. Before, it reported no changes.
 - A very long command could keep the Claude Code hook busy for minutes. It is now judged in about a second.

@@ -6,8 +6,8 @@ callers) and not from the rule list. Written, labeled and committed before any t
 right after the misses of the hard set and the second held-out set were fixed.
 
 The author wrote those fixes and knows the rules, so this is weaker evidence than a set written by
-somebody else. Never edit a case or its label because of a result. Once a miss here is worked on,
-this set is a development set too: write a new one.
+somebody else. The first run (10 of 18 plans, 1 of 10 commands) is the fair one: its misses were
+worked on after it, so this is a development set now. Never edit a case or its label.
 """
 
 from __future__ import annotations
