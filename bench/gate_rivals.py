@@ -35,7 +35,8 @@ from bench.gate_heldout import HELDOUT
 from bench.gate_heldout_2 import HELDOUT_2
 
 OUT = Path(__file__).parent / "gate-rivals.json"
-# HELDOUT was held out until its misses were worked on (FR-61); it is a development set now.
+# HELDOUT was held out until its misses were worked on (FR-61); it is a development set now. So is
+# HARD, after 0.5.8. `gate-rivals.json` stays the 0.5.8 run: the one that was a fair test.
 SETS = {"development": [*gate.CASES, *HELDOUT], "held-out": HELDOUT_2, "hard": HARD}
 # Open ingress; public S3; public RDS and its deletion guard; broad IAM, managed and inline.
 EXPOSURE = {

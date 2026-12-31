@@ -10,6 +10,8 @@ requester had. Non-literal values and conditions PosturaNet doesn't evaluate are
 
 from __future__ import annotations
 
+import fnmatch
+import re
 from typing import Any
 
 from posturanet.iamfix.evaluate import (
@@ -22,10 +24,11 @@ from posturanet.iamfix.evaluate import (
     statements,
     tls_only,
 )
-from posturanet.models.s3 import S3Contract
+from posturanet.models.s3 import S3Contract, S3Use
 from posturanet.s3fix import FLAG_NAMES
 
 POLICY_TYPE = "aws_s3_bucket_policy"
+_BUCKET = re.compile(r"arn:[^:]*:s3:::([a-z0-9][a-z0-9.-]+)(?=/|$)")
 BLOCK_TYPES = ("aws_s3_bucket_public_access_block", "aws_s3_account_public_access_block")
 
 # Access-log operations to the IAM action they need; anything else is checked as s3:*.
@@ -58,6 +61,10 @@ def judge_flags(contract: S3Contract, flags: dict[str, Any]) -> tuple[list[str],
             f"breaks must_block: {flag} is off, so public access can come back{_draft(contract)}"
         )
     return violations, unknowns
+
+
+def _who(use: S3Use) -> str:
+    return use.requester + (f" ({use.owner})" if use.owner else "")
 
 
 def _needs(use_ops: list[str]) -> list[str]:
@@ -104,7 +111,7 @@ def judge_policy(
     for use in contract.must_keep:
         if use.kind in ("anonymous", "service", "unknown"):
             continue
-        who = f"{use.requester}" + (f" ({use.owner})" if use.owner else "")
+        who = _who(use)
         needs = _needs(use.operations)
         for s in (x for x in sts if x.get("Effect") == "Deny"):
             ps = principals(s)
@@ -123,25 +130,73 @@ def judge_policy(
             violations.append(f"breaks must_keep: {who} is denied {hit[0]} on {bucket}{draft}")
             needles.append(use.requester)
 
-        if use.kind != "cross_account":
-            continue
-        if _granted(sts, use.requester, needs):
-            continue
-        if before is None:
-            unknowns.append(f"{who} has no grant in the {bucket} policy; can't tell how it gets in")
-        elif _granted(statements(before), use.requester, needs):
-            violations.append(f"breaks must_keep: {who} loses its grant on {bucket}{draft}")
-            needles.append(use.requester)
+    if before is None:
+        for use in contract.must_keep:
+            if use.kind == "cross_account" and not all(
+                _granted_on(sts, use.requester, n) for n in _needs(use.operations)
+            ):
+                unknowns.append(
+                    f"{_who(use)} has no grant in the {bucket} policy; can't tell how it gets in"
+                )
+    else:
+        v, u, n = lost_grants(contract, bucket, after, before)
+        violations, unknowns, needles = violations + v, unknowns + u, needles + n
     return violations, sorted(dict.fromkeys(unknowns)), needles
 
 
-def _granted(sts: list[dict[str, Any]], requester: str, needs: list[str]) -> bool:
+def buckets(doc: dict[str, Any] | None) -> set[str]:
+    """The buckets a policy names in its resource ARNs."""
+    found = (_BUCKET.match(r) for s in statements(doc) for r in as_list(s.get("Resource")))
+    return {m[1] for m in found if m}
+
+
+def lost_grants(
+    contract: S3Contract,
+    bucket: str,
+    after: dict[str, Any] | None,
+    before: dict[str, Any],
+) -> tuple[list[str], list[str], list[str]]:
+    """(violations, unknowns, needles) for the grants `before` gives another account and `after`
+    drops or cuts down."""
+    violations: list[str] = []
+    unknowns: list[str] = []
+    needles: list[str] = []
+    sts, old = statements(after), statements(before)
+    for use in contract.must_keep:
+        if use.kind != "cross_account":
+            continue
+        who, needs = _who(use), _needs(use.operations)
+        now = {n: _granted_on(sts, use.requester, n) for n in needs}
+        was = {n: _granted_on(old, use.requester, n) for n in needs}
+        if not all(now.values()):
+            if all(was.values()):
+                violations.append(
+                    f"breaks must_keep: {who} loses its grant on {bucket}{_draft(contract)}"
+                )
+                needles.append(use.requester)
+            continue
+        lost = sorted({r for n in needs for r in was[n] if not _reaches(now[n], r, n)})
+        if lost:
+            unknowns.append(
+                f"{who} no longer reaches all of {lost[0]}; the contract doesn't say which "
+                "objects it uses"
+            )
+    return violations, unknowns, needles
+
+
+def _granted_on(sts: list[dict[str, Any]], requester: str, need: str) -> set[str]:
+    """The resources on which the policy grants `need` to the requester, with no condition."""
+    out: set[str] = set()
     for s in sts:
         if s.get("Effect") != "Allow" or conditional(s):
             continue
-        ps = principals(s) or []
-        named = [p for p in ps if p != "*" and principal_matches(p, requester)]
-        acts = as_list(s.get("Action"))
-        if named and all(any(covers(p, n) for p in acts) for n in needs):
-            return True
-    return False
+        named = [p for p in principals(s) or [] if p != "*" and principal_matches(p, requester)]
+        if named and any(covers(p, need) for p in as_list(s.get("Action"))):
+            out |= set(as_list(s.get("Resource"))) or {"(NotResource)"}
+    return out
+
+
+def _reaches(now: set[str], resource: str, need: str) -> bool:
+    if need.endswith("Object") and "/" not in resource and not resource.endswith("*"):
+        return True  # the bucket itself: an object action never uses it
+    return any(fnmatch.fnmatchcase(resource, p) for p in now)

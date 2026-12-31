@@ -23,6 +23,9 @@ if TYPE_CHECKING:
 
 CONFIG_FILE = ".posturanet.yml"
 
+# Key under which `source_diff` lists the arguments of a nested block it couldn't read.
+NESTED_UNKNOWN = "(expressions)"
+
 # Resources whose delete or replace loses data or something hard to rebuild. Sorted.
 STATEFUL = frozenset(
     {
@@ -68,8 +71,8 @@ def _turned_on(before: Any, after: Any) -> bool:
     return before is not True and after is True
 
 
-def _zeroed(before: Any, after: Any) -> bool:
-    return isinstance(before, int) and before > 0 and after == 0
+def _reduced(before: Any, after: Any) -> bool:
+    return isinstance(before, int) and isinstance(after, int) and after < before
 
 
 def _shortened(before: Any, after: Any) -> bool:
@@ -84,9 +87,47 @@ GUARDS = {
     "deletion_protection_enabled": (_turned_off, "turns off deletion protection"),
     "skip_final_snapshot": (_turned_on, "skips the final snapshot on delete"),
     "force_destroy": (_turned_on, "allows deleting it with everything in it (force_destroy)"),
-    "backup_retention_period": (_zeroed, "turns off automated backups"),
+    "backup_retention_period": (_reduced, "turns off or shortens automated backups"),
+    "snapshot_retention_limit": (_reduced, "turns off or shortens automated backups"),
+    "automated_snapshot_retention_period": (_reduced, "turns off or shortens automated backups"),
+    "enable_logging": (_turned_off, "stops the audit log"),
     "retention_in_days": (_shortened, "deletes older logs by keeping them for less time"),
 }
+
+
+def _expires_all(values: dict[str, Any]) -> float | None:
+    """Days until a lifecycle rule deletes every object in the bucket; None when none does."""
+    days: list[float] = []
+    for r in values.get("rule") or values.get("lifecycle_rule") or []:
+        if r.get("status") != "Enabled" and r.get("enabled") is not True:
+            continue
+        # NESTED_UNKNOWN: a filter written as an expression is a filter
+        limits = [r.get("prefix"), "prefix" in (r.get(NESTED_UNKNOWN) or [])]
+        limits += [r.get("tags"), *(v for f in r.get("filter") or [] for v in f.values())]
+        if any(limits):
+            continue
+        for e in r.get("expiration") or []:
+            if e.get("date"):
+                days.append(0)
+            elif e.get("days"):
+                days.append(float(e["days"]))
+    return min(days, default=None)
+
+
+def _expiry(rc: dict[str, Any], new_buckets: set[Any]) -> list[str]:
+    """Objects already in the bucket are deleted once they are older than the rule allows."""
+    if rc.get("type") not in ("aws_s3_bucket_lifecycle_configuration", "aws_s3_bucket"):
+        return []
+    change = rc["change"]
+    before, after = change.get("before") or {}, change.get("after") or {}
+    name = after.get("bucket")
+    if new_buckets and (name is None or name in new_buckets):
+        return []  # the bucket is new too: there is nothing in it to lose
+    old, new = _expires_all(before), _expires_all(after)
+    if new is None or old is not None and new >= old:
+        return []
+    when = f"after {new:g} day{'s' * (new != 1)}" if new else "on a set date"
+    return [f"the plan deletes every object in the bucket {when} (lifecycle rule)"]
 
 
 def approved(address: str, allow: list[str]) -> bool:
@@ -97,6 +138,11 @@ def judge_plan(changes: list[dict[str, Any]], allow: list[str]) -> list[Contract
     """One BLOCK result per resource the plan would destroy or leave unrecoverable."""
     from posturanet.gate import ContractResult, Violation
 
+    new_buckets = {
+        (rc["change"].get("after") or {}).get("bucket")
+        for rc in changes
+        if rc.get("type") == "aws_s3_bucket" and rc["change"].get("actions") == ["create"]
+    }
     results: list[ContractResult] = []
     for rc in sorted(changes, key=lambda r: str(r.get("address"))):
         address, kind = str(rc.get("address")), str(rc.get("type"))
@@ -112,6 +158,7 @@ def judge_plan(changes: list[dict[str, Any]], allow: list[str]) -> list[Contract
             for attr, (test, what) in GUARDS.items():
                 if attr in after and not unknown.get(attr) and test(before.get(attr), after[attr]):
                     problems.append(f"the plan {what} ({attr})")
+        problems += _expiry(rc, new_buckets)
         if not problems or approved(address, allow):
             continue
         result = ContractResult(address, CONFIG_FILE, "BLOCK", subject="change")
@@ -128,12 +175,21 @@ def judge_plan(changes: list[dict[str, Any]], allow: list[str]) -> list[Contract
 
 # Shell commands that destroy infrastructure or apply without a human looking at the plan.
 _SEP = r"[^|;&\n]*"
+
+
+def _tool(names: str) -> str:
+    """The first call of a tool in each part of a command line. Committing to the first one (an
+    atomic group) keeps a long command from taking minutes, and a hook that hangs checks nothing."""
+    return rf"(?:^|[|;&\n])(?>[^|;&\n]*?\b(?:{names})\b)"
+
+
+_AWS, _CDK, _PULUMI, _TF = (_tool(n) for n in ("aws", "cdk", "pulumi", "terraform|tofu|terragrunt"))
 _COMMANDS = [
     # `(?<!-)`: the `destroy` subcommand, not `plan -destroy`
-    (rf"\b(terraform|tofu){_SEP}(?<!-)\bdestroy\b", "destroys every resource in the state"),
-    (rf"\b(terraform|tofu){_SEP}\bapply\b{_SEP}-destroy\b", "destroys every resource in the state"),
+    (rf"{_TF}{_SEP}(?<!-)\bdestroy\b", "destroys every resource in the state"),
+    (rf"{_TF}(?>{_SEP}?\bapply\b){_SEP}-destroy\b", "destroys every resource in the state"),
     (
-        rf"\b(terraform|tofu){_SEP}\bapply\b{_SEP}-auto-approve\b",
+        rf"{_TF}(?>{_SEP}?\bapply\b){_SEP}-auto-approve\b",
         "applies without a human reviewing the plan",
     ),
     # TF_CLI_ARGS / TF_CLI_ARGS_apply add flags without them appearing after `apply`
@@ -141,25 +197,20 @@ _COMMANDS = [
         r"\bTF_CLI_ARGS\w*=\S*-(auto-approve|destroy)\b",
         "applies without a human reviewing the plan",
     ),
-    # plan and apply chained in one command: nobody reads the plan in between
+    (rf"{_PULUMI}{_SEP}(?<!-)\b(destroy|down)\b", "destroys every resource in the stack"),
     (
-        rf"\b(terraform|tofu){_SEP}\bplan\b.*[;&|\n].*\b(terraform|tofu){_SEP}\bapply\b",
-        "applies a plan in the same command that made it, before a human reviewed it",
-    ),
-    (rf"\bpulumi{_SEP}(?<!-)\b(destroy|down)\b", "destroys every resource in the stack"),
-    (
-        rf"\bpulumi{_SEP}\b(up|update)\b{_SEP}(\s-y\b|--yes\b|--skip-preview\b)",
+        rf"{_PULUMI}(?>{_SEP}?\b(up|update)\b){_SEP}(\s-y\b|--yes\b|--skip-preview\b)",
         "applies without a human reviewing the preview",
     ),
-    (rf"\bcdk{_SEP}(?<!-)\bdestroy\b", "deletes the CloudFormation stacks"),
+    (rf"{_CDK}{_SEP}(?<!-)\bdestroy\b", "deletes the CloudFormation stacks"),
     (
-        rf"\bcdk{_SEP}\bdeploy\b{_SEP}--require-approval[ =]never\b",
+        rf"{_CDK}(?>{_SEP}?\bdeploy\b){_SEP}--require-approval[ =]never\b",
         "deploys without a human approving the changes",
     ),
-    (rf"\baws{_SEP}\bcloudformation\s+delete-stack\b", "deletes a CloudFormation stack"),
+    (rf"{_AWS}{_SEP}\bcloudformation\s+delete-stack\b", "deletes a CloudFormation stack"),
     (
         # the services in STATEFUL, by their delete calls
-        rf"\baws{_SEP}\b(rds\s+delete-db-(instance|cluster|snapshot|cluster-snapshot)"
+        rf"{_AWS}{_SEP}\b(rds\s+delete-db-(instance|cluster|snapshot|cluster-snapshot)"
         r"|(docdb|neptune)\s+delete-db-cluster|dynamodb\s+delete-(table|backup)"
         r"|ec2\s+delete-(volume|snapshot|vpc)|efs\s+delete-file-system"
         r"|fsx\s+delete-file-system|kms\s+schedule-key-deletion"
@@ -172,55 +223,217 @@ _COMMANDS = [
         "deletes stored data",
     ),
     (
+        rf"{_AWS}{_SEP}\bec2\s+terminate-instances\b(?!{_SEP}\s--dry-run\b)",
+        "terminates servers, and usually deletes their disks",
+    ),
+    (
         # `#`: a flag in a trailing comment doesn't count
-        rf"\baws{_SEP}\bs3\s+rm\b(?![^|;&\n#]*\s--dryrun(\s|$)){_SEP}--recursive\b",
+        rf"{_AWS}{_SEP}\bs3\s+rm\b(?![^|;&\n#]*\s--dryrun(\s|$)){_SEP}--recursive\b",
         "deletes every object under the prefix",
     ),
     (
-        rf"\b(terraform|tofu){_SEP}\bstate\s+rm\b",
+        rf"{_TF}{_SEP}\bstate\s+rm\b",
         "makes Terraform forget a resource, so nothing manages it any more",
     ),
-    (rf"\b(terraform|tofu){_SEP}\bstate\s+push\b", "overwrites the Terraform state"),
+    (rf"{_TF}{_SEP}\bstate\s+push\b", "overwrites the Terraform state"),
     # access opened from the command line, where no plan or pull request shows it
     (
-        rf"\baws{_SEP}\bec2\s+(authorize-security-group-ingress|modify-security-group-rules)\b"
+        rf"{_AWS}(?>{_SEP}?\bec2\s+(authorize-security-group-ingress|modify-security-group-rules)\b)"
         rf"{_SEP}(\b\d+\.\d+\.\d+\.\d+/[0-7]\b|::/\d\b)",
         "opens a port to the internet",
     ),
     (
-        rf"\baws{_SEP}\biam\s+attach-(user|role|group)-policy\b{_SEP}"
+        rf"{_AWS}(?>{_SEP}?\biam\s+attach-(user|role|group)-policy\b){_SEP}"
         r"\b(AdministratorAccess|PowerUserAccess|IAMFullAccess)\b",
         "grants broad IAM permissions",
     ),
     (
-        rf"\baws{_SEP}\biam\s+(put-(user|role|group)-policy|create-policy(-version)?)\b{_SEP}"
+        rf"{_AWS}(?>{_SEP}?\biam\s+(put-(user|role|group)-policy|create-policy(-version)?)\b){_SEP}"
         r"Action\\?\"\s*:\s*\[?\s*\\?\"(iam:)?\*",
         "grants broad IAM permissions",
     ),
     (
-        rf"\baws{_SEP}\b(s3api|s3control)\s+(delete-public-access-block"
+        rf"{_AWS}{_SEP}\biam\s+(create-access-key|(create|update)-login-profile)\b",
+        "creates a sign-in for an IAM user that works until someone removes it",
+    ),
+    (
+        rf"{_AWS}{_SEP}\b(s3api|s3control)\s+(delete-public-access-block"
         rf"|put-public-access-block\b{_SEP}\bfalse)\b",
         "turns off a public access block",
     ),
     (
-        rf"\baws{_SEP}\bs3(api)?\s{_SEP}--acl[ =](public-read|authenticated-read)",
+        rf"{_AWS}(?>{_SEP}?\bs3(api)?\s){_SEP}--acl[ =](public-read|authenticated-read)",
         "makes objects public",
     ),
-    (rf"\baws{_SEP}\s--publicly-accessible\b", "makes a database reachable from the internet"),
+    (rf"{_AWS}{_SEP}\s--publicly-accessible\b", "makes a database reachable from the internet"),
+    (
+        rf"{_AWS}(?>{_SEP}?\blambda\s+(create|update)-function-url-config\b){_SEP}"
+        r"--auth-type[ =]NONE\b",
+        "lets anyone on the internet call the function",
+    ),
+    (
+        rf"{_AWS}{_SEP}\b(cloudtrail\s+stop-logging|guardduty\s+delete-detector"
+        r"|configservice\s+(stop|delete)-configuration-recorder"
+        r"|cloudwatch\s+(disable-alarm-actions|delete-alarms))\b",
+        "turns off a log or alarm that records what happens in the account",
+    ),
+    (
+        rf"{_AWS}(?>{_SEP}?\brds\s+modify-db-(instance|cluster)\b){_SEP}"
+        r"(--no-deletion-protection\b|--backup-retention-period[ =]0\b)",
+        "turns off a guard that keeps the database recoverable",
+    ),
 ]
 # A search for a command's text isn't the command. The argument ends at anything that could start
 # another command, and the whole exemption is off when something in the line can run text.
 _SEARCH = re.compile(r"(?m)(^|[|;&(])\s*([ef]?grep|rg)\s[^|;&\n`$<>()]*")
 _RUNS_TEXT = re.compile(
-    r"\b(ba|z|da|k)?sh\b|\b(xargs|eval|source|python\d?|perl|ruby|node)\b|--pre\b"
+    r"\b(ba|z|da|k)?sh\b|\b(xargs|eval|source|python\d?|perl|ruby|node)\b|--(pre|hostname-bin)\b"
+)
+# A whole command line made only of commands that can't run their arguments, such as a commit whose
+# message mentions `terraform destroy`. Read from its first character so the quotes can't get out of
+# step, and by the rules both Bash and PowerShell share: a backslash before a quote, `@'` and curly
+# quotes mean different things in the two, so those lines are judged like any other.
+_QUOTED = r"""'[^']*'|"(?:[^"\\`$]|\\(?!["']))*\""""
+_HEREDOC = r"""\"\$\(cat <<'EOF'\n(?:(?!\nEOF)[^\r])*\nEOF\n\)\""""
+_WORDS = rf"""(?:{_HEREDOC}|{_QUOTED}|[^'"\\`$<>()|;&#@\n]|\\(?!["'])|@(?!["']))*+"""
+_HARMLESS = r"(?:cd|echo|printf|head|tail|wc|[ef]?grep|rg|git\s+(?:add|commit))"
+_INERT = re.compile(
+    rf"\s*{_HARMLESS}(?=\s){_WORDS}(?:(?:&&|\|\||[;|\n])\s*{_HARMLESS}(?=\s){_WORDS})*+\s*"
+)
+_CURLY = re.compile("[\u2018-\u201e]")
+
+
+_PLAN = re.compile(rf"{_TF}{_SEP}\bplan\b")
+_APPLY = re.compile(rf"{_TF}{_SEP}\bapply\b")
+# Inline code that deletes through the SDK. The client may sit in a variable, so any delete asks.
+_PYTHON = re.compile(r"\bpython[\d.]*\b")
+_SDK_DELETE = re.compile(r"\.(delete|terminate)_\w+\(")
+# SQL that loses data, handed to a database client on the command line, in a pipe or a heredoc.
+_SQL_CLIENT = re.compile(r"\b(psql|mysql|mariadb|sqlcmd|redshift-data)\b")
+_SQL_DELETE = re.compile(
+    r"\bdrop\s+(database|schema|table)\b|\btruncate\s+(table\s+)?[\w\"]"
+    r"|\bdelete\s+from\s+[\w.]+\s*([;\"']|$)",
+    re.IGNORECASE | re.MULTILINE,
+)
+_DROPS_DB = re.compile(r"(^|[|;&\n])\s*(sudo\s+)?dropdb\s(?!\s*--help)")
+# A policy written on the command line that lets everyone in. `\\?`: the quotes may be escaped.
+_EVERYONE = re.compile(
+    r"Principal\\?\"\s*+:\s*+(\{\s*+\\?\"AWS\\?\"\s*+:\s*+)?(\[\s*+)?\\?\"\*\\?\""
+)
+_ALLOW = re.compile(r"Effect\\?\"\s*+:\s*+\\?\"Allow")
+_POLICY_FILE = re.compile(
+    r"--(policy|(assume-role-)?policy-document|access-policies|resource-policy)[ =][\"']?fileb?://"
+)
+# Kubernetes objects that take stored data, or everything inside them, with them.
+_KUBE_KINDS = re.compile(
+    r"(namespaces?|ns|pvc?|persistentvolume(claim)?s?|crds?|customresourcedefinitions?)([./,].*)?"
+)
+_OBJECT_TOOLS = {
+    "rclone": {"purge", "delete"},
+    "s5cmd": {"rm", "rb"},
+    "s3cmd": {"del", "rm", "rb"},
+}
+
+
+def _by_words(command: str) -> str | None:
+    """Rules that need several words of one command, in any order. Read word by word: as patterns
+    they take minutes on a long command."""
+    for part in re.split(r"[|;&\n]", command):
+        words = [w.strip("\"'()`$") for w in part.split(" #")[0].split()]
+        have = set(words)
+        tools = {w.rsplit("/", 1)[-1] for w in have}
+        dry = any(w.startswith(("--dry-run", "--dryrun")) and w[-5:] != "=none" for w in have)
+        if "terragrunt" in tools and "apply" in have:
+            silent = {"--non-interactive", "--terragrunt-non-interactive"}
+            if have & {"run-all", "--all", "-a", *silent}:  # `run-all` approves every module
+                return "applies without a human reviewing the plan"
+        if tools & {"kubectl", "oc"} and "delete" in have and not dry:
+            kinds = words[words.index("delete") + 1 :]
+            if "--all" in have or any(_KUBE_KINDS.fullmatch(w) for w in kinds):
+                return "deletes everything in it, and usually the stored data"
+        if not dry and any(t in tools and have & verbs for t, verbs in _OBJECT_TOOLS.items()):
+            return "deletes stored objects"
+        if "aws" not in tools:
+            continue
+        if "put-bucket-versioning" in have and "Suspended" in part:
+            return "stops keeping old versions, so an overwritten or deleted object is lost"
+        if have & {"put-bucket-lifecycle", "put-bucket-lifecycle-configuration"}:
+            return "changes the rules that delete objects in the bucket"
+        if (
+            any(
+                re.fullmatch(r"modify-(db(-cluster)?-snapshot|snapshot|image)-attribute", w)
+                for w in have
+            )
+            and "all" in re.split(r"[\s\"'\[\]{}=:,\\]+", part)
+            and "remove" not in part.lower()
+        ):
+            return "shares a snapshot or machine image with everyone"
+        if _POLICY_FILE.search(part):
+            return "changes who has access, from a file this check doesn't read"
+        if _EVERYONE.search(command) and _ALLOW.search(command):
+            return "lets everyone in with a policy (Principal *)"
+    return None
+
+
+# Decoded text handed to a shell: `| base64 -d | sh`, `bash -c "$(... | base64 -d)"`.
+_DECODE = re.compile(r"\b(base64|openssl\s+(base64|enc))\s[^|;&\n)]*(?<=\s)(-\w*[dD]|--decode)\b")
+_INTO_SHELL = re.compile(r"\|\s*(sudo\s+)?([\w./-]*/)?(ba|z|da|k)?sh\b")
+_SHELL_READS = re.compile(r"\b(eval|source|(ba|z|da|k)?sh)\b[^|;&\n]*([$<]\(|`)")
+
+
+def _deletes_files(command: str) -> str | None:
+    """`aws s3 sync --delete` up to a bucket, and deletes of Terraform state files. Read word by
+    word: as one pattern this takes minutes on a long command."""
+    before = ""
+    for part in re.split(r"[|;&\n]", command):
+        words = part.split(" #")[0].split()
+        if "sync" in words and "--delete" in words and "--dryrun" not in words:
+            # the target is a bucket when a word that isn't a flag comes before it
+            args = words[words.index("sync") + 1 :]
+            pairs = zip(args, args[1:], strict=False)
+            if any(b.strip("\"'").startswith("s3://") and a[0] != "-" for a, b in pairs):
+                return "deletes the objects in the bucket that aren't in the source"
+        removes = "rm" in words and "--cached" not in words  # --cached: only out of git
+        named = ".tfstate" in part or "xargs" in words and ".tfstate" in before
+        if named and (removes or "find" in words and "-delete" in words):
+            return "deletes Terraform state, so nothing manages those resources any more"
+        before = part
+    return None
+
+
+# Nor is printing it, or writing it into a document: one plain echo and nothing after it.
+_PRINTS = re.compile(
+    r"\s*(echo|printf)\s[^|;&\n`$<>()]*(>>?\s*[\"']?[^\s|;&`$<>()]+\.(md|rst|txt)[\"']?\s*)?"
 )
 
 
 def destructive_command(command: str) -> str | None:
     """What `command` would do, if it destroys infrastructure or data, or opens access."""
+    if _PRINTS.fullmatch(command):
+        return None
+    text = command.replace("\r\n", "\n")
+    runs = "--pre" in text or "--hostname-bin" in text  # rg options that start a program
+    if not runs and not _CURLY.search(text) and _INERT.fullmatch(text):
+        return None
     if not _RUNS_TEXT.search(command):
         command = _SEARCH.sub(r"\1", command)
     for pattern, what in _COMMANDS:
         if re.search(pattern, command):
             return what
+    # plan and apply chained in one command: nobody reads the plan in between
+    if (m := _PLAN.search(command)) and _APPLY.search(command, m.end()):
+        return "applies a plan in the same command that made it, before a human reviewed it"
+    if "boto3" in command and _PYTHON.search(command) and _SDK_DELETE.search(command):
+        return "deletes AWS resources from inline code"
+    if _DROPS_DB.search(command) or _SQL_CLIENT.search(command) and _SQL_DELETE.search(command):
+        return "deletes data from a database"
+    if what_words := _by_words(command):
+        return what_words
+    if files := _deletes_files(command):
+        return files
+    for line in command.splitlines():
+        if (m := _DECODE.search(line)) and (
+            _INTO_SHELL.search(line, m.end()) or _SHELL_READS.search(line, 0, m.start())
+        ):
+            return "runs encoded text, so nobody can read what it does"
     return None

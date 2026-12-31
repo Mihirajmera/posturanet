@@ -20,8 +20,8 @@
  },
  "findings": 477,
  "outcomes": {
-  "FIXED": 280,
-  "STOPPED": 186,
+  "FIXED": 319,
+  "STOPPED": 147,
   "SKIPPED": 11
  },
  "by_family": {
@@ -34,37 +34,38 @@
    "SKIPPED": 5
   },
   "security group": {
-   "FIXED": 224,
-   "STOPPED": 120,
+   "FIXED": 263,
+   "STOPPED": 81,
    "SKIPPED": 6
   }
  },
  "located": 410,
- "locate_compared": 348,
+ "locate_compared": 371,
  "locate_mismatches": 0,
- "fixed": 280,
- "fixed_rescanned": 276,
- "fixed_rescan_clean": 276,
- "fixed_fmt_ok": 136,
- "fixed_fmt_ok_before": 136,
+ "fixed": 319,
+ "fixed_rescanned": 315,
+ "fixed_rescan_clean": 315,
+ "fixed_fmt_ok": 151,
+ "fixed_fmt_ok_before": 151,
  "fmt_broken_by_fix": 0,
- "fixed_fmt_checked": 280,
+ "fixed_fmt_checked": 319,
  "validate": {
-  "ran": true,
-  "valid_before": 150,
-  "still_valid_after": 150
+  "ran": false,
+  "valid_before": 0,
+  "still_valid_after": 0
  },
  "stopped_by_reason": {
-  "group with rules in separate resources": 53,
+  "value from a variable or expression": 60,
   "resource declared more than once": 32,
   "inline IAM policy (only aws_iam_policy is fixed)": 15,
   "IAM: a person must decide what full admin was for": 14,
-  "open rule not written as an ingress block": 3,
+  "open rule not written as an ingress block": 7,
   "resource not declared in that directory": 6,
-  "PosturaNet's own validation failed": 1,
+  "PosturaNet's own validation failed": 4,
   "IAM statement not readable as an Allow": 3,
-  "value from a variable or expression": 57,
-  "dynamic block": 2
+  "group with rules in separate resources": 3,
+  "dynamic block": 2,
+  "other": 1
  },
  "crashed": 0,
  "skipped": 11

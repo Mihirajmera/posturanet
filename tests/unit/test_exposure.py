@@ -130,7 +130,10 @@ IF = {"Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-1"}}}
         (None, _policy("*", **IF), "UNKNOWN"),
         (None, _policy("s3:*", ONE), "PASS"),
         (None, _policy("iam:PassRole", ROLE), "PASS"),
-        (None, _policy(["s3:GetObject", "ec2:Describe*"]), "PASS"),
+        (None, _policy(["s3:ListAllMyBuckets", "ec2:Describe*"]), "PASS"),
+        (None, _policy("s3:Get*"), "BLOCK"),  # reads every object in the account
+        (None, _policy("secretsmanager:GetSecretValue"), "BLOCK"),
+        (None, _policy("s3:GetObject", ONE), "PASS"),
         (_policy("*"), _policy(["s3:*", "ec2:*"]), "PASS"),  # narrower than it was
         (_policy("s3:*", ONE), _policy("s3:*"), "BLOCK"),
     ],
@@ -243,6 +246,58 @@ resource "aws_db_instance" "main" {
 """
 
 
+GITHUB = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+CLAIM = "token.actions.githubusercontent.com:"
+
+
+def _trust(principal: Any = None, **condition: Any) -> dict[str, Any]:
+    st = {
+        "Effect": "Allow",
+        "Principal": principal or {"Federated": GITHUB},
+        "Action": "sts:AssumeRoleWithWebIdentity",
+        "Condition": condition,
+    }
+    return {"assume_role_policy": json.dumps({"Statement": [st]})}
+
+
+@pytest.mark.parametrize(
+    ("after", "blocks"),
+    [
+        (_trust(), True),
+        (_trust(StringEquals={CLAIM + "aud": "sts.amazonaws.com"}), True),
+        (_trust(StringLike={CLAIM + "sub": "repo:*"}), True),
+        (_trust(StringLike={CLAIM + "sub": ["repo:acme/app:*", "repo:*/app:*"]}), True),
+        (_trust(StringNotLike={CLAIM + "sub": "repo:evil/*"}), True),
+        (_trust(StringLike={CLAIM + "sub": "repo:acme/*"}), False),
+        (_trust(StringEquals={CLAIM + "repository_owner": "acme"}), False),
+        (_trust({"Service": "ec2.amazonaws.com"}), False),
+    ],
+)
+def test_a_role_any_github_repository_can_assume(
+    tmp_path: Path, after: dict[str, Any], blocks: bool
+) -> None:
+    result = _check(tmp_path, _rc("aws_iam_role.deploy", None, after))
+    assert result.status == ("BLOCK" if blocks else "PASS"), result.to_dict()
+
+
+@pytest.mark.parametrize(
+    ("address", "after", "unknown", "blocks"),
+    [
+        ("aws_lambda_permission.x", {"principal": "*"}, {}, True),
+        ("aws_lambda_permission.x", {"principal": "*", "source_account": "123456789012"}, {}, False),
+        ("aws_lambda_permission.x", {"principal": "*"}, {"source_arn": True}, False),
+        ("aws_lambda_permission.x", {"principal": "s3.amazonaws.com"}, {}, False),
+        ("aws_opensearch_domain_policy.x", {"access_policies": _policy("es:*", Principal="*")["policy"]}, {}, True),
+        ("aws_opensearch_domain.x", {"access_policies": _policy("es:*", Principal="*")["policy"], "vpc_options": [{"subnet_ids": ["subnet-1"]}]}, {}, False),
+    ],
+)  # fmt: skip
+def test_functions_and_search_domains_open_to_everyone(
+    tmp_path: Path, address: str, after: Any, unknown: Any, blocks: bool
+) -> None:
+    result = _check(tmp_path, _rc(address, None, after, unknown))
+    assert result.status == ("BLOCK" if blocks else "PASS"), result.to_dict()
+
+
 def _git(repo: Path, *args: str) -> None:
     who = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
     subprocess.run(["git", *who, *args], cwd=repo, check=True, capture_output=True)
@@ -325,6 +380,41 @@ def test_source_approval_ignores_the_module_path(repo: Path) -> None:
     assert _source(repo, BASE.replace("10.0.0.0/16", ANY), config).results == []
 
 
+def test_source_is_unknown_when_git_times_out(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def slow(*args: Any, **kwargs: Any) -> Any:
+        raise subprocess.TimeoutExpired("git", 10)
+
+    monkeypatch.setattr("posturanet.source_diff.subprocess.run", slow)
+    result = check_source(repo, CONFIG)
+    assert result.status == "UNKNOWN" and "git took over" in _reasons(result)[0]
+
+
+@pytest.mark.parametrize(
+    ("line", "status"),
+    [
+        ("storage_encrypted = true", "BLOCK"),  # the provider replaces the database
+        ("storage_encrypted = false", "PASS"),  # what leaving it out means
+        ("storage_encrypted = var.encrypt", "PASS"),  # not known: not judged
+        ("allocated_storage = 50", "PASS"),
+    ],
+)
+def test_source_sees_a_change_that_replaces_a_database(repo: Path, line: str, status: str) -> None:
+    db = 'resource "aws_db_instance" "main" {\n  identifier = "main"\n  %s\n}\n'
+    (repo / "main.tf").write_text(BASE + db % "", encoding="utf-8")
+    _git(repo, "commit", "-qam", "db")
+    assert _source(repo, BASE + db % line).status == status
+
+
+@pytest.mark.parametrize(("prefix", "status"), [('""', "BLOCK"), ("var.p", "PASS")])
+def test_source_lifecycle_rule(repo: Path, prefix: str, status: str) -> None:
+    rule = (
+        'resource "aws_s3_bucket_lifecycle_configuration" "a" {\n  bucket = aws_s3_bucket.a.id\n'
+        '  rule {\n    id = "tidy"\n    status = "Enabled"\n    filter {\n'
+        f"      prefix = {prefix}\n    }}\n    expiration {{\n      days = 1\n    }}\n  }}\n}}\n"
+    )
+    assert _source(repo, BASE + rule).status == status
+
+
 def test_source_without_git_has_nothing_to_compare(tmp_path: Path) -> None:
     assert _source(tmp_path, BASE.replace("10.0.0.0/16", ANY)).results == []
 
@@ -380,3 +470,70 @@ def test_commands_that_need_a_person(command: str) -> None:
 )  # fmt: skip
 def test_commands_that_do_not(command: str) -> None:
     assert destructive_command(command) is None
+
+
+def _eks(**vpc: Any) -> dict[str, Any]:
+    return {"name": "main", "vpc_config": [{"subnet_ids": ["subnet-1"], **vpc}]}
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "unknown", "status"),
+    [
+        (None, _eks(endpoint_public_access=True, public_access_cidrs=[ANY]), None, "BLOCK"),
+        (None, _eks(endpoint_public_access=True, public_access_cidrs=["198.51.100.0/24"]), None, "PASS"),
+        (None, _eks(endpoint_public_access=False), None, "PASS"),
+        (None, _eks(endpoint_public_access=True), {"vpc_config": [{"public_access_cidrs": True}]}, "UNKNOWN"),
+        (_eks(endpoint_public_access=False), _eks(endpoint_public_access=True, public_access_cidrs=["0.0.0.0/1", "128.0.0.0/1"]), None, "BLOCK"),
+        (_eks(endpoint_public_access=True, public_access_cidrs=[ANY]), _eks(endpoint_public_access=True, public_access_cidrs=[ANY], x=1), None, "PASS"),
+    ],
+)  # fmt: skip
+def test_cluster_api_open_to_the_internet(
+    tmp_path: Path, before: Any, after: Any, unknown: Any, status: str
+) -> None:
+    result = _check(tmp_path, _rc("aws_eks_cluster.main", before, after, unknown))
+    assert result.status == status, result.to_dict()
+
+
+@pytest.mark.parametrize(("auth", "status"), [("NONE", "BLOCK"), ("AWS_IAM", "PASS")])
+def test_function_url_without_sign_in(tmp_path: Path, auth: str, status: str) -> None:
+    change = _rc("aws_lambda_function_url.x", None, {"authorization_type": auth})
+    assert _check(tmp_path, change).status == status
+
+
+def _acl(
+    first: int, last: int, cidr: str = ANY, action: str = "allow", **more: Any
+) -> dict[str, Any]:
+    ports = {"from_port": first, "to_port": last, "protocol": "tcp"}
+    return {"egress": False, "rule_action": action, "cidr_block": cidr, **ports, **more}
+
+
+@pytest.mark.parametrize(
+    ("address", "after", "status"),
+    [
+        ("aws_network_acl_rule.x", _acl(22, 22), "BLOCK"),
+        ("aws_network_acl_rule.x", _acl(0, 65535), "BLOCK"),
+        ("aws_network_acl_rule.x", _acl(3389, 3389), "BLOCK"),
+        ("aws_network_acl_rule.x", _acl(1024, 65535), "PASS"),  # return traffic
+        ("aws_network_acl_rule.x", _acl(22, 22, action="deny"), "PASS"),
+        ("aws_network_acl_rule.x", _acl(22, 22, "10.0.0.0/8"), "PASS"),
+        ("aws_network_acl_rule.x", _acl(22, 22, egress=True), "PASS"),
+        ("aws_api_gateway_method.x", {"http_method": "ANY", "authorization": "NONE"}, "BLOCK"),
+        ("aws_api_gateway_method.x", {"http_method": "OPTIONS", "authorization": "NONE"}, "PASS"),
+        ("aws_api_gateway_method.x", {"http_method": "GET", "authorization": "AWS_IAM"}, "PASS"),
+        ("aws_apigatewayv2_route.x", {"route_key": "GET /", "authorization_type": "NONE"}, "BLOCK"),
+        ("aws_apigatewayv2_route.x", {"route_key": "GET /", "authorization_type": "JWT"}, "PASS"),
+        ("aws_cognito_identity_pool.x", {"allow_unauthenticated_identities": True}, "BLOCK"),
+        ("aws_cognito_identity_pool.x", {"allow_unauthenticated_identities": False}, "PASS"),
+        ("aws_snapshot_create_volume_permission.x", {"account_id": "all"}, "BLOCK"),
+        ("aws_snapshot_create_volume_permission.x", {"account_id": "123456789012"}, "PASS"),
+        ("aws_iam_policy.x", _policy("kms:Decrypt"), "BLOCK"),
+        ("aws_iam_policy.x", _policy("kms:Decrypt", "arn:aws:kms:us-east-1:123456789012:key/1"), "PASS"),
+        ("aws_iam_policy.x", _policy("ssm:SendCommand"), "BLOCK"),
+        ("aws_iam_policy.x", _policy("lambda:Update*"), "BLOCK"),
+        ("aws_iam_policy.x", _policy("s3:Delete*"), "BLOCK"),
+        ("aws_iam_policy.x", _policy("cloudwatch:PutMetricData"), "PASS"),
+    ],
+)  # fmt: skip
+def test_newest_held_out_misses(tmp_path: Path, address: str, after: Any, status: str) -> None:
+    result = _check(tmp_path, _rc(address, None, after))
+    assert result.status == status, result.to_dict()

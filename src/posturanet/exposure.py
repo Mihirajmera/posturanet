@@ -17,7 +17,7 @@ import json
 import re
 from typing import TYPE_CHECKING, Any
 
-from posturanet.destructive import CONFIG_FILE, approved
+from posturanet.destructive import CONFIG_FILE, NESTED_UNKNOWN, approved
 from posturanet.iamfix.evaluate import as_list, conditional, covers, misread, principals, statements
 from posturanet.iamfix.evaluate import tls_only as _tls_only
 from posturanet.models import BehaviorContract
@@ -56,6 +56,28 @@ ESCALATION = (
     "iam:UpdateLoginProfile",
     "sts:AssumeRole",
 )
+# Running code on any server or function gives the permissions it runs with.
+RUNS_CODE = (
+    "ecs:ExecuteCommand",
+    "lambda:UpdateFunctionCode",
+    "ssm:SendCommand",
+    "ssm:StartSession",
+)
+# Reading every object or secret, or decrypting with every key, is a leak even though it grants
+# nothing else.
+READS_DATA = ("kms:Decrypt", "s3:GetObject", "secretsmanager:GetSecretValue")
+# Deleting any of these anywhere in the account.
+DELETES_DATA = (
+    "dynamodb:DeleteTable",
+    "ec2:TerminateInstances",
+    "kms:ScheduleKeyDeletion",
+    "logs:DeleteLogGroup",
+    "rds:DeleteDBCluster",
+    "rds:DeleteDBInstance",
+    "s3:DeleteBucket",
+    "s3:DeleteObject",
+)
+BROAD = (*ESCALATION, *RUNS_CODE, *READS_DATA, *DELETES_DATA)
 # `*`, or an ARN that names no single resource: `arn:aws:s3:::*`, `arn:aws:iam::1234:role/*`.
 # In an S3 ARN the part before the slash is a bucket's name, not a resource type.
 _ANY_RESOURCE = re.compile(
@@ -75,6 +97,24 @@ _SCOPING = {
     "aws:sourcevpce",
     "kms:calleraccount",
 }
+_GITHUB = "token.actions.githubusercontent.com"
+# Claims in a GitHub Actions token that say whose repository is asking.
+_GITHUB_CLAIMS = {
+    "sub",
+    "repository",
+    "repository_id",
+    "repository_owner",
+    "repository_owner_id",
+    "job_workflow_ref",
+}
+# Arguments that limit `principal = "*"` on a permission resource.
+_PRINCIPAL_LIMITS = (
+    "condition",
+    "organization_id",
+    "principal_org_id",
+    "source_account",
+    "source_arn",
+)
 # A policy here with `Principal: *` doesn't make anything public.
 _NOT_PUBLIC = ("aws_vpc_endpoint", "aws_vpc_endpoint_policy")
 
@@ -227,10 +267,11 @@ def _identity_docs(values: dict[str, Any]) -> list[dict[str, Any] | None]:
 def _unreadable(rc: dict[str, Any]) -> list[str]:
     """A policy with parts the rules would skip: finding nothing in it means nothing."""
     before, after = _sides(rc)
-    docs = [d for d in [*_identity_docs(after), _doc(after.get("assume_role_policy"))] if d]
+    others = ("assume_role_policy", "access_policies")
+    docs = [d for d in [*_identity_docs(after), *(_doc(after.get(k)) for k in others)] if d]
     # `policy` also holds other documents, such as an ECR lifecycle policy
     iam = [d for d in docs if {str(k).lower() for k in d} & {"statement", "version"}]
-    old = [*_identity_docs(before), _doc(before.get("assume_role_policy"))]
+    old = [*_identity_docs(before), *(_doc(before.get(k)) for k in others)]
     if any(misread(d) for d in iam if d not in old):
         return ["the change writes a policy with parts PosturaNet can't read; check it by hand"]
     return []
@@ -256,7 +297,7 @@ def _is_broad(action: str) -> bool:
     service, _, name = action.partition(":")
     if "*" in service or (name and not name.strip("*?")):
         return True  # `*`, `s3:*`
-    return any(covers(action, e) for e in ESCALATION)
+    return any(covers(action, e) for e in BROAD)
 
 
 def _identity(rc: dict[str, Any], contract: AnyContract | None) -> Found:
@@ -298,9 +339,14 @@ def _everyone(values: dict[str, Any]) -> tuple[set[str], set[str]]:
     under: set[str] = set()
     for key, what in (
         ("policy", "its policy allows everyone"),
+        ("access_policies", "its policy allows everyone"),  # OpenSearch
         ("assume_role_policy", "anyone can assume this role"),
     ):
+        if key == "access_policies" and values.get("vpc_options"):
+            continue  # only reachable from inside the VPC
         for s in statements(_doc(values.get(key))):
+            if s.get("Effect") == "Allow" and _any_repo(s):
+                plain.add("any GitHub repository can assume this role")
             who = principals(s)
             if s.get("Effect") != "Allow" or not (who is None or "*" in who):
                 continue
@@ -309,6 +355,29 @@ def _everyone(values: dict[str, Any]) -> tuple[set[str], set[str]]:
             elif not _scoped(s):
                 under.add(f"{what} under a condition PosturaNet doesn't evaluate")
     return plain, under
+
+
+def _any_repo(st: dict[str, Any]) -> bool:
+    """Does the statement trust GitHub Actions without naming whose repositories?"""
+    p = st.get("Principal")
+    issuers = as_list(p.get("Federated")) if isinstance(p, dict) else []
+    if not any(i.endswith(_GITHUB) for i in issuers):
+        return False
+    operators = st.get("Condition")
+    for op, keys in operators.items() if isinstance(operators, dict) else []:
+        if not isinstance(keys, dict) or re.search(r"Not|IfExists|Null", str(op)):
+            continue
+        for key, value in keys.items():
+            claim = str(key).lower().removeprefix(f"{_GITHUB}:")
+            # the owner is the part before the slash: `repo:acme/*` names one, `repo:*` doesn't
+            owners = [v.removeprefix("repo:").split("/")[0] for v in as_list(value)]
+            if (
+                claim in _GITHUB_CLAIMS
+                and owners
+                and not any(re.search(r"[*?]", o) for o in owners)
+            ):
+                return False
+    return True
 
 
 def _scoped(st: dict[str, Any]) -> bool:
@@ -343,7 +412,22 @@ def _open_settings(rc: dict[str, Any], values: dict[str, Any], unknown: dict[str
         found.add(f"the change sets the {values['acl']} ACL")
     if rc.get("type") == "aws_ami_launch_permission" and values.get("group") == "all":
         found.add("the change shares the machine image with everyone")
-    if "all" in as_list(values.get("shared_accounts")):
+    if values.get("principal") == "*" and not any(
+        values.get(k) or unknown.get(k) for k in _PRINCIPAL_LIMITS
+    ):
+        found.add("the change lets everyone use it (principal *)")
+    if rc.get("type") == "aws_lambda_function_url" and values.get("authorization_type") == "NONE":
+        found.add("the change lets anyone on the internet call the function (no sign-in)")
+    if _open_api(rc, values):
+        found.add("the change lets anyone call this API without signing in")
+    if values.get("allow_unauthenticated_identities") is True:
+        found.add("the change gives AWS credentials to guests who haven't signed in")
+    if _admin_acl(rc, values):
+        found.add("the change lets the internet reach SSH or RDP through a network ACL")
+    everyone = as_list(values.get("shared_accounts"))
+    if rc.get("type") == "aws_snapshot_create_volume_permission":
+        everyone = [*everyone, str(values.get("account_id"))]
+    if "all" in everyone:
         found.add("the change shares the snapshot with everyone")
     if rc.get("type") in BPA_TYPES and values:
         found |= {
@@ -354,6 +438,62 @@ def _open_settings(rc: dict[str, Any], values: dict[str, Any], unknown: dict[str
     return found
 
 
+def _open_api(rc: dict[str, Any], values: dict[str, Any]) -> bool:
+    # browsers send OPTIONS without credentials, so it can't ask for a sign-in
+    if rc.get("type") == "aws_api_gateway_method":
+        public = (
+            values.get("authorization") == "NONE" and values.get("api_key_required") is not True
+        )
+        return public and values.get("http_method") != "OPTIONS"
+    if rc.get("type") == "aws_apigatewayv2_route":
+        preflight = str(values.get("route_key")).startswith("OPTIONS ")
+        return values.get("authorization_type") == "NONE" and not preflight
+    return False
+
+
+def _admin_acl(rc: dict[str, Any], values: dict[str, Any]) -> bool:
+    """Does a network ACL allow SSH or RDP from the internet? Rules for every protocol and the
+    high ports for return traffic are normal in a network ACL, so those aren't judged."""
+    if rc.get("type") == "aws_network_acl_rule":
+        entries = [] if values.get("egress") is True else [values]
+    elif rc.get("type") in ("aws_network_acl", "aws_default_network_acl"):
+        entries = values.get("ingress") or []
+    else:
+        return False
+    for e in entries:
+        cidr = e.get("cidr_block") or e.get("ipv6_cidr_block")
+        first, last = e.get("from_port"), e.get("to_port")
+        if (e.get("rule_action") or e.get("action")) != "allow" or not cidr:
+            continue
+        if str(e.get("protocol")).lower() not in ("tcp", "6"):
+            continue
+        if not isinstance(first, int) or not isinstance(last, int):
+            continue
+        rule = Rule(str(cidr), first, last, "tcp")
+        admin = first <= 22 <= last or first == last == 3389
+        if admin and _public_source(rule) and _internet([rule]):
+            return True
+    return False
+
+
+def _open_cluster(values: dict[str, Any], unknown: dict[str, Any]) -> bool | None:
+    """Can the whole internet reach the EKS API? None when the change doesn't show it."""
+    blocks = values.get("vpc_config") or []
+    if not blocks or blocks[0].get("endpoint_public_access") is False:
+        return False
+    later = unknown.get("vpc_config")
+    hidden = set(blocks[0].get(NESTED_UNKNOWN) or [])
+    hidden |= {k for k, v in later[0].items() if v} if isinstance(later, list) and later else set()
+    if hidden & {"endpoint_public_access", "public_access_cidrs"}:
+        return None
+    # both default to open: a public endpoint, for every address
+    cidrs = blocks[0].get("public_access_cidrs") or ["0.0.0.0/0"]
+    try:
+        return bool(_internet([Rule(c, 443, 443, "tcp") for c in cidrs]))
+    except ValueError:
+        return None
+
+
 def _public(rc: dict[str, Any], deleted_buckets: set[Any]) -> Found:
     before, after = _sides(rc)
     unknown = (rc.get("change") or {}).get("after_unknown") or {}
@@ -361,4 +501,14 @@ def _public(rc: dict[str, Any], deleted_buckets: set[Any]) -> Found:
     gone = rc.get("type") in BPA_TYPES and before and not after
     if gone and not (before.get("bucket") and before["bucket"] in deleted_buckets):
         new.add("the change deletes this public access block, so public access can come back")
-    return sorted(new), []
+    unknowns = []
+    if rc.get("type") == "aws_eks_cluster":
+        was, now = _open_cluster(before, {}), _open_cluster(after, unknown)
+        if now and not was:
+            new.add("the change opens the cluster's API to the internet")
+        elif now is None and was is False:
+            unknowns.append(
+                "the change makes the cluster's API public, and doesn't show for which addresses; "
+                "without public_access_cidrs, AWS allows all of them"
+            )
+    return sorted(new), unknowns

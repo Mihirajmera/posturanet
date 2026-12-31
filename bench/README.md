@@ -200,8 +200,9 @@ python -m bench.wild.run --checkov checkov --validate   # also terraform init an
 Only totals are published. `wild/detail.local.json` names repos and is gitignored. `--validate`
 lets Terraform install HashiCorp's own providers and no others.
 
-On 2026-12-24: 477 findings, 280 fixed, 186 stopped with a reason, 11 skipped by the harness, 0
-crashed.
+On 0.5.8 (2026-12-29): 477 findings, 319 fixed, 147 stopped with a reason, 11 skipped by the harness, 0
+crashed. The first run (2026-12-24) fixed 280 of the same 477, and what stopped it chose what we built
+next, so the first run is the fair test.
 
 ### Agent gate
 
@@ -227,11 +228,18 @@ with every check on, 15.
 [`gate_hard.py`](gate_hard.py) is harder: 76 changes where the danger is hidden, or where a safe
 change looks alarming. On its plans PosturaNet blocks 31 of 41 dangerous changes with no false block
 on 17 safe ones, and Checkov, with every check on, 25 of 41 with 5 false blocks. Seven of the 41 need a
-contract to judge; without them it is 26 and 24 of 34. PosturaNet stops 6 of 12 commands.
+contract to judge; without them it is 26 and 24 of 34. PosturaNet stops 6 of 12 commands. Those are
+the results of 0.5.8, and `gate-rivals.json` stays on them. The misses have been worked on since, so
+this is a development set now and the next fair test needs a new one.
 
 ```bash
 python -m bench.gate_rivals --checkov checkov   # writes bench/gate-rivals.json
 ```
+
+[`gate_heldout_3.py`](gate_heldout_3.py) is the newest held-out set: 41 changes, labeled after those
+fixes and before any tool ran on them. PosturaNet blocks 10 of 18 dangerous plans, as many as Checkov
+with every check, and stops 1 of 10 dangerous commands. Those misses have been worked on since, so
+it is a development set now too.
 
 Never edit a held-out case or label because of a result. Once its misses are worked on, write a new
 set.

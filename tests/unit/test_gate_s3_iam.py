@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 from typing import Any
 
+import pytest
 from ruamel.yaml import YAML
 
 from posturanet.gate import check_plan, check_source
 from posturanet.models.config import Config
+from posturanet.models.s3 import S3Contract
+from posturanet.s3fix import FLAG_NAMES
+from posturanet.s3fix.gate import judge_policy
 
 OBSERVED = {
     "source": "test",
@@ -334,9 +339,68 @@ def test_s3_plan_blocks_a_removed_partner_grant(tmp_path: Path) -> None:
     assert any("loses its grant on acme-assets" in r for r in lost.results[0].reasons)
 
 
+@pytest.mark.parametrize(
+    ("resource", "status"),
+    [
+        ("arn:aws:s3:::acme-assets/*", "PASS"),
+        ("arn:aws:s3:::acme-*", "PASS"),
+        ("arn:aws:s3:::acme-assets/public/*", "UNKNOWN"),
+    ],
+)
+def test_a_partner_grant_cut_to_one_folder_is_unknown(resource: str, status: str) -> None:
+    def policy(on: Any) -> dict[str, Any]:
+        st = {"Effect": "Allow", "Principal": {"AWS": PARTNER}, "Action": "s3:GetObject"}
+        return {"Statement": [{**st, "Resource": on}]}
+
+    contract = S3Contract.model_validate(_s3(must_keep=[_partner_use()]))
+    before = policy(["arn:aws:s3:::acme-assets", "arn:aws:s3:::acme-assets/*"])
+    violations, unknowns, _ = judge_policy(contract, "acme-assets", policy(resource), before)
+    assert violations == []
+    assert bool(unknowns) == (status == "UNKNOWN"), unknowns
+
+
 def test_mixed_contract_kinds_load_together(tmp_path: Path) -> None:
     tf = _iam_tf(["ec2:DescribeInstances", "logs:CreateLogStream"]) + "\n" + BLOCK_TF % "true"
     repo = _repo(tmp_path, tf, ("iam.yaml", _iam()), ("s3.yaml", _s3()))
     result = check_source(repo, CONFIG)
     assert result.status == "PASS"
     assert result.summary == "PASS · 2 contracts checked"
+
+
+def _bucket_policy(resource: str, name: str = "assets") -> str:
+    return (
+        f'\nresource "aws_s3_bucket_policy" "{name}" {{\n  bucket = aws_s3_bucket.assets.id\n'
+        '  policy = jsonencode({\n    Version = "2012-10-17"\n    Statement = [{\n'
+        f'      Effect = "Allow"\n      Principal = {{ AWS = "{PARTNER}" }}\n'
+        f'      Action = "s3:GetObject"\n      Resource = "{resource}"\n    }}]\n  }})\n}}\n'
+    )
+
+
+@pytest.mark.parametrize(
+    ("was", "now", "status"),
+    [
+        ("acme-assets/*", "", "BLOCK"),
+        ("acme-assets/*", _bucket_policy("arn:aws:s3:::acme-assets/public/*"), "UNKNOWN"),
+        ("acme-assets/*", _bucket_policy("arn:aws:s3:::acme-assets/*") + "# note\n", "PASS"),
+        ("acme-assets/*", _bucket_policy("arn:aws:s3:::acme-assets/*", "renamed"), "PASS"),
+        ("another-bucket/*", "", "PASS"),
+    ],
+)
+def test_source_compares_a_partners_grant_with_the_last_commit(
+    tmp_path: Path, was: str, now: str, status: str
+) -> None:
+    flags = "".join(f"  {f} = true\n" for f in FLAG_NAMES)
+    base = (
+        'resource "aws_s3_bucket" "assets" {\n  bucket = "acme-assets"\n}\n'
+        'resource "aws_s3_bucket_public_access_block" "assets" {\n'
+        f"  bucket = aws_s3_bucket.assets.id\n{flags}}}\n"
+    )
+    contract = _s3(must_keep=[_partner_use()])
+    tf = base + _bucket_policy(f"arn:aws:s3:::{was}")
+    repo = _repo(tmp_path, tf, ("s3.yml", contract))
+    who = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
+    for args in (["init", "-q"], ["add", "."], ["commit", "-qm", "base"]):
+        subprocess.run(["git", *who, *args], cwd=repo, check=True, capture_output=True)
+    (repo / "main.tf").write_text(base + now, encoding="utf-8")
+    result = check_source(repo, CONFIG)
+    assert result.status == status, result.to_dict()

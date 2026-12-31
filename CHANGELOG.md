@@ -4,7 +4,33 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
-## [0.5.8] - 2026-12-26
+The misses from the hard benchmark set and the second held-out set. Some changes that used to PASS are now BLOCK or UNKNOWN.
+
+### Added
+- The Claude Code hook also asks before: decoded text piped into a shell (`base64 -d | sh`), `aws s3 sync --delete` up to a bucket, `aws ec2 terminate-instances`, a new access key or console password for an IAM user, a boto3 delete in inline Python, and deleting Terraform state files.
+- Contract gate, exposure rules: BLOCK for an OpenSearch domain or a permission (such as `aws_lambda_permission`) open to everyone, a role any GitHub repository can assume, and IAM that reads every S3 object or every secret.
+- Contract gate: BLOCK for a lifecycle rule that expires every object in an existing bucket, or expires them sooner.
+- Contract gate without a plan: a change that makes AWS replace a database, table, volume or bucket is BLOCK for the common arguments, such as `storage_encrypted`.
+
+- The hook also asks before `DROP`, `TRUNCATE` or an unfiltered `DELETE` given to `psql`, `mysql` and similar clients, `dropdb`, AWS CLI calls that stop CloudTrail, GuardDuty or AWS Config, a function URL without sign-in, and turning off an RDS database's backups or deletion protection.
+- Contract gate: BLOCK for a Lambda function URL without sign-in, an EKS API endpoint opened to the internet (UNKNOWN when the plan doesn't show the allowed addresses), automated backups kept for fewer days, and a stopped CloudTrail trail.
+- Contract gate without a plan: a bucket policy is compared with the last commit, so a partner's grant that is deleted (BLOCK) or cut down to part of the bucket (UNKNOWN) is seen.
+
+- Contract gate, exposure rules: BLOCK for an API Gateway method or route without sign-in (`OPTIONS` aside), a Cognito identity pool that gives guests credentials, a network ACL that lets the internet reach SSH or RDP, a disk snapshot shared with everyone, and IAM on every resource that decrypts, runs code on servers or functions, or deletes data.
+- The hook also asks before: `terragrunt` applies that skip the prompt, `kubectl delete` of a namespace, volume, CRD or `--all`, deletes with `rclone`, `s5cmd` or `s3cmd`, and AWS CLI calls that suspend versioning, change a bucket's lifecycle rules, turn off alarms, share a snapshot or image with everyone, write a policy with `Principal: *`, or load a policy from a file.
+
+### Fixed (safety)
+- `contract check` without a plan is UNKNOWN when `git` times out. Before, it reported no changes.
+- A very long command could keep the Claude Code hook busy for minutes. It is now judged in about a second.
+- Contract gate, S3: a partner's grant cut down to part of a bucket is UNKNOWN. Before, it passed.
+
+### Fixed
+- Security-group fixes stopped with a false "live ingress differs from the code" when an all-traffic rule (`protocol = "-1"`) was written with port numbers. New in 0.5.8.
+- The hook no longer asks about a search or a `git commit` whose text only mentions a destroy command.
+- Contract gate, S3: a partner's grant split over several policy statements no longer counts as lost.
+- The Claude Code hook no longer asks about an `echo` that only prints or writes a destroy command's text into a document.
+
+## [0.5.8] - 2026-12-27
 
 **Security release. Upgrade from 0.5.7 or earlier.** It closes the gate gaps listed in 0.5.7 (#103, #104, #105, #110) and 12 more found in a second round of our own testing. Two things can stop a CI job that was green: more changes to contracted resources are now BLOCK or UNKNOWN, and changes that newly open access are BLOCK even without a contract (`contracts.exposure: false` turns that off).
 

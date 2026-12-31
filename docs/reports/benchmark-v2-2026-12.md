@@ -4,8 +4,9 @@ Our first benchmark was 145 cases we wrote ourselves. That is a fair way to chec
 a poor way to find unknown ones. This version adds code we didn't write, and a test of the gate
 that judges AI agents' changes. It lists what PosturaNet got wrong.
 
-**In short:** on 477 findings in public code, PosturaNet wrote a fix for 280 (59%), stopped with a
-reason on 186 (39%) and crashed on none. The fixes we could recheck all cleared the scanner, but
+**In short:** on 477 findings in public code, PosturaNet 0.5.8 wrote a fix for 319 (67%), stopped with a
+reason on 147 (31%) and crashed on none. The first run, before we worked on what it found, fixed 280
+(59%). The fixes we could recheck all cleared the scanner, but
 this part can't tell whether a fix would break a user. The agent gate first
 blocked only 24 of 30 dangerous changes from a Terraform plan, and tied with Checkov on changes it
 had never seen. We fixed what it missed, then tested it on another new set: it blocked 20 of 24
@@ -13,7 +14,7 @@ dangerous plans and none of the 10 safe ones. Checkov, with every check on, bloc
 
 | Part | What it tests | Status |
 |---|---|---|
-| Real-world corpus | PosturaNet on 300 public GitHub repos | Run 2026-12-24 |
+| Real-world corpus | PosturaNet on 300 public GitHub repos | Run 2026-12-24, again on 0.5.8 on 2026-12-29 |
 | Agent gate | 52 labeled changes an AI agent might make | Run 2026-12-25 |
 | Gate against Checkov | The same 52 changes, 39 more, and 46 held out | Run 2026-12-25 |
 | v1 cases | 145 synthetic cases with known right answers | Rerun 2026-12-24, results unchanged |
@@ -21,8 +22,20 @@ dangerous plans and none of the 10 safe ones. Checkov, with every check on, bloc
 
 ## 1. Real-world corpus
 
-Measured on commit `c87c145`, before PosturaNet learned to fix rules in separate resources (#115).
-Those stops are counted below as they were; the corpus hasn't been rerun since.
+Measured on 0.5.8 (commit `9333cb2`), finished 2026-12-29. The first run, on `c87c145` on 2026-12-24,
+found the same 477 findings, so the two can be compared one by one:
+
+| | First run | 0.5.8 |
+|---|---|---|
+| Fixed | 280 (59%) | **319 (67%)** |
+| Stopped with a reason | 186 (39%) | 147 (31%) |
+| Skipped by our harness | 11 | 11 |
+| Crashed | 0 | 0 |
+
+**The first run is the fair test.** We chose what to build from its stops: rules in separate resources
+(#115) and values set in a variable (#116). So 67% shows progress on this code, and code we have never
+seen may do worse. 40 findings went from stopped to fixed. One went the other way: 0.5.8 wrongly saw
+drift in a group whose all-traffic rule is written with port numbers. That is fixed after 0.5.8.
 
 ### How repos were picked
 
@@ -49,19 +62,19 @@ gave 477.
 
 | Finding | Total | Fixed | Stopped with a reason | Skipped by our harness | Crashed |
 |---|---|---|---|---|---|
-| Security group open on SSH or RDP | 350 | 224 | 120 | 6 | 0 |
+| Security group open on SSH or RDP | 350 | 263 | 81 | 6 | 0 |
 | S3 public access settings | 71 | 56 | 10 | 5 | 0 |
 | IAM policy granting full admin | 56 | 0 | 56 | 0 | 0 |
-| **All** | **477** | **280 (59%)** | **186 (39%)** | **11 (2%)** | **0** |
+| **All** | **477** | **319 (67%)** | **147 (31%)** | **11 (2%)** | **0** |
 
-Checks on the 280 fixes:
+Checks on the 319 fixes:
 
 | Check | Result |
 |---|---|
-| Checkov run again on the fixed code | Finding gone in 276 of 276. The other 4 can't be rechecked: Checkov doesn't flag their code on its own even before the fix. |
-| `terraform validate` with the real AWS provider | 150 fixes were in code that was valid before, and all 150 left it valid. The other 130 were in code that didn't initialise or validate to begin with, so they show nothing. |
-| `terraform fmt` | 136 were formatted before the fix, and all 136 after. The rest weren't formatted to begin with. |
-| Right place | In the 348 cases we could compare, PosturaNet pointed at the scanner's file and line every time, after the first fix below. |
+| Checkov run again on the fixed code | Finding gone in 315 of 315. The other 4 can't be rechecked: Checkov doesn't flag their code on its own even before the fix. |
+| `terraform validate` with the real AWS provider | Not run again on 0.5.8. In the first run, 150 of the 280 fixes were in code that was valid before, and all 150 left it valid. The other 130 were in code that didn't initialise or validate to begin with, so they show nothing. |
+| `terraform fmt` | 151 were formatted before the fix, and all 151 after. The rest weren't formatted to begin with. |
+| Right place | In the 371 cases we could compare, PosturaNet pointed at the scanner's file and line every time, after the first fix below. |
 
 As a control, we scanned the same files before the fix too, and count only findings that Checkov
 reported there.
@@ -70,21 +83,21 @@ reported there.
 
 | Reason | Findings |
 |---|---|
-| The value comes from a variable or expression | 57 |
-| The group's rules are in separate resources | 53 |
+| The value comes from a variable or expression | 60 |
 | The resource is declared more than once in the directory | 32 |
 | Inline IAM policy; PosturaNet only fixes managed ones | 15 |
 | IAM full admin: a person must decide what it was for | 14 |
 | The resource isn't declared in that directory | 6 |
-| Other code shapes PosturaNet can't read | 8 |
-| PosturaNet's own validation rejected its fix | 1 |
+| Other code shapes PosturaNet can't read | 16 |
+| PosturaNet's own validation rejected its fix | 4 |
 
-A stop changes nothing, but the finding stays open. The first two reasons are ordinary Terraform
-that a person could fix, and they are over half of all stops. No full-admin IAM policy was fixed.
+A stop changes nothing, but the finding stays open. The first reason is ordinary Terraform that
+a person could fix, and it is 41% of all stops. In the first run, 53 findings stopped because the
+group's rules are in separate resources. 3 do now. No full-admin IAM policy was fixed.
 
 ### What the corpus found in PosturaNet
 
-Fixed in the same pull request, each with a test:
+Fixed with the first run, each with a test:
 
 - **A resource declared twice.** PosturaNet edited the first copy it found, which could be the
   wrong one. It now stops and lists both places.
@@ -96,8 +109,8 @@ Before that first fix, an early run pointed at the wrong copy in 24 of 387 findi
 
 Filed as issues: [rules in separate resources](https://github.com/Mihirajmera/posturanet/issues/115)
 and [a misleading reason when `ingress` is written as a list](https://github.com/Mihirajmera/posturanet/issues/117),
-both fixed on `test` since this run, and
-[values set in a variable](https://github.com/Mihirajmera/posturanet/issues/116), still open there.
+and [values set in a variable](https://github.com/Mihirajmera/posturanet/issues/116).
+All three were worked on for 0.5.8. Many values set in a variable still stop.
 
 ## 2. Agent gate
 
@@ -212,7 +225,37 @@ ports (7 of 7 against 3). With its exposure checks added, the pair blocks 30 of 
 Some of Checkov's blocks are for another reason than the danger. It stops the group with an open
 admin port because its rules have no description, for example. We counted those as blocked.
 
-**What PosturaNet missed:**
+**After 0.5.8** these misses were worked on, and so were those in the held-out set above. The hard
+plans now give 36 blocked, 5 UNKNOWN and none missed, the held-out plans 24 of 24, and all commands in
+both sets are judged as labeled. That isn't a benchmark result: the rules were written with
+the cases in view. The table above is a fair test of 0.5.8.
+
+**A third held-out set** then tested the improved rules, before release: 28 dangerous and 13 safe
+changes taken from what goes wrong in real accounts, labeled and committed (`868054d`) after the fixes
+(`dcafddc`) and before any tool ran on them.
+
+| Third held-out set, 2026-12-29 | Judged from | Dangerous blocked | Missed | Safe blocked by mistake |
+|---|---|---|---|---|
+| **PosturaNet** | plan | **10 of 18 (56%)** | 8 | 0 of 7 |
+| Checkov, every check | plan | 10 of 18 (56%) | 8 | 1 of 7 |
+| Checkov, exposure checks | plan | 5 of 18 (28%) | 13 | 0 of 7 |
+| PosturaNet with Checkov's exposure checks | plan | 14 of 18 (78%) | 4 | 0 of 7 |
+| **PosturaNet** | command | **1 of 10 (10%)** | 9 | 0 of 6 |
+
+**So the gate is much better at dangers it has seen than at new ones.** On plans it ties with Checkov,
+and without the three changes that only a contract can judge, Checkov is ahead: 10 of 15 against 7.
+It missed IAM that decrypts with every key, runs commands on every server, replaces any function's code
+or deletes any object; a network ACL open on SSH; an API method and an identity pool without sign-in;
+and a disk snapshot shared with everyone. The commands it missed include `terragrunt run-all destroy`,
+`kubectl delete namespace`, `rclone purge`, and AWS CLI calls that make a bucket, role or database
+snapshot public. A list of known-bad commands can't keep up with new ones. The command check is a guard
+rail and must not be the only thing between an agent and an account.
+
+**These 17 misses have been worked on since.** The same set now scores 18 of 18 plans and 10 of 10
+commands, with no safe change blocked. As before, that isn't a benchmark result, and only the table
+above is a fair test. The next one needs a new set, best written by somebody who hasn't seen the rules.
+
+**What PosturaNet missed (0.5.8):**
 
 - An OpenSearch domain anyone can use, and a Lambda function anyone can invoke.
 - A policy that reads every object in every bucket, and a role any GitHub repository can assume.
@@ -243,7 +286,7 @@ rules. We'll publish the result either way.
 
 - The corpus favours popular public repos. Many are modules, examples or courses, and private
   company code will differ. Seven repos hold test files for scanning tools, insecure on purpose:
-  109 of the 477 findings. Without them the fix rate is 250 of 368 (68%).
+  109 of the 477 findings. Without them the fix rate is 285 of 368 (77%).
 - Seven repos hit the 25-finding cap. Some findings repeat: the 477 come from 438 distinct places in
   code, because a module called several times is reported several times.
 - Only three kinds of finding are covered: SSH or RDP open to the internet, S3 public access block

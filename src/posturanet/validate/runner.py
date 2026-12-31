@@ -233,7 +233,7 @@ def _plan_checks(
         return None
 
     before = planned_rules(rc, "before") if rc is not None else None
-    original = sorted({*inputs.synthesis.kept, *inputs.synthesis.removed})
+    original = sorted({canonical(r) for r in [*inputs.synthesis.kept, *inputs.synthesis.removed]})
     if before is None and separate is not None:
         checks.append(
             Check(
