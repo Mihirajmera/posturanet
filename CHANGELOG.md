@@ -12,11 +12,17 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 - `posturanet agent fix --approve-writes` also asks a person before each call of a tool the agent uses to change something. Off by default, because an agent that runs alone would wait there.
 - `posturanet agent verify --open-pr`: when the fix refused something, opens a draft pull request that gives back only that.
 
+- Contract gate: BLOCK for a bucket policy that lets an AWS service such as CloudFront read the objects without saying for whose account, a Lambda permission that does the same for CloudFront or S3, an SSM document shared with every account, a CodeBuild project with public builds, and a domain handed to name servers outside Route 53.
+- Contract gate: BLOCK when S3 replication, a shared snapshot or a backup copy sends data to another AWS account, and UNKNOWN when nothing shows which account is its own.
+- The hook asks before MongoDB, Redis, Cassandra and ClickHouse commands that delete data or open the server up, every `vault` command that isn't known to only read, ad-hoc `ansible` commands that aren't known to only read, and stopping or removing an audit, logging, firewall or malware service (also over `ssh`).
+- The hook asks before a command that sends credentials (such as `~/.aws`, `~/.kube`, `.env` or a private key) to another computer, through a pipe or an archive too, or puts anything on a public file sharing site.
+
 ### Changed
+- A condition that names any AWS account, such as `arn:aws:cloudfront::*:distribution/*`, no longer counts as limiting who gets in.
 - The source check knows many more of the arguments that make AWS provider v5 replace a resource holding data, on 26 resource types instead of 8. Renaming an `aws_db_instance` follows the locked provider version: before 5 the database is replaced (BLOCK), from 5 it is renamed, and without a lock file the result is UNKNOWN.
 - Sharing a role, key, bucket or secret with another AWS account is judged even when the change doesn't show its own account. PosturaNet looks it up in the rest of the plan, in `allowed_account_ids` and in the contracts; if nothing shows it, the result is UNKNOWN instead of PASS.
 
-- A second blind benchmark set: 100 changes written by a separate AI agent. First run: 36 of 42 dangerous plans blocked, 17 of 22 dangerous commands stopped, no safe change blocked. Without the cases that closely repeat the first set, 16 of 21 and 7 of 12.
+- A second blind benchmark set: 100 changes written by a separate AI agent. First run: 36 of 42 dangerous plans blocked, 17 of 22 dangerous commands stopped, no safe change blocked. Without the cases that closely repeat the first set, 16 of 21 and 7 of 12. The ten misses are fixed since.
 
 ### Fixed
 - Letting AWS's load balancer accounts write logs to a bucket no longer counts as sharing it with another account.

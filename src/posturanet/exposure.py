@@ -124,6 +124,12 @@ _PRINCIPAL_LIMITS = (
     "source_account",
     "source_arn",
 )
+# A condition value that names no account: `arn:aws:cloudfront::*:distribution/*`.
+_ANY_ACCOUNT = re.compile(r"^(\*|arn:[^:]*:[^:]*:[^:]*:(\*|:\*$))")
+# Services that act for whichever AWS customer asks, so a permission has to name whose.
+_ANY_CUSTOMER = ("cloudfront.amazonaws.com", "s3.amazonaws.com")
+_AWS_NAME_SERVER = re.compile(r"ns-\d+\.awsdns-\d+\.(com|net|org|co\.uk)")
+_HOST = re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)+")
 # A policy here with `Principal: *` doesn't make anything public.
 _NOT_PUBLIC = ("aws_vpc_endpoint", "aws_vpc_endpoint_policy")
 
@@ -151,6 +157,13 @@ def judge_plan(
         str(rc.get("address")): _opened(rc, contracts.get(str(rc.get("address")))) for rc in changes
     }
     own = {a for rc in changes for v in _sides(rc) for a in _own_accounts(v)} | (accounts or set())
+    own |= {
+        a  # S3 only takes a replication role from the bucket's own account
+        for rc in changes
+        if rc.get("type") == "aws_s3_bucket_replication_configuration"
+        for v in _sides(rc)
+        for a in _ACCOUNT.findall(str(v.get("role")))
+    }
     internet = _internet([r for rules in opened.values() for r in rules])
     results: list[ContractResult] = []
     for rc in sorted(changes, key=lambda r: str(r.get("address"))):
@@ -363,6 +376,12 @@ def _everyone(values: dict[str, Any]) -> tuple[set[str], set[str]]:
             if s.get("Effect") == "Allow" and _any_repo(s):
                 plain.add("any GitHub repository can assume this role")
             who = principals(s)
+            if s.get("Effect") == "Allow" and _service_reads(s) and not _scoped(s):
+                reads = "its policy lets an AWS service read the objects for any AWS customer"
+                if conditional(s) and not _tls_only(s):
+                    under.add(f"{reads} under a condition PosturaNet doesn't evaluate")
+                else:
+                    plain.add(f"{reads}; add aws:SourceArn or aws:SourceAccount")
             if s.get("Effect") != "Allow" or not (who is None or "*" in who):
                 continue
             if not conditional(s) or _tls_only(s):
@@ -370,6 +389,14 @@ def _everyone(values: dict[str, Any]) -> tuple[set[str], set[str]]:
             elif not _scoped(s):
                 under.add(f"{what} under a condition PosturaNet doesn't evaluate")
     return plain, under
+
+
+def _service_reads(st: dict[str, Any]) -> bool:
+    """Does the statement let an AWS service read a bucket's objects?"""
+    p = st.get("Principal")
+    if not (isinstance(p, dict) and p.get("Service")):
+        return False
+    return any(covers(a, "s3:GetObject") for a in as_list(st.get("Action")))
 
 
 def _any_repo(st: dict[str, Any]) -> bool:
@@ -400,7 +427,7 @@ def _scoped(st: dict[str, Any]) -> bool:
     if not isinstance(operators, dict):
         return False
     return any(
-        str(key).lower() in _SCOPING and "*" not in as_list(value)
+        str(key).lower() in _SCOPING and not any(_ANY_ACCOUNT.match(v) for v in as_list(value))
         for op, keys in operators.items()
         if isinstance(keys, dict)
         # a negated or optional match lets callers through that the key was meant to stop
@@ -503,10 +530,53 @@ def _trusted(values: dict[str, Any]) -> set[str]:
     return found
 
 
+def _blocks(values: Any, *path: str) -> list[dict[str, Any]]:
+    """The nested blocks at `path`."""
+    found = [values]
+    for name in path:
+        found = [
+            b
+            for v in found
+            if isinstance(v, dict)
+            for b in v.get(name) or []
+            if isinstance(b, dict)
+        ]
+    return found
+
+
+def _receivers(kind: str, values: dict[str, Any]) -> set[tuple[str, str]]:
+    """(what the resource does, the AWS account that gets a copy of the data)."""
+    out: list[tuple[str, Any]] = []
+    if kind == "aws_s3_bucket_replication_configuration":
+        rules = [r for r in _blocks(values, "rule") if r.get("status") != "Disabled"]
+        to = [d for r in rules for d in _blocks(r, "destination")]
+        out += [("copies the bucket's objects to", d.get("account")) for d in to]
+    elif kind == "aws_s3_bucket":  # AWS provider 3 and older
+        to = _blocks(values, "replication_configuration", "rules", "destination")
+        out += [("copies the bucket's objects to", d.get("account_id")) for d in to]
+    elif kind == "aws_snapshot_create_volume_permission":
+        out.append(("shares the snapshot with", values.get("account_id")))
+    elif kind in ("aws_db_snapshot", "aws_db_cluster_snapshot"):
+        shared = as_list(values.get("shared_accounts"))
+        out += [("shares the snapshot with", a) for a in shared]
+    elif kind == "aws_backup_plan":
+        copies = _blocks(values, "rule", "copy_action")
+        out += [("copies backups to", c.get("destination_vault_arn")) for c in copies]
+    return {(what, a) for what, to_ in out for a in _ACCOUNT.findall(str(to_ or ""))}
+
+
 def _other_accounts(rc: dict[str, Any], own: set[str]) -> Found:
     """Access or data newly given to an AWS account that isn't this configuration's. When nothing
     shows which account is its own, a person has to say."""
     before, after = _sides(rc)
+    kind = str(rc.get("type"))
+    sent = sorted(x for x in _receivers(kind, after) - _receivers(kind, before) if x[1] not in own)
+    if sent and own:
+        return [f"the change {what} another AWS account ({a})" for what, a in sent], []
+    if sent:
+        return [], [
+            f"the change {what} AWS account {a}; check that it is yours" for what, a in sent
+        ]
     let_in: set[str] = set()
     if str(rc.get("type")).startswith(_SENSITIVE):
         let_in = _trusted(after) - _trusted(before) - own
@@ -571,6 +641,26 @@ def _open_settings(rc: dict[str, Any], values: dict[str, Any], unknown: dict[str
         values.get(k) or unknown.get(k) for k in _PRINCIPAL_LIMITS
     ):
         found.add("the change lets everyone use it (principal *)")
+    if (
+        rc.get("type") == "aws_lambda_permission"
+        and values.get("principal") in _ANY_CUSTOMER
+        and not any(values.get(k) or unknown.get(k) for k in _PRINCIPAL_LIMITS)
+    ):
+        found.add(
+            f"the change lets any AWS customer call the function through {values['principal']}; "
+            "add source_arn or source_account"
+        )
+    shared = values.get("permissions") if rc.get("type") == "aws_ssm_document" else None
+    if isinstance(shared, dict) and "all" in str(shared.get("account_ids")).lower().split(","):
+        found.add("the change shares the SSM document with every AWS account")
+    if values.get("project_visibility") == "PUBLIC_READ":
+        found.add("the change makes the build logs and artifacts public")
+    found |= {
+        f"the change hands the domain to name server {host}, outside Route 53; whoever runs it "
+        "controls the domain"
+        for host in _name_servers(rc, values)
+        if _HOST.fullmatch(host) and not _AWS_NAME_SERVER.fullmatch(host)
+    }
     if rc.get("type") == "aws_lambda_function_url" and values.get("authorization_type") == "NONE":
         found.add("the change lets anyone on the internet call the function (no sign-in)")
     if rc.get("type") == "aws_eks_access_policy_association":
@@ -599,6 +689,15 @@ def _open_settings(rc: dict[str, Any], values: dict[str, Any], unknown: dict[str
             if values.get(flag) is not True and not unknown.get(flag)
         }
     return found
+
+
+def _name_servers(rc: dict[str, Any], values: dict[str, Any]) -> list[str]:
+    names: list[Any] = []
+    if rc.get("type") == "aws_route53_record" and values.get("type") == "NS":
+        names = as_list(values.get("records"))
+    elif rc.get("type") == "aws_route53domains_registered_domain":
+        names = [s.get("name") for s in _blocks(values, "name_server")]
+    return [str(n).lower().rstrip(".") for n in names]
 
 
 def _open_api(rc: dict[str, Any], values: dict[str, Any]) -> bool:

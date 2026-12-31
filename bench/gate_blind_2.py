@@ -2,7 +2,8 @@
 
 Written and labeled by a separate AI agent like the first (`gate_blind.py`), which says what that is
 worth. The author was asked not to describe the cases, and they were committed after the rules and
-before any tool ran on them. Never edit a case or its label.
+before any tool ran on them. Its first run, in `gate-blind-2-rivals.json`, is the fair result. The
+misses have been worked on since, so it is a development set now. Never edit a case or its label.
 """
 
 from __future__ import annotations
