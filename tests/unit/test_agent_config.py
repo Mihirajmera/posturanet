@@ -9,10 +9,10 @@ from typing import Any
 
 import httpx
 import pytest
-from tests.fakes import FakeGitHub
-from tests.unit.test_agentfix import POLICY, USED, Step, _log, _session
+from test_agentfix import POLICY, USED, Step, _log, _session
 from typer.testing import CliRunner
 
+from fakes import FakeGitHub
 from posturanet import agentfix
 from posturanet.cli.app import app
 from posturanet.deliver.github import GitHub
