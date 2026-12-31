@@ -1,6 +1,6 @@
 # Design: remediation for AI agents and AI infrastructure
 
-Status: **design proposed 2026-12-15. Part B is built (PRD FR-62), except: `aar` isn't re-run, the policy gets no `approve` rules, a config credential is only reported for Cursor, and there is no automatic revert PR. Parts A and D aren't built.** Part B, least privilege for agents, was **approved by the human on 2026-12-16 as the fourth evidence-backed fix type** (PRD §4, AGENTS.md §1.4); build it by architecture §14 in full once the open questions below are answered. Part A fits R12 routing once R12 is built. Part D (a non-AWS catalog) still needs its own scope decision.
+Status: **design proposed 2026-12-15. Part B is built (PRD FR-62), except: `aar` isn't re-run and a config credential is only reported for Cursor. `approve` rules are an option (`--approve-writes`), because an agent that runs alone would wait on them, and the revert PR gives back only what was refused. Parts A and D aren't built.** Part B, least privilege for agents, was **approved by the human on 2026-12-16 as the fourth evidence-backed fix type** (PRD §4, AGENTS.md §1.4); build it by architecture §14 in full once the open questions below are answered. Part A fits R12 routing once R12 is built. Part D (a non-AWS catalog) still needs its own scope decision.
 
 ## Why
 

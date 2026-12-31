@@ -3,7 +3,7 @@
 name: PosturaNet contract check
 on:
   pull_request:
-    paths: ["**/*.tf", "posturanet/contracts/**"]
+    paths: ["**/*.tf", "**/*.tfvars", "posturanet/contracts/**"]
 
 permissions:
   contents: read

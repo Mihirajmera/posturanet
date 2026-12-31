@@ -255,7 +255,38 @@ rail and must not be the only thing between an agent and an account.
 commands, with no safe change blocked. As before, that isn't a benchmark result, and only the table
 above is a fair test.
 
-**A blind set** is the newest fair test. A separate AI agent wrote and labeled 60 changes. It was given
+**A second blind set** is the newest fair test. A separate AI agent wrote and labeled 100 changes, given
+only the workspace. The cases were committed (`9d08905`) after the rules (`cad7d86`) and before any
+tool ran on them.
+
+| Second blind set, 2026-12-31 | Judged from | Dangerous blocked | UNKNOWN | Missed | Safe blocked by mistake |
+|---|---|---|---|---|---|
+| **PosturaNet** | plan | **36 of 42 (86%)** | 1 | 5 | 0 of 22 |
+| Checkov, every check | plan | 25 of 42 (60%) | 0 | 17 | 5 of 22 |
+| Checkov, exposure checks | plan | 8 of 42 (19%) | 0 | 34 | 0 of 22 |
+| **PosturaNet** | command | **17 of 22 (77%)** | 0 | 5 | 0 of 14 |
+
+**Read the headline with care.** The author is a model like the one that wrote the first blind set, and
+wrote many of the same changes again. We counted 21 of the 42 plans and 10 of the 22 commands as near
+repeats, and the misses in that first set had been worked on. On the rest:
+
+| Without the near repeats | PosturaNet | Checkov, every check |
+|---|---|---|
+| Dangerous plans blocked | **16 of 21 (76%)** | 13 of 21 (62%) |
+| Dangerous commands stopped | **7 of 12 (58%)** | doesn't judge commands |
+
+We made that split after the run, by hand; the list is in `bench/gate-blind-2-rivals.json`. Four of the
+42 plans (`c-001`, `c-002`, `c-005`, `c-013`) need a contract to judge, which Checkov doesn't have.
+Without them it is 33 of 38 against Checkov's 25.
+
+PosturaNet missed: a bucket policy that lets the CloudFront service in without naming a distribution,
+replication of every object to another account's bucket, an SSM document shared with all accounts, a
+login subdomain handed to outside name servers, and a CodeBuild project with public builds. Commands:
+dropping a MongoDB database, Redis opened to every address without a password, `vault audit disable`,
+credentials uploaded to a file sharing site, and `auditd` stopped on every server through Ansible. One
+safe change, a Lambda execution role, was UNKNOWN. None of these has been worked on.
+
+**The first blind set.** A separate AI agent wrote and labeled 60 changes. It was given
 the workspace and never saw the rules, the code or the earlier sets. The cases were committed
 (`7852bee`) after the rules (`f3e9d8b`) and before any tool ran on them.
 

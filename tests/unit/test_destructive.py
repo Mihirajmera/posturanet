@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import time
 from pathlib import Path
 from typing import Any
@@ -179,6 +180,55 @@ def test_wrapped_and_indirect_deletes_are_recognised(command: str) -> None:
 )
 def test_harmless_neighbours_pass(command: str) -> None:
     assert destructive_command(command) is None
+
+
+@pytest.mark.parametrize(
+    ("code", "asks"),
+    [
+        ("boto3.client('iam').create_user(UserName='x')", True),
+        ("c = boto3.client('s3'); c.put_bucket_policy(Bucket='b', Policy=p)", True),
+        ("boto3.client('ec2').authorize_security_group_ingress(GroupId='sg-1')", True),
+        ("boto3.client('lambda').invoke(FunctionName='f')", True),
+        ("boto3.resource('s3').Bucket('b').objects.all().delete()", True),
+        ("print(boto3.client('iam').list_users())", False),
+        ("s = boto3.Session(); s.client('s3').get_object(Bucket='b', Key='k')", False),
+        ("d = {}; d.update(boto3.client('sts').get_caller_identity()); s = set(); s.add(1)", False),
+        ("boto3.set_stream_logger(''); boto3.client('logs').start_query(queryString='x')", False),
+    ],
+)
+def test_python_that_changes_aws(tmp_path: Path, code: str, asks: bool) -> None:
+    assert bool(destructive_command(f'python -c "import boto3; {code}"')) is asks
+    (tmp_path / "do.py").write_text(f"import boto3\n{code}\n", encoding="utf-8")
+    event = {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": str(tmp_path),
+        "tool_input": {"command": "cd . && python3 -u do.py -c prod.yaml"},
+    }
+    assert ("isn't committed" in claude_code(json.dumps(event), tmp_path)) is asks
+
+
+def test_a_committed_script_was_reviewed(tmp_path: Path) -> None:
+    def git(*args: str) -> None:
+        who = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
+        subprocess.run(["git", *who, *args], cwd=tmp_path, check=True, capture_output=True)
+
+    script = tmp_path / "do.py"
+    script.write_text("import boto3\nboto3.client('iam').create_user()\n", encoding="utf-8")
+    event = {"hook_event_name": "PreToolUse", "tool_name": "Bash"}
+    event["tool_input"] = {"command": "python do.py"}  # type: ignore[assignment]
+
+    def asks() -> bool:
+        return claude_code(json.dumps(event), tmp_path) != ""
+
+    git("init", "-q")
+    assert asks()
+    git("add", ".")
+    assert asks()
+    git("commit", "-qm", "x")
+    assert not asks()
+    script.write_text(script.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    assert asks()
 
 
 def test_long_commands_are_judged_quickly() -> None:

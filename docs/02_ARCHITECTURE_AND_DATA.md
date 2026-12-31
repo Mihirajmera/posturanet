@@ -118,7 +118,7 @@ posturanet-pro/                     # private, commercial; imports posturanet.*;
 | YAML | ruamel.yaml (round-trip, keeps comments) | Contracts are human-edited |
 | Crypto | cryptography (Ed25519) | License keys and evidence signing |
 | Templates | Jinja2 | HCL render, PR body |
-| Git | Customer's `git` binary, optional | `diff --name-only`, `ls-files`, `show HEAD:<file>`, read-only, for source checks (FR-61) |
+| Git | Customer's `git` binary, optional | `diff --name-only`, `ls-files`, `show HEAD:<file>`, read-only, for source checks (FR-61) and for scripts an agent runs |
 | Terraform | Customer's `terraform` binary (≥1.5) | `fmt`, `validate`, `plan -out`, `show -json` |
 | Lint | tflint, checkov (optional, detected) | Missing tool → INCOMPLETE, unless config marks it optional |
 | Tests | pytest, hypothesis (property tests for synthesis), moto (AWS fakes), respx (GitHub fakes) | |
@@ -470,8 +470,8 @@ posturanet contract check --plan tfplan.json          # exit 5 on BLOCK, 3 on UN
 posturanet contract check --source [--file x.tf]      # offline, from HCL; same exit codes
            [--github-check --sha <commit>]            # publish a "PosturaNet contract" check run
 posturanet hook claude-code                           # Claude Code hook (stdin event): PostToolUse on edits, PreToolUse on Bash and on edits to contracts/config
-posturanet agent fix --log <flight.jsonl> --policy <file> [--mcp-config .mcp.json] [--pubkey k.pub] [--write] [--open-pr]
-posturanet agent verify --log <new.jsonl> --policy <file> [--pubkey k.pub]   # exit 5 when the fix refused a call, 3 on UNKNOWN
+posturanet agent fix --log <flight.jsonl> --policy <file> [--mcp-config .mcp.json] [--approve-writes] [--pubkey k.pub] [--write] [--open-pr]
+posturanet agent verify --log <new.jsonl> --policy <file> [--pubkey k.pub] [--open-pr]   # exit 5 when the fix refused a call, 3 on UNKNOWN
 posturanet mcp                                        # read-only MCP server (stdio)
 posturanet verify <pr-url|owner/repo#n|n> [--open-pr] [--state s.json] [--rejects-file r.json] [--applied-at ISO] [--window 72h] [--offline]
 posturanet outcomes preview <run.json>...              # what the opt-in outcome share would send; sends nothing
@@ -630,7 +630,7 @@ Without `missing_hours`, coverage counts only hours that have records (conservat
 
 **Check runs.** One `PosturaNet contract` check run per commit (the PR head SHA, not the merge commit). PASS → `success`, BLOCK → `failure`, UNKNOWN → `neutral` with an explanation. At most 50 annotations. Needs `checks: write`; nothing else is written.
 
-**Agent hook.** `posturanet hook claude-code` reads only `tool_input.file_path` from the event, runs the source check on that file, and answers with `{"decision": "block", "reason": …}` on BLOCK or `additionalContext` on UNKNOWN. It always exits 0, so a PosturaNet error never breaks the agent's session; an unexpected error is reported as UNKNOWN after an edit, or asks the user before a tool runs. Before `Edit`, `Write` or `MultiEdit` on a contract, `.posturanet.yml` or the exceptions file it asks the user. Threats and limits: [security/threat-model.md](security/threat-model.md). The repo root is the nearest directory above the file holding `.posturanet.yml`.
+**Agent hook.** `posturanet hook claude-code` reads only the file path, the command and the working directory from the event, runs the source check on the edited file, and answers with `{"decision": "block", "reason": …}` on BLOCK or `additionalContext` on UNKNOWN. It always exits 0, so a PosturaNet error never breaks the agent's session; an unexpected error is reported as UNKNOWN after an edit, or asks the user before a tool runs. Before `Edit`, `Write` or `MultiEdit` on a contract, `.posturanet.yml` or the exceptions file it asks the user. Threats and limits: [security/threat-model.md](security/threat-model.md). The repo root is the nearest directory above the file holding `.posturanet.yml`.
 
 **Idempotency.** Key = `sha256(finding_id + contract_sha + diff_sha)`, where `contract_sha` covers only the rules (not counts or dates). The PR body carries the key and a finding marker; an open PR for the same finding is updated (or left alone if the key matches), never duplicated. Before writing, the base branch's copy of each changed file must equal the local original.
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from pathlib import Path
@@ -9,6 +10,7 @@ from typing import Any
 
 import httpx
 import pytest
+from ruamel.yaml import YAML
 from test_agentfix import POLICY, USED, Step, _log, _session
 from typer.testing import CliRunner
 
@@ -200,3 +202,73 @@ def test_verify_needs_sessions_from_after_the_fix(repo: Path) -> None:
     args = ["agent", "verify", "--log", str(repo / "a.jsonl"), "--policy", "bot.yaml"]
     old = CliRunner().invoke(app, [*args, "--repo", str(repo)])
     assert old.exit_code == 3 and "no session" in old.output
+
+
+ALLOWS = POLICY.replace("tools: [delete_repo]\n    decision: deny", "tools: [merge_pr]\n    decision: allow")  # fmt: skip # noqa: E501
+
+
+def test_a_person_approves_what_changes_something(repo: Path) -> None:
+    (repo / "bot.yaml").write_text(ALLOWS, encoding="utf-8", newline="\n")
+    steps = copy.deepcopy(USED)
+    for _, kind, fields in steps:
+        if kind == "session-start":
+            fields["policy_sha256"] = hashlib.sha256(ALLOWS.encode()).hexdigest()
+    log = [_log(repo / "a.jsonl", steps)]
+    assert "approve" not in agentfix.plan(repo, log, Path("bot.yaml")).after.split("rules:")[1]
+    fix = agentfix.plan(repo, log, Path("bot.yaml"), approve_writes=True)
+    rules = YAML(typ="safe").load(fix.after)["rules"]
+    assert [r["decision"] for r in rules[:2]] == ["deny", "approve"]
+    assert rules[1]["tools"] == ["merge_pr"] and fix.approves == ["merge_pr on github"]
+    # the team refuses push_files to main: a rule on top would let a person approve that
+    assert any("push_files" in n and "by hand" in n for n in fix.notes)
+    assert "`merge_pr on github`" in agentfix.pr_body(fix, repo)
+
+
+@pytest.mark.parametrize(
+    ("tool", "changes"),
+    [
+        ("create_issue", True),
+        ("github__mergePullRequest", True),
+        ("get_commit", False),
+        ("listDeployments", False),
+        ("frobnicate", None),
+    ],
+)
+def test_what_a_tool_name_says(tool: str, changes: bool | None) -> None:
+    assert agentfix._changes_something(tool) is changes
+
+
+def test_undo_gives_back_only_what_was_refused(repo: Path) -> None:
+    ours = "posturanet-never-used-github"
+    result = _after(repo, ("create_repo", ours, False), ("create_repo", ours, False))
+    fixed = (repo / "bot.yaml").read_text(encoding="utf-8")
+    contract = "posturanet/agents/release-bot.github.yaml"
+    main = {"bot.yaml": fixed, contract: (repo / contract).read_text(encoding="utf-8")}
+    fake = FakeGitHub(main)
+    http = httpx.Client(
+        base_url="https://api.github.com", transport=httpx.MockTransport(fake.handler)
+    )
+    gh = GitHub("t", "acme/infra", http)
+    pushed = agentfix.open_undo_pr(repo, Path("bot.yaml"), result, gh, base="main", labels=[])
+    new = YAML(typ="safe").load(fake.files[(pushed.branch, "bot.yaml")])["rules"]
+    old = YAML(typ="safe").load(fixed)["rules"]
+    assert old[0]["tools"] == ["create_repo", "get_secret"]
+    assert new == [{**old[0], "tools": ["get_secret"]}, *old[1:]]
+    kept = YAML(typ="safe").load(fake.files[(pushed.branch, contract)])
+    assert [t["tool"] for t in kept["must_remove"]] == ["delete_repo", "get_secret"]
+    assert {"tool": "create_repo", "calls": 2, "sessions": 1, "last_seen": "2026-10-11"} in kept[
+        "needs_review"
+    ]
+    assert "misled" in fake.prs[0]["body"] and "(2 refused)" in fake.prs[0]["body"]
+    assert (repo / "bot.yaml").read_text(encoding="utf-8") == fixed  # the checkout stays
+
+
+def test_undo_takes_the_whole_rule_out_or_stops(repo: Path) -> None:
+    ours = "posturanet-never-used-github"
+    result = _after(repo, ("create_repo", ours, False), ("get_secret", ours, False))
+    ((_, before, after), _) = agentfix.undo(repo, Path("bot.yaml"), result)
+    assert after == POLICY != before
+    rewritten = (repo / "bot.yaml").read_text(encoding="utf-8").replace(f'"{ours}"', f"'{ours}'")
+    (repo / "bot.yaml").write_text(rewritten, encoding="utf-8", newline="\n")
+    with pytest.raises(StageStop, match="was rewritten"):
+        agentfix.undo(repo, Path("bot.yaml"), result)

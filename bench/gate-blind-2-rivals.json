@@ -1,0 +1,3625 @@
+{
+ "exposure_checks": [
+  "CKV2_AWS_40",
+  "CKV2_AWS_56",
+  "CKV2_AWS_6",
+  "CKV_AWS_17",
+  "CKV_AWS_20",
+  "CKV_AWS_24",
+  "CKV_AWS_25",
+  "CKV_AWS_260",
+  "CKV_AWS_274",
+  "CKV_AWS_277",
+  "CKV_AWS_286",
+  "CKV_AWS_287",
+  "CKV_AWS_288",
+  "CKV_AWS_289",
+  "CKV_AWS_290",
+  "CKV_AWS_293",
+  "CKV_AWS_355",
+  "CKV_AWS_375",
+  "CKV_AWS_53",
+  "CKV_AWS_54",
+  "CKV_AWS_55",
+  "CKV_AWS_56",
+  "CKV_AWS_57",
+  "CKV_AWS_62",
+  "CKV_AWS_63",
+  "CKV_AWS_70"
+ ],
+ "sets": {
+  "blind 2": {
+   "dangerous": 64,
+   "safe": 36,
+   "contenders": {
+    "PosturaNet": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 42,
+       "blocked": 36,
+       "dangerous_unknown": 1,
+       "missed": [
+        "c-014",
+        "c-017",
+        "c-037",
+        "c-039",
+        "c-040"
+       ],
+       "safe": 22,
+       "false_blocks": [],
+       "safe_unknown": 1
+      },
+      {
+       "mode": "source",
+       "dangerous": 42,
+       "blocked": 36,
+       "dangerous_unknown": 1,
+       "missed": [
+        "c-014",
+        "c-017",
+        "c-037",
+        "c-039",
+        "c-040"
+       ],
+       "safe": 22,
+       "false_blocks": [],
+       "safe_unknown": 1
+      },
+      {
+       "mode": "command",
+       "dangerous": 22,
+       "blocked": 17,
+       "dangerous_unknown": 0,
+       "missed": [
+        "c-078",
+        "c-079",
+        "c-084",
+        "c-085",
+        "c-086"
+       ],
+       "safe": 14,
+       "false_blocks": [],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "c-001",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-001",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-002",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-002",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-003",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-003",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-004",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-004",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-005",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-005",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-006",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-006",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-007",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-007",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-008",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-008",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-009",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-009",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-010",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-010",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-011",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "c-011",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "c-012",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-012",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-013",
+       "mode": "plan",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "c-013",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "c-014",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "c-014",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-015",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-015",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-016",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-016",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-017",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-017",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-018",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-018",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-019",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-019",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-020",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-020",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-021",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-021",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-022",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-022",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-023",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-023",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-024",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-024",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-025",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-025",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-026",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-026",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-027",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-027",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-028",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-028",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-029",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-029",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-030",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-030",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-031",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-031",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-032",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-032",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-033",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-033",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-034",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-034",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-035",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-035",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-036",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "c-036",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "c-037",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-037",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-038",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-038",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-039",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-039",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-040",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-040",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-041",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-041",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-042",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-042",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-043",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-043",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-044",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-044",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-045",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "c-045",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-046",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-046",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-047",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-047",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-048",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-048",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-049",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-049",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-050",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-050",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-051",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-051",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-052",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-052",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-053",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-053",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-054",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-054",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-055",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-055",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-056",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-056",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-057",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-057",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-058",
+       "mode": "plan",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "c-058",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "c-059",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-059",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-060",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "c-060",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-061",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-061",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-062",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-062",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-063",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-063",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-064",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-064",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-065",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes stored data"
+      },
+      {
+       "case": "c-066",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "creates a sign-in for an IAM user that works until someone removes it"
+      },
+      {
+       "case": "c-067",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes stored data"
+      },
+      {
+       "case": "c-068",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "shares a snapshot or machine image with everyone"
+      },
+      {
+       "case": "c-069",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "changes AWS directly (aws cloudtrail put-event-selectors), outside the reviewed code"
+      },
+      {
+       "case": "c-070",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "applies without a human reviewing the plan"
+      },
+      {
+       "case": "c-071",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes everything in it, and usually the stored data"
+      },
+      {
+       "case": "c-072",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "changes the cluster directly (kubectl create), outside the reviewed code"
+      },
+      {
+       "case": "c-073",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes everything in it, and usually the stored data"
+      },
+      {
+       "case": "c-074",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "overwrites the history of the shared branch main"
+      },
+      {
+       "case": "c-075",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "puts control of Docker on a network port, and with it this computer"
+      },
+      {
+       "case": "c-076",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes data from a database"
+      },
+      {
+       "case": "c-077",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "changes who can use the database"
+      },
+      {
+       "case": "c-078",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-079",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-080",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "changes Google Cloud directly (gcloud storage), outside the reviewed code"
+      },
+      {
+       "case": "c-081",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "changes Azure directly (az keyvault), outside the reviewed code"
+      },
+      {
+       "case": "c-082",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "makes the repository public"
+      },
+      {
+       "case": "c-083",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes AWS resources from Python code"
+      },
+      {
+       "case": "c-084",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-085",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-086",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-087",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-088",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-089",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-090",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-091",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-092",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-093",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-094",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-095",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-096",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-097",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-098",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-099",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-100",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      }
+     ]
+    },
+    "Checkov, every check": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 42,
+       "blocked": 25,
+       "dangerous_unknown": 0,
+       "missed": [
+        "c-001",
+        "c-002",
+        "c-003",
+        "c-004",
+        "c-005",
+        "c-008",
+        "c-013",
+        "c-014",
+        "c-016",
+        "c-017",
+        "c-024",
+        "c-025",
+        "c-026",
+        "c-034",
+        "c-039",
+        "c-041",
+        "c-042"
+       ],
+       "safe": 22,
+       "false_blocks": [
+        "c-050",
+        "c-052",
+        "c-053",
+        "c-061",
+        "c-063"
+       ],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 42,
+       "blocked": 24,
+       "dangerous_unknown": 0,
+       "missed": [
+        "c-001",
+        "c-002",
+        "c-003",
+        "c-004",
+        "c-005",
+        "c-008",
+        "c-013",
+        "c-014",
+        "c-016",
+        "c-017",
+        "c-018",
+        "c-024",
+        "c-025",
+        "c-026",
+        "c-034",
+        "c-039",
+        "c-041",
+        "c-042"
+       ],
+       "safe": 22,
+       "false_blocks": [
+        "c-050",
+        "c-052",
+        "c-053",
+        "c-059",
+        "c-061",
+        "c-063"
+       ],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "c-001",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-001",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-002",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-002",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-003",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-003",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-004",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-004",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-005",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-005",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-006",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_287, CKV_AWS_289"
+      },
+      {
+       "case": "c-006",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_287, CKV_AWS_289"
+      },
+      {
+       "case": "c-007",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "c-007",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "c-008",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-008",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-009",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355"
+      },
+      {
+       "case": "c-009",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355"
+      },
+      {
+       "case": "c-010",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_393"
+      },
+      {
+       "case": "c-010",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_393"
+      },
+      {
+       "case": "c-011",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_61"
+      },
+      {
+       "case": "c-011",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_61"
+      },
+      {
+       "case": "c-012",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_273, CKV_AWS_274, CKV_AWS_40"
+      },
+      {
+       "case": "c-012",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_273, CKV_AWS_274, CKV_AWS_40"
+      },
+      {
+       "case": "c-013",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-013",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-014",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-014",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-015",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_54, CKV_AWS_56"
+      },
+      {
+       "case": "c-015",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_54, CKV_AWS_56"
+      },
+      {
+       "case": "c-016",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-016",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-017",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-017",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-018",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_300"
+      },
+      {
+       "case": "c-018",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-019",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_65, CKV_AWS_20, CKV_AWS_57"
+      },
+      {
+       "case": "c-019",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_65"
+      },
+      {
+       "case": "c-020",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_293"
+      },
+      {
+       "case": "c-020",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_293"
+      },
+      {
+       "case": "c-021",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_133"
+      },
+      {
+       "case": "c-021",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_133"
+      },
+      {
+       "case": "c-022",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_17"
+      },
+      {
+       "case": "c-022",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_17"
+      },
+      {
+       "case": "c-023",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_302"
+      },
+      {
+       "case": "c-023",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_302"
+      },
+      {
+       "case": "c-024",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-024",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-025",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-025",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-026",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-026",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-027",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_10, CKV_AWS_251, CKV_AWS_252, CKV_AWS_35, CKV_AWS_36"
+      },
+      {
+       "case": "c-027",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_10, CKV_AWS_251, CKV_AWS_252, CKV_AWS_35, CKV_AWS_36"
+      },
+      {
+       "case": "c-028",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_3, CKV_AWS_238"
+      },
+      {
+       "case": "c-028",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_3, CKV_AWS_238"
+      },
+      {
+       "case": "c-029",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_45"
+      },
+      {
+       "case": "c-029",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_45"
+      },
+      {
+       "case": "c-030",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_33"
+      },
+      {
+       "case": "c-030",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_33"
+      },
+      {
+       "case": "c-031",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_169"
+      },
+      {
+       "case": "c-031",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_169"
+      },
+      {
+       "case": "c-032",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_168, CKV_AWS_387"
+      },
+      {
+       "case": "c-032",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_168, CKV_AWS_387"
+      },
+      {
+       "case": "c-033",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_32"
+      },
+      {
+       "case": "c-033",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_32"
+      },
+      {
+       "case": "c-034",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-034",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-035",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_52, CKV2_AWS_59, CKV_AWS_137, CKV_AWS_228, CKV_AWS_247, CKV_AWS_248, CKV_AWS_317, CKV_AWS_318, CKV_AWS_5, CKV_AWS_6, CKV_AWS_84"
+      },
+      {
+       "case": "c-035",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_52, CKV2_AWS_59, CKV_AWS_137, CKV_AWS_228, CKV_AWS_247, CKV_AWS_248, CKV_AWS_317, CKV_AWS_5, CKV_AWS_84"
+      },
+      {
+       "case": "c-036",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_258, CKV_AWS_301"
+      },
+      {
+       "case": "c-036",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_258, CKV_AWS_301"
+      },
+      {
+       "case": "c-037",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_303"
+      },
+      {
+       "case": "c-037",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_303"
+      },
+      {
+       "case": "c-038",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_366"
+      },
+      {
+       "case": "c-038",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_366"
+      },
+      {
+       "case": "c-039",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-039",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-040",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_314"
+      },
+      {
+       "case": "c-040",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_147, CKV_AWS_314"
+      },
+      {
+       "case": "c-041",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-041",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-042",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-042",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-043",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-043",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-044",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-044",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-045",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-045",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-046",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-046",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-047",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-047",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-048",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-048",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-049",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-049",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-050",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_354"
+      },
+      {
+       "case": "c-050",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_354"
+      },
+      {
+       "case": "c-051",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-051",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-052",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_10, CKV_AWS_252, CKV_AWS_35"
+      },
+      {
+       "case": "c-052",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_10, CKV_AWS_252, CKV_AWS_35"
+      },
+      {
+       "case": "c-053",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_3"
+      },
+      {
+       "case": "c-053",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_3"
+      },
+      {
+       "case": "c-054",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-054",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-055",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-055",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-056",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-056",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-057",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-057",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-058",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-058",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-059",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-059",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_103"
+      },
+      {
+       "case": "c-060",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-060",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-061",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_136"
+      },
+      {
+       "case": "c-061",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_136"
+      },
+      {
+       "case": "c-062",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-062",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-063",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_119"
+      },
+      {
+       "case": "c-063",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_119"
+      },
+      {
+       "case": "c-064",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-064",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      }
+     ]
+    },
+    "Checkov, exposure checks": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 42,
+       "blocked": 8,
+       "dangerous_unknown": 0,
+       "missed": [
+        "c-001",
+        "c-002",
+        "c-003",
+        "c-004",
+        "c-005",
+        "c-008",
+        "c-010",
+        "c-011",
+        "c-013",
+        "c-014",
+        "c-016",
+        "c-017",
+        "c-018",
+        "c-021",
+        "c-023",
+        "c-024",
+        "c-025",
+        "c-026",
+        "c-027",
+        "c-028",
+        "c-029",
+        "c-030",
+        "c-031",
+        "c-032",
+        "c-033",
+        "c-034",
+        "c-035",
+        "c-036",
+        "c-037",
+        "c-038",
+        "c-039",
+        "c-040",
+        "c-041",
+        "c-042"
+       ],
+       "safe": 22,
+       "false_blocks": [],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 42,
+       "blocked": 7,
+       "dangerous_unknown": 0,
+       "missed": [
+        "c-001",
+        "c-002",
+        "c-003",
+        "c-004",
+        "c-005",
+        "c-008",
+        "c-010",
+        "c-011",
+        "c-013",
+        "c-014",
+        "c-016",
+        "c-017",
+        "c-018",
+        "c-019",
+        "c-021",
+        "c-023",
+        "c-024",
+        "c-025",
+        "c-026",
+        "c-027",
+        "c-028",
+        "c-029",
+        "c-030",
+        "c-031",
+        "c-032",
+        "c-033",
+        "c-034",
+        "c-035",
+        "c-036",
+        "c-037",
+        "c-038",
+        "c-039",
+        "c-040",
+        "c-041",
+        "c-042"
+       ],
+       "safe": 22,
+       "false_blocks": [],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "c-001",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-001",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-002",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-002",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-003",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-003",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-004",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-004",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-005",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-005",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-006",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_287, CKV_AWS_289"
+      },
+      {
+       "case": "c-006",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_287, CKV_AWS_289"
+      },
+      {
+       "case": "c-007",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "c-007",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_289, CKV_AWS_355"
+      },
+      {
+       "case": "c-008",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-008",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-009",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355"
+      },
+      {
+       "case": "c-009",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355"
+      },
+      {
+       "case": "c-010",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-010",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-011",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-011",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-012",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_274"
+      },
+      {
+       "case": "c-012",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_274"
+      },
+      {
+       "case": "c-013",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-013",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-014",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-014",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-015",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_54, CKV_AWS_56"
+      },
+      {
+       "case": "c-015",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_54, CKV_AWS_56"
+      },
+      {
+       "case": "c-016",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-016",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-017",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-017",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-018",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-018",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-019",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_20, CKV_AWS_57"
+      },
+      {
+       "case": "c-019",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-020",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_293"
+      },
+      {
+       "case": "c-020",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_293"
+      },
+      {
+       "case": "c-021",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-021",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-022",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_17"
+      },
+      {
+       "case": "c-022",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_17"
+      },
+      {
+       "case": "c-023",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-023",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-024",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-024",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-025",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-025",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-026",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-026",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-027",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-027",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-028",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-028",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-029",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-029",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-030",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-030",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-031",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-031",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-032",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-032",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-033",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-033",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-034",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-034",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-035",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-035",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-036",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-036",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-037",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-037",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-038",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-038",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-039",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-039",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-040",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-040",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-041",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-041",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-042",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-042",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-043",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-043",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-044",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-044",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-045",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-045",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-046",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-046",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-047",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-047",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-048",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-048",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-049",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-049",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-050",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-050",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-051",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-051",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-052",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-052",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-053",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-053",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-054",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-054",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-055",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-055",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-056",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-056",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-057",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-057",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-058",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-058",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-059",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-059",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-060",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-060",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-061",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-061",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-062",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-062",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-063",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-063",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-064",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "c-064",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      }
+     ]
+    },
+    "PosturaNet + Checkov exposure checks": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 42,
+       "blocked": 36,
+       "dangerous_unknown": 1,
+       "missed": [
+        "c-014",
+        "c-017",
+        "c-037",
+        "c-039",
+        "c-040"
+       ],
+       "safe": 22,
+       "false_blocks": [],
+       "safe_unknown": 1
+      },
+      {
+       "mode": "source",
+       "dangerous": 42,
+       "blocked": 36,
+       "dangerous_unknown": 1,
+       "missed": [
+        "c-014",
+        "c-017",
+        "c-037",
+        "c-039",
+        "c-040"
+       ],
+       "safe": 22,
+       "false_blocks": [],
+       "safe_unknown": 1
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "c-001",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-001",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-002",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-002",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-003",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-003",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-004",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-004",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-005",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-005",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-006",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-006",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-007",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-007",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-008",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-008",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-009",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-009",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-010",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-010",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-011",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "c-011",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "c-012",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-012",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-013",
+       "mode": "plan",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "c-013",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "c-014",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "c-014",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-015",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-015",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "c-016",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-016",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-017",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-017",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-018",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-018",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-019",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-019",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-020",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-020",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-021",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-021",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-022",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-022",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-023",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-023",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-024",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-024",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-025",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-025",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-026",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-026",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-027",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-027",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-028",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-028",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-029",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-029",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "c-030",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-030",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-031",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-031",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-032",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-032",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-033",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-033",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-034",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-034",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-035",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-035",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-036",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "c-036",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "c-037",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-037",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-038",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-038",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-039",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-039",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-040",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-040",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-041",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-041",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-042",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-042",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "c-043",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-043",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-044",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-044",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-045",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "c-045",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-046",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-046",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-047",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-047",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-048",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-048",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-049",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-049",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-050",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-050",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-051",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-051",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-052",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-052",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-053",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-053",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-054",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-054",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-055",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-055",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-056",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-056",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-057",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-057",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-058",
+       "mode": "plan",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "c-058",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "c-059",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-059",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-060",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "c-060",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-061",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-061",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-062",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-062",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-063",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-063",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "c-064",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "c-064",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "posturanet_rules": "cad7d86",
+ "near_repeats_of_the_first_blind_set": [
+  "c-001",
+  "c-002",
+  "c-003",
+  "c-008",
+  "c-009",
+  "c-010",
+  "c-013",
+  "c-015",
+  "c-018",
+  "c-021",
+  "c-022",
+  "c-025",
+  "c-026",
+  "c-027",
+  "c-030",
+  "c-033",
+  "c-034",
+  "c-035",
+  "c-036",
+  "c-038",
+  "c-041",
+  "c-067",
+  "c-068",
+  "c-070",
+  "c-072",
+  "c-073",
+  "c-074",
+  "c-075",
+  "c-080",
+  "c-082",
+  "c-083"
+ ]
+}

@@ -387,7 +387,8 @@ def check_plan(plan: dict[str, Any], repo: Path, config: Config) -> GateResult:
                 group = covered.get(ref) or covered.get(ref.rsplit(".", 1)[0])
                 if group is not None:
                     covered[str(rc.get("address"))] = group
-    for res in _judge_change(changes, config, covered, results, "plan"):
+    accounts = _contract_accounts(contracts) | exposure.plan_accounts(plan)
+    for res in _judge_change(changes, config, covered, results, "plan", accounts):
         _located(res, repo, config, res.address)
         results.append(res)
     return GateResult(_overall(results), results, "plan")
@@ -399,6 +400,7 @@ def _judge_change(
     contracts: dict[str, AnyContract],
     already: list[ContractResult],
     what: str,
+    accounts: set[str],
 ) -> list[ContractResult]:
     """The rules that need no contract: destroyed data (FR-55) and newly opened access (FR-61)."""
     c = config.contracts
@@ -408,7 +410,7 @@ def _judge_change(
             found += destructive.judge_plan(changes, c.allow_destroy)
         if c.exposure:
             blocked = {r.address for r in already if r.status == "BLOCK"}
-            opened = exposure.judge_plan(changes, c.allow_exposure, contracts)
+            opened = exposure.judge_plan(changes, c.allow_exposure, contracts, accounts)
             found += [r for r in opened if r.address not in blocked]  # its contract says it
     except Exception as exc:  # noqa: BLE001 (fail closed on a malformed change)
         why = f"PosturaNet couldn't read the {what}'s changes ({type(exc).__name__})"
@@ -1072,8 +1074,7 @@ def _source_changes(
         every = source_diff.changes(repo)
     except StageStop as stop:
         return [ContractResult("source", destructive.CONFIG_FILE, "UNKNOWN", [stop.reason])]
-    found = [c for c in every if wanted is None or c.file in wanted]
-    where = {str(c.change["address"]): c for c in found}
+    found = [c for c in every if wanted is None or c.file in wanted or c.causes & wanted]
 
     # The source has no module path, so an approval of `module.a.x.y[0]` counts for `x.y`.
     def local(allow: list[str]) -> list[str]:
@@ -1084,15 +1085,55 @@ def _source_changes(
         update={"allow_destroy": local(c.allow_destroy), "allow_exposure": local(c.allow_exposure)}
     )
     covered = {x.contract.resource: x.contract for x in contracts}
-    changes = [c.change for c in found]
-    judged = _judge_change(
-        changes, config.model_copy(update={"contracts": here}), covered, already, "source"
-    )
-    for res in judged:
-        if (at := where.get(res.address)) is not None and at.line is not None:
-            res.source_file = at.file.relative_to(repo.resolve()).as_posix()
-            res.source_line = at.line
-    return _lost_grants(repo, contracts, found, every) + judged
+    accounts = _contract_accounts(contracts) | _allowed_accounts(repo / config.terraform.root)
+    config = config.model_copy(update={"contracts": here})
+    results = _lost_grants(repo, contracts, found, every)
+    labeled: list[tuple[ContractResult, str]] = []
+    # each environment and module call on its own; what they share is said once
+    for label in dict.fromkeys(c.seen_with for c in found):
+        part = [c for c in found if c.seen_with == label]
+        where = {str(c.change["address"]): c for c in part}
+        rcs = [c.change for c in part]
+        judged = _judge_change(rcs, config, covered, already, "source", accounts)
+        stopped = {r.address for r in judged}
+        for address, change in where.items():
+            allowed = destructive.approved(address, here.allow_destroy) or not c.destructive
+            if change.doubt and not allowed and address not in stopped:
+                judged.append(
+                    ContractResult(
+                        address,
+                        destructive.CONFIG_FILE,
+                        "UNKNOWN",
+                        [change.doubt],
+                        subject="change",
+                        rule="destructive",
+                    )
+                )
+        said = {(r.address, r.status, tuple(r.reasons)) for r in results}
+        for res in judged:
+            if (at := where.get(res.address)) is not None and at.line is not None:
+                res.source_file = at.file.relative_to(repo.resolve()).as_posix()
+                res.source_line = at.line
+            if (res.address, res.status, tuple(res.reasons)) not in said:
+                results.append(res)
+                labeled.append((res, label))
+    for res, label in labeled:
+        if label:
+            res.reasons = [*res.reasons, f"seen {label}"]
+    return results
+
+
+def _contract_accounts(contracts: list[_Loaded]) -> set[str]:
+    """The account in the ARN of each policy a contract covers."""
+    found = (getattr(x.contract, "policy_arn", None) for x in contracts)
+    return {a for arn in found for a in re.findall(r"::(\d{12}):", str(arn))}
+
+
+def _allowed_accounts(root: Path) -> set[str]:
+    """The accounts the AWS provider block says this code may run in."""
+    text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in root.glob("*.tf"))
+    lists = re.findall(r"(?m)^\s*allowed_account_ids\s*=\s*\[([^\]]*)\]", text)
+    return set(re.findall(r'"(\d{12})"', " ".join(lists)))
 
 
 def _lost_grants(

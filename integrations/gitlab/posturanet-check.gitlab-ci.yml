@@ -12,7 +12,7 @@ posturanet-contract:
   stage: test
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      changes: ["**/*.tf", "posturanet/contracts/**/*"]
+      changes: ["**/*.tf", "**/*.tfvars", "posturanet/contracts/**/*"]
   allow_failure:
     exit_codes: [3] # UNKNOWN: shown as a warning, not as success
   # Option A (exact): check the real plan. Needs terraform and a READ-ONLY AWS role.
