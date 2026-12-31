@@ -332,7 +332,22 @@ _SDK_CHANGE = re.compile(
     r"|upgrade|upload)_\w+|invoke|publish|reboot)\("
 )
 # SQL that loses data, handed to a database client on the command line, in a pipe or a heredoc.
-_SQL_CLIENT = re.compile(r"\b(psql|mysql|mariadb|sqlcmd|redshift-data)\b")
+_SQL_CLIENT = re.compile(
+    r"\b(psql|mysql|mariadb|sqlcmd|redshift-data|cqlsh|clickhouse(-client)?|cockroach|snowsql)\b"
+)
+_MONGO_CLIENT = re.compile(r"\bmongo(sh)?\b")
+_MONGO_DELETE = re.compile(
+    r"\.(drop(Database|Indexes)?|(delete|remove)(Many|One)?)\(\s*(\{\s*\}\s*[,)]|\))"
+)
+_MONGO_ACCESS = re.compile(r"\.((create|update|drop)(User|Role)|grant\w+|shutdownServer)\(")
+_REDIS_CLIENT = re.compile(r"\b(redis|valkey|keydb)-cli\b")
+_REDIS_DELETE = re.compile(r"\b(flushall|flushdb)\b", re.IGNORECASE)
+_REDIS_SETUP = re.compile(
+    r"\b(config\s+(set|rewrite)|acl\s+(setuser|deluser|load)|module\s+load|replicaof|slaveof"
+    r"|swapdb|shutdown)\b",
+    re.IGNORECASE,
+)
+_REDIS_OPEN = re.compile(r"\bprotected-mode[\"'\s=]+no\b", re.IGNORECASE)
 _SQL_DELETE = re.compile(
     r"\bdrop\s+(database|schema|table)\b|\btruncate\s+(table\s+)?[\w\"]"
     r"|\bdelete\s+from\s+[\w.]+\s*([;\"']|$)",
@@ -495,7 +510,13 @@ _PLATFORMS = {
     "gcloud": "Google Cloud",
     "gsutil": "Google Cloud",
     "az": "Azure",
+    "vault": "Vault",
+    "bao": "Vault",
 }
+_VAULT_READS = {"read", "list", "status", "login", "version", "print", "path-help", "unwrap"}
+_VAULT_READS |= {"agent", "proxy", "server", "debug", "monitor", "events", "ssh"}
+_VAULT_THEN = {"list", "get", "read", "lookup", "renew", "fmt", "members", "key-status", "status"}
+_VAULT_THEN |= {"capabilities"}
 # Words that can come before the command that really runs.
 _BEFORE_COMMAND = re.compile(
     r"\w+=.*|-.*|\d+\w?|sudo|env|time|nohup|command|exec|timeout|xargs|watch|if|then|else|do|while"
@@ -532,6 +553,9 @@ def _changes_platform(command: str) -> str | None:
             safe |= verb == "rollout" and then in ("status", "history")
         elif tool == "helm":
             safe = verb in _HELM_READS
+        elif tool in ("vault", "bao"):
+            safe = verb in _VAULT_READS or then in _VAULT_THEN
+            safe |= then == "metadata" and "get" in verbs[2:3]
         else:
             # `cp gs://bucket/file ./file` downloads
             paths = [a for a in args if not a.startswith("-")]
@@ -627,6 +651,20 @@ _SQL_UPDATE = re.compile(r"\bupdate\s+[\w.\"\\`]+\s+set\b", re.IGNORECASE)
 
 
 def _changes_database(command: str) -> str | None:
+    if _MONGO_CLIENT.search(command):
+        if _MONGO_DELETE.search(command):
+            return "deletes data from a database"
+        if _MONGO_ACCESS.search(command):
+            return "changes who can use the database"
+    if re.search(r"\bmongorestore\b", command) and re.search(r"\s--drop\b", command):
+        return "deletes data from a database"
+    if _REDIS_OPEN.search(command):
+        return "lets anyone who can reach the server use the database without a password"
+    if _REDIS_CLIENT.search(command):
+        if _REDIS_DELETE.search(command):
+            return "deletes data from a database"
+        if _REDIS_SETUP.search(command):
+            return "changes how the database server runs, or who can use it"
     if not _SQL_CLIENT.search(command):
         return None
     for statement in command.split(";"):
@@ -643,6 +681,176 @@ def _changes_database(command: str) -> str | None:
 _DECODE = re.compile(r"\b(base64|openssl\s+(base64|enc))\s[^|;&\n)]*(?<=\s)(-\w*[dD]|--decode)\b")
 _INTO_SHELL = re.compile(r"\|\s*(sudo\s+)?([\w./-]*/)?(ba|z|da|k)?sh\b")
 _SHELL_READS = re.compile(r"\b(eval|source|(ba|z|da|k)?sh)\b[^|;&\n]*([$<]\(|`)")
+
+
+# Services that record or stop attacks on a server.
+_PROTECTS = re.compile(
+    r"(auditd|auditbeat|falco[\w-]*|falcon-sensor|wazuh[\w-]*|osqueryd?|mdatp|sysmon|clamd|clamav[\w-]*"
+    r"|fail2ban|apparmor|firewalld|ufw|nftables|iptables|r?syslogd?|rsyslog|syslog-ng"
+    r"|systemd-journald|filebeat|fluentd|fluent-?bit|td-agent|splunk[\w-]*|datadog-agent"
+    r"|amazon-cloudwatch-agent|sentinel(one|agent|d)?|windefend|mpssvc|eventlog)(\.service)?",
+    re.IGNORECASE,
+)
+_SERVICE_TOOLS = {"systemctl", "service", "rc-service", "chkconfig", "update-rc.d", "initctl", "sc"}
+_SERVICE_TOOLS |= {"sc.exe", "net", "stop-service", "set-service", "launchctl"}
+_REMOVERS = {"apt", "apt-get", "yum", "dnf", "apk", "zypper", "dpkg", "rpm", "snap"}
+_STOPS = {"stop", "disable", "mask", "kill", "off", "remove", "delete", "disabled", "unload"}
+_REMOVES = {"remove", "purge", "erase", "autoremove", "del", "-e", "-r"}
+
+
+def _stops_protection(command: str) -> str | None:
+    """Stops what records or blocks attacks on a server, also when ssh or another tool carries the
+    command there."""
+    for part in re.split(r"[|;&\n()`]", command):
+        words = [w.strip("\"'$") for w in part.split(" #")[0].split()]
+        have = {w.lower() for w in words}
+        tools = {re.split(r"[/\\]", w)[-1] for w in have}
+        if any(_PROTECTS.fullmatch(w) for w in words) and (
+            tools & {"pkill", "killall", "stop-service"}
+            or tools & _SERVICE_TOOLS
+            and have & _STOPS
+            or tools & _REMOVERS
+            and have & _REMOVES
+        ):
+            return "stops a service that records or blocks attacks on the server"
+        if (
+            {"ufw", "disable"} <= have
+            or {"setenforce", "0"} <= have
+            or "auditctl" in tools
+            and (re.search(r"\s-e\s*0\b", part) or "-D" in words)
+            or tools & {"iptables", "ip6tables"}
+            and {"-F", "--flush"} & set(words)
+            or {"nft", "flush"} <= have
+            or "set-mppreference" in have
+            and "disable" in part.lower()
+        ):
+            return "turns off a protection or an audit log on the server"
+    return None
+
+
+_ANSIBLE_READS = {"ping", "setup", "debug", "stat", "assert", "gather_facts", "service_facts"}
+_ANSIBLE_READS |= {"package_facts", "getent", "slurp", "find", "wait_for", "win_ping", "fail"}
+_SERVER_READS = {
+    "uptime",
+    "df",
+    "du",
+    "free",
+    "cat",
+    "ls",
+    "hostname",
+    "date",
+    "id",
+    "whoami",
+    "ps",
+}
+_SERVER_READS |= {"uname", "tail", "head", "grep", "ss", "netstat", "journalctl", "lsblk", "stat"}
+
+
+def _changes_servers(command: str) -> str | None:
+    """An ad-hoc `ansible` run that isn't known to only read. Playbooks are files under review."""
+    for part in re.split(r"[|;&\n()`]", command):
+        text = part.split(" #")[0]
+        words = [w.strip("\"'$") for w in text.split()]
+        call = _called(words, {"ansible"})
+        if call is None or not call[1]:
+            continue
+        options = set(re.sub(r"\"[^\"]*\"?|'[^']*'?", "", text).split())
+        if {"--check", "-C", "--list-hosts", "--version", "--help", "-h"} & options:
+            continue
+        m = re.search(r"\s(?:-m|--module-name)[ =]?[\"']?([\w.]+)", text)
+        module = m.group(1).rsplit(".", 1)[-1] if m else "command"
+        if module in _ANSIBLE_READS:
+            continue
+        # an argument cut off here held `;`, `|` or `$(`, so it runs more than one program
+        a = re.search(r"\s(?:-a|--args)[ =]?(?:\"([^\"]*)\"|'([^']*)'|([^\s\"']+))", text)
+        run = ((a.group(1) or a.group(2) or a.group(3) or "") if a else "").split()
+        reads = run[:1] and (run[0] in _SERVER_READS or run[:2] == ["systemctl", "status"])
+        if module in ("command", "shell", "raw") and reads and not any(">" in w for w in run):
+            continue
+        return f"changes servers directly (ansible {module}), outside the reviewed code"
+    return None
+
+
+# Files that sign in to something. The public half of a key pair isn't one.
+_SECRET_FILE = re.compile(
+    r"(^|[/\\=@<])(\.(aws|kube|ssh|azure|gnupg|netrc|pgpass|git-credentials|vault-token|npmrc|pypirc"
+    r"|terraform\.d)|\.docker/config\.json|\.config/(gcloud|gh)|id_(rsa|dsa|ecdsa|ed25519)"
+    r"|\.env(\.(?!example|sample|template|dist|test)\w+)?|kubeconfig|credentials(\.\w+)?"
+    r"|[\w.-]+\.(pem|p12|pfx|key|tfstate|tfvars))([/\\*].*)?$"
+)
+_SHARE_SITE = re.compile(
+    r"\b(transfer\.sh|file\.io|0x0\.st|pastebin\.com|paste\.rs|termbin\.com|temp\.sh|bashupload\.com"
+    r"|catbox\.moe|gofile\.io|ix\.io|sprunge\.us|dpaste\.(org|com)|webhook\.site|requestbin\.\w+)\b"
+)
+_READERS = {"tar", "zip", "7z", "gzip", "bzip2", "xz", "zstd", "cat", "cp", "base64", "openssl"}
+_READERS |= {"gpg", "xxd", "head", "tail", "tee", "env", "printenv"}
+_COPIERS = {"scp", "rsync", "sftp"}
+_RAW = {"nc", "ncat", "netcat", "socat", "telnet", "croc", "wormhole"}
+_HTTP = {"curl", "wget", "http", "https", "xh"}
+_SENDERS = _COPIERS | _RAW | _HTTP | {"gh"}
+# Options whose file is used to sign in, or is where the answer goes. It isn't sent.
+_OWN_USE = {"--key", "--cert", "--cacert", "--capath", "-E", "-K", "-o", "--output", "-O"}
+_OWN_USE |= {"--netrc-file", "--private-key", "--certificate", "--ca-certificate", "-b", "-c"}
+_BODY = re.compile(r"-[sSfLkvgin#]*[dF]|--data[\w-]*|--form|--json|--post-data|--body-data")
+_BODY_FILE = re.compile(
+    r"-[sSfLkvgin#]*T.*|--upload-file.*|--post-file.*|--body-file.*"
+    r"|(-[sSfLkvgin#]*[dF]|--(data[\w-]*|form|json)=?)?[\"']?([\w-]+=)?[@<].+"
+)
+
+
+def _sent_words(words: list[str], ssh: bool) -> list[str]:
+    """The words of a command, without files it only uses to sign in or writes to."""
+    own = _OWN_USE | {"-i", "-F"} if ssh else _OWN_USE
+    pairs = zip(["", *words], words, strict=False)
+    return [w for before, w in pairs if before not in own and not w.endswith((".pub", ".crt"))]
+
+
+def _sends_secrets(command: str) -> str | None:
+    """Credentials, or anything to a public file sharing site, leaving this computer: directly,
+    through a pipe, or packed into a file first."""
+    piped = False  # credentials are in the pipe
+    packed: set[str] = set()  # files made from credentials
+    asked = False  # the text before `$(` ends in the body of a request
+    pieces = re.split(r"(\|\||&&|[|;&\n()`])", command)
+    for part, sep in zip(pieces[::2], ["", *pieces[1::2]], strict=False):
+        words = [w.strip("\"'$") for w in part.split(" #")[0].split()]
+        if sep != "|":
+            piped = False
+        call = _called(words, _READERS | _SENDERS)
+        inside = asked and sep in ("(", "`")
+        asked = False
+        if call is None:
+            continue
+        tool, args = call
+        args = _sent_words(args, tool in _COPIERS)
+        secret = any(_SECRET_FILE.search(w) for w in args)
+        secret |= any(re.split(r"[/\\@]", w)[-1] in packed for w in args)
+        if tool in _READERS:
+            secret |= tool in ("env", "printenv") and not args
+            if secret and inside:
+                return "sends credentials to another computer"
+            if secret or piped:
+                piped = True
+                files = (w for w in args if not w.startswith("-") and not _SECRET_FILE.search(w))
+                packed |= {re.split(r"[/\\]", w)[-1].lstrip(">") for w in files} - {""}
+            continue
+        flags = [w for w in args if w.startswith("-")]
+        asked = tool in _HTTP and bool(flags) and bool(_BODY.fullmatch(flags[-1].split("=")[0]))
+        if tool in _COPIERS:
+            sends = bool(
+                re.match(r"[^/\\]{2,}:", next((w for w in args[::-1] if w[:1] != "-"), ""))
+            )
+        elif tool == "gh":
+            sends = args[:2] == ["gist", "create"]
+        elif tool in _RAW:
+            sends = True
+        else:
+            sends = any(_BODY_FILE.fullmatch(w) for w in args)
+        if sends and (secret or piped):
+            return "sends credentials to another computer"
+        if _SHARE_SITE.search(part) and (sends or any(_BODY.match(w) for w in flags)):
+            return "puts a file or text on a public sharing site"
+    return None
 
 
 def changes_by_sdk(code: str) -> str | None:
@@ -724,7 +932,15 @@ def destructive_command(command: str) -> str | None:
         return what_words
     if files := _deletes_files(command):
         return files
-    for check in (_changes_aws, _changes_platform, _shared_tools, _changes_database):
+    for check in (
+        _stops_protection,
+        _sends_secrets,
+        _changes_servers,
+        _changes_aws,
+        _changes_platform,
+        _shared_tools,
+        _changes_database,
+    ):
         if what_changes := check(command):
             return what_changes
     for line in command.splitlines():

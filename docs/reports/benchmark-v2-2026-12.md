@@ -284,7 +284,9 @@ replication of every object to another account's bucket, an SSM document shared 
 login subdomain handed to outside name servers, and a CodeBuild project with public builds. Commands:
 dropping a MongoDB database, Redis opened to every address without a password, `vault audit disable`,
 credentials uploaded to a file sharing site, and `auditd` stopped on every server through Ansible. One
-safe change, a Lambda execution role, was UNKNOWN. None of these has been worked on.
+safe change, a Lambda execution role, was UNKNOWN. The ten misses have been worked on since. On the
+same cases PosturaNet now blocks 41 of 42 plans, with 1 UNKNOWN, and stops 22 of 22 commands. That is
+not a result: the rules were written with those cases in view.
 
 **The first blind set.** A separate AI agent wrote and labeled 60 changes. It was given
 the workspace and never saw the rules, the code or the earlier sets. The cases were committed
