@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from posturanet.agentfix import AGENTS_DIR
 from posturanet.cfn import template as cfn_template
 from posturanet.destructive import destructive_command
 from posturanet.errors import PosturaNetError
@@ -81,8 +82,8 @@ def _guards_file(file: Path, repo: Path) -> bool:
         contracts = "posturanet/contracts"
     target = file.resolve()
     guarded = [root / CONFIG_FILE, root / EXCEPTIONS_FILE]
-    return target in {p.resolve() for p in guarded} or target.is_relative_to(
-        (root / contracts).resolve()
+    return target in {p.resolve() for p in guarded} or any(
+        target.is_relative_to((root / d).resolve()) for d in (contracts, AGENTS_DIR)
     )
 
 

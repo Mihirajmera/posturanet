@@ -7,6 +7,7 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 The misses from the hard benchmark set and the second held-out set. Some changes that used to PASS are now BLOCK or UNKNOWN.
 
 ### Added
+- `posturanet agent fix`: reads an AI agent's `agent-flight-recorder` log and denies the MCP tools it was offered and never called, as one rule at the top of its policy. Shows the change by default; `--write` makes it. Stops when the log is broken, too short or doesn't match the policy.
 - The Claude Code hook also asks before: decoded text piped into a shell (`base64 -d | sh`), `aws s3 sync --delete` up to a bucket, `aws ec2 terminate-instances`, a new access key or console password for an IAM user, a boto3 delete in inline Python, and deleting Terraform state files.
 - Contract gate, exposure rules: BLOCK for an OpenSearch domain or a permission (such as `aws_lambda_permission`) open to everyone, a role any GitHub repository can assume, and IAM that reads every S3 object or every secret.
 - Contract gate: BLOCK for a lifecycle rule that expires every object in an existing bucket, or expires them sooner.
