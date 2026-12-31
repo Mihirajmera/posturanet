@@ -4,7 +4,13 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
-The misses from the hard benchmark set and the second held-out set. Some changes that used to PASS are now BLOCK or UNKNOWN.
+## [0.5.9] - 2026-12-31
+
+The contract gate and the Claude Code hook stop more dangerous changes, and AI agents get their own least-privilege fix.
+
+**Before you upgrade:**
+- CI jobs that were green can stop: some Terraform changes that used to PASS are now BLOCK or UNKNOWN. A person approves them in `contracts.allow_exposure` or `contracts.allow_destroy`.
+- The Claude Code hook now asks before everyday commands that change AWS, Kubernetes, Google Cloud or Azure, such as `kubectl apply` and `aws s3 sync` to a bucket.
 
 ### Added
 - `posturanet agent fix`: reads an AI agent's `agent-flight-recorder` log and denies the MCP tools it was offered and never called, as one rule at the top of its policy. Shows the change by default; `--write` makes it and `--open-pr` opens the pull request. With `--mcp-config` it also narrows a filesystem server's folders, pins npm packages to the lockfile's version and takes credentials out of the file. Stops when the log is broken, too short or doesn't match the policy.

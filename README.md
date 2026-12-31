@@ -10,7 +10,7 @@ PosturaNet is a source-available remediation agent for AWS, with Terraform, Clou
 
 It also checks every security group, S3 and IAM policy change, written by a person or an AI agent, against those contracts before it merges: a `PosturaNet contract` check on PRs, a step in any CI, a Claude Code plugin, and MCP setups for Cursor, Codex, Copilot, Gemini, Windsurf, Cline, Kiro, Continue, Zed and Goose.
 
-> Status: early access. 0.5.8 is on PyPI, a security release: upgrade from 0.5.7 or earlier. It closes ways to get a forbidden change past the contract gate, found in our own [internal security assessment](https://github.com/Mihirajmera/posturanet/blob/main/docs/security/internal-assessment-2026-12.md). Every release ships an SBOM with signed provenance.
+> Status: early access. 0.5.9 is on PyPI, and we recommend upgrading: its contract gate and agent hook stop more dangerous changes. 0.5.7 and earlier have ways to get a forbidden change past the gate, found in our own [internal security assessment](https://github.com/Mihirajmera/posturanet/blob/main/docs/security/internal-assessment-2026-12.md). Every release ships an SBOM with signed provenance.
 >
 > 88 controls: security groups, S3 public access and IAM least privilege from usage evidence, plus 74 settings controls. Findings from Security Hub, Prowler, Checkov, Trivy, or Wiz, Orca and Prisma Cloud JSON.
 
@@ -106,7 +106,7 @@ posturanet verify owner/repo#123 --repo infra/                   # after merge: 
 
 **Before access is opened.** A Terraform change that newly opens a port to the internet, makes data public or grants broad IAM is blocked too, with no contract needed, until a person lists it in `contracts.allow_exposure`. Ports 80 and 443 are allowed, and what was already open isn't reported. In CI both rules need a plan; in an editor they compare your edit with the last commit.
 
-In Claude Code, add the plugin (skill, MCP server, a hook that checks every `.tf` edit, and one that asks before destroy commands):
+In Claude Code, add the plugin (skill, MCP server, a hook that checks every `.tf` edit, and one that asks before commands that destroy things or change your cloud or cluster directly):
 ```text
 /plugin marketplace add Mihirajmera/posturanet
 /plugin install posturanet@posturanet
