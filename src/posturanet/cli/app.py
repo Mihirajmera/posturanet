@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, TextIO
+from typing import TYPE_CHECKING, Annotated, NoReturn, TextIO
 
 import typer
 
@@ -47,6 +47,8 @@ contract_app = typer.Typer(help="Build and check behavior contracts.", no_args_i
 app.add_typer(contract_app, name="contract")
 hook_app = typer.Typer(help="Editor and AI agent hooks.", no_args_is_help=True)
 app.add_typer(hook_app, name="hook")
+agent_app = typer.Typer(help="Least privilege for AI agents.", no_args_is_help=True)
+app.add_typer(agent_app, name="agent")
 fixes_app = typer.Typer(help="List the controls PosturaNet fixes.", no_args_is_help=True)
 app.add_typer(fixes_app, name="fixes")
 findings_app = typer.Typer(
@@ -597,6 +599,131 @@ def hook_claude_code(repo: RepoOpt = Path(".")) -> None:
 
     console.write(claude_code(sys.stdin.read(), repo))
     raise typer.Exit(0)
+
+
+@agent_app.command("fix", epilog=_examples(
+    ("posturanet agent fix --log release-bot.jsonl --policy agents/release-bot.yaml", "see what the agent never uses; writes nothing"),  # noqa: E501 (copyable example)
+    ("posturanet agent fix --log release-bot.jsonl --policy agents/release-bot.yaml --write", "edit the policy and draft the contract, for a PR"),  # noqa: E501 (copyable example)
+))  # fmt: skip
+def agent_fix(
+    log: Annotated[
+        list[Path], typer.Option(help="agent-flight-recorder log. Repeat it for older logs.")
+    ],
+    policy: Annotated[Path, typer.Option(help="The agent's policy file, relative to the repo.")],
+    pubkey: Annotated[
+        Path | None, typer.Option(help="Public key: every entry must be signed with it.")
+    ] = None,
+    mcp_config: Annotated[
+        Path | None,
+        typer.Option(help="MCP config in the repo to narrow too, such as .mcp.json."),
+    ] = None,
+    write: Annotated[bool, typer.Option("--write", help="Write the change to the repo.")] = False,
+    open_pr: Annotated[
+        bool, typer.Option("--open-pr", help="Open a pull request with the change.")
+    ] = False,
+    repo: RepoOpt = Path("."),
+    output_format: FormatOpt = OutputFormat.TEXT,
+    ascii_mode: AsciiOpt = False,
+) -> None:
+    """Deny the MCP tools an agent was offered and never called, from its recorded sessions."""
+    import difflib
+
+    from posturanet import agentfix, pipeline
+
+    try:
+        fix = agentfix.plan(repo, log, policy, pubkey, mcp_config)
+        pushed = None
+        if open_pr and agentfix.edits(fix):
+            config, _ = load_config(repo)
+            pushed = agentfix.open_pr(
+                fix,
+                repo,
+                pipeline._forge(config, pipeline.Context()),
+                base=pipeline._base(config),
+                labels=config.delivery.labels,
+                max_open=config.delivery.max_open_prs,
+            )
+        written = agentfix.write(fix) if write else []
+    except PosturaNetError as exc:
+        _agent_stop(exc)
+    paths = [p.relative_to(repo.resolve()).as_posix() for p in written]
+    if output_format is OutputFormat.JSON:
+        found = [c.model_dump(by_alias=True, mode="json") for _, c, _ in fix.contracts]
+        doc = {
+            "contracts": found,
+            "policy_changes": fix.after != fix.before,
+            "mcp_config_changes": bool(fix.mcp and fix.mcp[1] != fix.mcp[2]),
+            "notes": fix.notes,
+            "written": paths,
+            "pr_url": pushed.url if pushed else None,
+        }
+        console.write(json.dumps(doc, indent=2) + "\n")
+        raise typer.Exit(0)
+    fr = _frame(ascii_mode)
+    lines = fr.open(console.header("agent fix", fix.contracts[0][1].agent, fr.style))
+    for _, c, _ in fix.contracts:
+        signed = "signed" if c.signed else "not checked for signatures"
+        rows = [f"evidence  {c.days} days, {c.sessions} sessions, {signed}"]
+        for label, tools in (
+            ("keeps", c.must_allow),
+            ("review", c.needs_review),
+            ("removes", c.must_remove),
+        ):
+            rows.append(f"{label:<9} {', '.join(t.tool for t in tools) or 'nothing'}")
+        lines += fr.box(f"{c.server} · confidence {c.confidence.value}", rows)
+    diff: list[str] = []
+    for name, old, new in (
+        (policy, fix.before, fix.after),
+        *([(mcp_config, *fix.mcp[1:])] if mcp_config and fix.mcp else []),
+    ):
+        # added lines only: a removed one can hold the credential the fix takes out
+        both = difflib.unified_diff(old.splitlines(), new.splitlines(), lineterm="", n=0)
+        if added := [d for d in both if d[:1] == "+"][1:]:
+            lines += fr.box(name.as_posix(), added)
+            diff += added
+    if fix.notes:
+        lines += fr.box("For a person to check", fix.notes)
+    if pushed:
+        lines += [fr.step(f"Pull request {pushed.action}: {pushed.url}", info=True)]
+    lines += [fr.step(f"Wrote {p}", info=True) for p in paths]
+    note = "A tool used less often than this window shows would be refused, with the reason."
+    end = "Nothing to remove." if not diff else note
+    done = write or pushed or not diff
+    lines += fr.close(end if done else f"{end} Add --write or --open-pr to make the change.")
+    _framed(fr, lines)
+
+
+@agent_app.command("verify", epilog=_examples(
+    ("posturanet agent verify --log new.jsonl --policy agents/release-bot.yaml", "after merging the fix and recording new sessions"),  # noqa: E501 (copyable example)
+))  # fmt: skip
+def agent_verify(
+    log: Annotated[list[Path], typer.Option(help="Log recorded after the fix. Repeatable.")],
+    policy: Annotated[Path, typer.Option(help="The agent's policy file, relative to the repo.")],
+    pubkey: Annotated[
+        Path | None, typer.Option(help="Public key: every entry must be signed with it.")
+    ] = None,
+    repo: RepoOpt = Path("."),
+    output_format: FormatOpt = OutputFormat.TEXT,
+) -> None:
+    """Check that the fix refuses nothing the agent needs. Exit 0 PASS, 5 FAIL, 3 UNKNOWN."""
+    from posturanet import agentfix
+
+    try:
+        result = agentfix.verify(repo, log, policy, pubkey)
+    except PosturaNetError as exc:
+        _agent_stop(exc)
+    if output_format is OutputFormat.JSON:
+        doc = {"status": result.status, "reasons": result.reasons}
+        console.write(json.dumps(doc, indent=2) + "\n")
+    else:
+        console.write("\n  ".join([result.status, *result.reasons]) + "\n")
+    raise typer.Exit({"PASS": 0, "FAIL": 5, "UNKNOWN": 3}[result.status])
+
+
+def _agent_stop(exc: PosturaNetError) -> NoReturn:
+    steps = "".join(f"\n  next: {s}" for s in getattr(exc, "next_steps", []))
+    typer.echo(f"UNKNOWN: {exc}. Nothing was changed.{steps}", err=True)
+    raise typer.Exit(exc.exit_code) from exc
 
 
 def _fix_rows() -> list[dict[str, str]]:

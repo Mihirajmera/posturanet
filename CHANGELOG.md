@@ -4,14 +4,27 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
-The misses from the hard benchmark set and the second held-out set. Some changes that used to PASS are now BLOCK or UNKNOWN.
+## [0.5.9] - 2026-12-31
+
+The contract gate and the Claude Code hook stop more dangerous changes, and AI agents get their own least-privilege fix.
+
+**Before you upgrade:**
+- CI jobs that were green can stop: some Terraform changes that used to PASS are now BLOCK or UNKNOWN. A person approves them in `contracts.allow_exposure` or `contracts.allow_destroy`.
+- The Claude Code hook now asks before everyday commands that change AWS, Kubernetes, Google Cloud or Azure, such as `kubectl apply` and `aws s3 sync` to a bucket.
 
 ### Added
+- `posturanet agent fix`: reads an AI agent's `agent-flight-recorder` log and denies the MCP tools it was offered and never called, as one rule at the top of its policy. Shows the change by default; `--write` makes it and `--open-pr` opens the pull request. With `--mcp-config` it also narrows a filesystem server's folders, pins npm packages to the lockfile's version and takes credentials out of the file. Stops when the log is broken, too short or doesn't match the policy.
+- `posturanet agent verify`: after the merge, checks in a new log that the fix refused nothing the agent needed.
+- The hook asks before every `kubectl`, `oc`, `helm`, `gcloud`, `gsutil` and `az` command that isn't known to only read or `--dry-run`. **This includes everyday ones such as `kubectl apply`.** It also asks before a force push to a shared branch (`main`, `master`, `trunk`, `prod`, `production`, `release/*`) or one that names no branch, making a GitHub repository public, `gh pr merge --admin`, a container that gets the whole disk or puts Docker's socket on a port, an `UPDATE` without `WHERE`, and `GRANT` or `ALTER ROLE`.
+- Contract gate: BLOCK for cluster admin on an EKS cluster, CloudTrail, GuardDuty or AWS Config created switched off, a GuardDuty filter that archives severe findings, a secret stored as a plain-text parameter, and a secret, key, bucket or role shared with another AWS account when the change shows it is another. Logs sent to an AWS account it can't place are UNKNOWN.
+- Security-group fixes read `aws_vpc.x.cidr_block` and `aws_subnet.x.cidr_block` when the code writes the range out, instead of stopping.
 - The Claude Code hook also asks before: decoded text piped into a shell (`base64 -d | sh`), `aws s3 sync --delete` up to a bucket, `aws ec2 terminate-instances`, a new access key or console password for an IAM user, a boto3 delete in inline Python, and deleting Terraform state files.
 - Contract gate, exposure rules: BLOCK for an OpenSearch domain or a permission (such as `aws_lambda_permission`) open to everyone, a role any GitHub repository can assume, and IAM that reads every S3 object or every secret.
 - Contract gate: BLOCK for a lifecycle rule that expires every object in an existing bucket, or expires them sooner.
 - Contract gate without a plan: a change that makes AWS replace a database, table, volume or bucket is BLOCK for the common arguments, such as `storage_encrypted`.
 
+- The hook asks before every AWS CLI command that isn't known to only read (`describe-`, `get-`, `list-` and similar, downloads, `--dry-run`), instead of only before known-bad ones. This includes harmless changes, such as `aws s3 sync ./dist s3://...`. A command split over lines is read as one.
+- Checks without a plan read `locals`, variable defaults and `dynamic` blocks over a literal list or map. A default can add a BLOCK; it never clears a contract, since `-var` or a module call may override it.
 - The hook also asks before `DROP`, `TRUNCATE` or an unfiltered `DELETE` given to `psql`, `mysql` and similar clients, `dropdb`, AWS CLI calls that stop CloudTrail, GuardDuty or AWS Config, a function URL without sign-in, and turning off an RDS database's backups or deletion protection.
 - Contract gate: BLOCK for a Lambda function URL without sign-in, an EKS API endpoint opened to the internet (UNKNOWN when the plan doesn't show the allowed addresses), automated backups kept for fewer days, and a stopped CloudTrail trail.
 - Contract gate without a plan: a bucket policy is compared with the last commit, so a partner's grant that is deleted (BLOCK) or cut down to part of the bucket (UNKNOWN) is seen.

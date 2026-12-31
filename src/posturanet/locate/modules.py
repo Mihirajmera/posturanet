@@ -312,8 +312,12 @@ def _repo_files(repo: Path | None, *patterns: str) -> list[Path]:
     ]
 
 
-_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|(?<![\w.\]-])((?:var|local)\.[A-Za-z_][\w-]*)')
-_INTERPOLATION = re.compile(r"(?<!\$)\$\{\s*((?:var|local)\.[A-Za-z_][\w-]*)\s*\}")
+# `aws_vpc.main.cidr_block`: a network's own range, when the code writes it out
+_KNOWN = (
+    r"((?:var|local)\.[A-Za-z_][\w-]*|aws_(?:vpc|subnet)\.[A-Za-z_][\w-]*\.cidr_block(?![\w-]))"
+)
+_TOKEN = re.compile(rf'"(?:[^"\\]|\\.)*"|(?<![\w.\]-]){_KNOWN}')
+_INTERPOLATION = re.compile(rf"(?<!\$)\$\{{\s*{_KNOWN}\s*\}}")
 
 
 @dataclass
@@ -354,6 +358,11 @@ class Values:
         if kind == "local":
             found = [v for h in self.inst.headers("locals") if (v := attr_expr(h, name))]
             return self._literal(found[0], depth) if len(found) == 1 else None
+        if kind != "var":
+            name = re.escape(name.removesuffix(".cidr_block"))
+            networks = list(self.inst.headers("resource", kind, name))
+            block = attr_expr(networks[0], "cidr_block") if len(networks) == 1 else None
+            return None if block is None else self._literal(block, depth)
         declared = list(self.inst.headers("variable", re.escape(name)))
         if len(declared) != 1 or self._called_elsewhere:
             return None

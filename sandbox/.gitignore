@@ -3,3 +3,5 @@
 *.tfstate.*
 *.tfplan
 terraform.tfvars
+live-results/
+live-check.json

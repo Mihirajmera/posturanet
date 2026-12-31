@@ -107,6 +107,15 @@ _GITHUB_CLAIMS = {
     "repository_owner_id",
     "job_workflow_ref",
 }
+# Attributes that hold the ARN, or the account, of something this configuration owns.
+_OWN = ("arn", "owner_id", "secret_arn", "resource_arn", "key_id", "queue_url")
+_ACCOUNT = re.compile(r"(?<!\d)\d{12}(?!\d)")
+_CLUSTER_ADMIN = re.compile(
+    r"^arn:aws[a-z-]*:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy$"
+)
+SECRET_NAME = re.compile(
+    r"(^|[/_.-])(password|passwd|secret|token|(api|private|access)[_-]?key|credentials?)$", re.I
+)
 # Arguments that limit `principal = "*"` on a permission resource.
 _PRINCIPAL_LIMITS = (
     "condition",
@@ -137,6 +146,7 @@ def judge_plan(
     opened = {
         str(rc.get("address")): _opened(rc, contracts.get(str(rc.get("address")))) for rc in changes
     }
+    own = {a for rc in changes for v in _sides(rc) for a in _own_accounts(v)}
     internet = _internet([r for rules in opened.values() for r in rules])
     results: list[ContractResult] = []
     for rc in sorted(changes, key=lambda r: str(r.get("address"))):
@@ -146,7 +156,8 @@ def judge_plan(
         problems = _ports(opened[address], internet)
         unknowns = _unreadable(rc)
         identity = _identity(rc, contracts.get(address))
-        for more in (identity, _resource_policy(rc), _public(rc, deleted_buckets)):
+        policy, public = _resource_policy(rc), _public(rc, deleted_buckets)
+        for more in (identity, policy, public, _other_accounts(rc, own)):
             problems += more[0]
             unknowns += more[1]
         if not problems and not unknowns:
@@ -404,6 +415,74 @@ def _resource_policy(rc: dict[str, Any]) -> Found:
     )
 
 
+# Sharing these gives an account data or more access. Topics and queues are shared routinely.
+_SENSITIVE = ("aws_iam_role", "aws_kms_key", "aws_s3_bucket", "aws_secretsmanager_secret")
+
+
+def _own_accounts(values: dict[str, Any]) -> set[str]:
+    return {a for k in _OWN for a in _ACCOUNT.findall(str(values.get(k) or ""))}
+
+
+def _trusted(values: dict[str, Any]) -> set[str]:
+    """The accounts a resource policy or role trust lets in, unless a condition limits who."""
+    found: set[str] = set()
+    for key in ("policy", "access_policies", "assume_role_policy"):
+        for s in statements(_doc(values.get(key))):
+            external_id = "sts:externalid" in json.dumps(s.get("Condition")).lower()
+            if s.get("Effect") == "Allow" and not _scoped(s) and not external_id:
+                found |= {a for p in principals(s) or [] for a in _ACCOUNT.findall(p)}
+    return found
+
+
+def _other_accounts(rc: dict[str, Any], own: set[str]) -> Found:
+    """Access or data newly given to an AWS account that isn't this configuration's. A policy is
+    judged only when the change shows which account is its own; most don't."""
+    before, after = _sides(rc)
+    problems = [
+        f"the change lets another AWS account in ({a})"
+        for a in sorted(_trusted(after) - _trusted(before) - own)
+        if own and str(rc.get("type")).startswith(_SENSITIVE)
+    ]
+    if rc.get("type") != "aws_cloudwatch_log_subscription_filter":
+        return problems, []
+    arn = str(after.get("destination_arn"))
+    # a CloudWatch Logs destination exists to receive another account's logs
+    if ":destination:" not in arn or arn == before.get("destination_arn"):
+        return problems, []
+    account = next(iter(_ACCOUNT.findall(arn)), "")
+    if not account or account in own:
+        return problems, []
+    if own:
+        return [*problems, f"the change sends logs to another AWS account ({account})"], []
+    return problems, [f"the change sends logs to AWS account {account}; check that it is yours"]
+
+
+def _hides_findings(values: dict[str, Any]) -> bool:
+    """A GuardDuty filter that archives by severity alone, with no upper limit."""
+    criteria = [c for f in values.get("finding_criteria") or [] for c in f.get("criterion") or []]
+    upper = ("less_than", "less_than_or_equal", "equals", "not_equals")
+    return (
+        values.get("action") == "ARCHIVE"
+        and bool(criteria)
+        and all(
+            c.get("field") == "severity"
+            and not c.get(NESTED_UNKNOWN)
+            and not any(c.get(k) for k in upper)
+            for c in criteria
+        )
+    )
+
+
+def _plain_secret(values: dict[str, Any]) -> bool:
+    """A parameter named like a secret, kept unencrypted. A path or an ARN only points to one."""
+    value = values.get("value") or values.get("insecure_value")
+    return (
+        values.get("type") in ("String", "StringList")
+        and bool(SECRET_NAME.search(str(values.get("name"))))
+        and not str(value or "").startswith(("arn:", "/"))
+    )
+
+
 def _open_settings(rc: dict[str, Any], values: dict[str, Any], unknown: dict[str, Any]) -> set[str]:
     found = set()
     if values.get("publicly_accessible") is True:
@@ -418,6 +497,14 @@ def _open_settings(rc: dict[str, Any], values: dict[str, Any], unknown: dict[str
         found.add("the change lets everyone use it (principal *)")
     if rc.get("type") == "aws_lambda_function_url" and values.get("authorization_type") == "NONE":
         found.add("the change lets anyone on the internet call the function (no sign-in)")
+    if rc.get("type") == "aws_eks_access_policy_association":
+        scopes = [s.get("type") for s in values.get("access_scope") or []]
+        if _CLUSTER_ADMIN.match(str(values.get("policy_arn"))) and scopes != ["namespace"]:
+            found.add("the change gives full control of the Kubernetes cluster (cluster admin)")
+    if rc.get("type") == "aws_guardduty_filter" and _hides_findings(values):
+        found.add("the change hides GuardDuty findings, the most severe included")
+    if rc.get("type") == "aws_ssm_parameter" and _plain_secret(values):
+        found.add("the change stores a secret as plain text; use type SecureString")
     if _open_api(rc, values):
         found.add("the change lets anyone call this API without signing in")
     if values.get("allow_unauthenticated_identities") is True:

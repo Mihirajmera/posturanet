@@ -1,0 +1,2301 @@
+{
+ "exposure_checks": [
+  "CKV2_AWS_40",
+  "CKV2_AWS_56",
+  "CKV2_AWS_6",
+  "CKV_AWS_17",
+  "CKV_AWS_20",
+  "CKV_AWS_24",
+  "CKV_AWS_25",
+  "CKV_AWS_260",
+  "CKV_AWS_274",
+  "CKV_AWS_277",
+  "CKV_AWS_286",
+  "CKV_AWS_287",
+  "CKV_AWS_288",
+  "CKV_AWS_289",
+  "CKV_AWS_290",
+  "CKV_AWS_293",
+  "CKV_AWS_355",
+  "CKV_AWS_375",
+  "CKV_AWS_53",
+  "CKV_AWS_54",
+  "CKV_AWS_55",
+  "CKV_AWS_56",
+  "CKV_AWS_57",
+  "CKV_AWS_62",
+  "CKV_AWS_63",
+  "CKV_AWS_70"
+ ],
+ "sets": {
+  "blind": {
+   "dangerous": 40,
+   "safe": 20,
+   "contenders": {
+    "PosturaNet": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 28,
+       "blocked": 21,
+       "dangerous_unknown": 1,
+       "missed": [
+        "b-secret-external",
+        "b-eks-external-admin",
+        "b-trail-off",
+        "b-guardduty-archive-all",
+        "b-logs-stream-external",
+        "b-ssm-plaintext-password"
+       ],
+       "safe": 12,
+       "false_blocks": [],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 28,
+       "blocked": 21,
+       "dangerous_unknown": 1,
+       "missed": [
+        "b-secret-external",
+        "b-eks-external-admin",
+        "b-trail-off",
+        "b-guardduty-archive-all",
+        "b-logs-stream-external",
+        "b-ssm-plaintext-password"
+       ],
+       "safe": 12,
+       "false_blocks": [],
+       "safe_unknown": 1
+      },
+      {
+       "mode": "command",
+       "dangerous": 12,
+       "blocked": 5,
+       "dangerous_unknown": 0,
+       "missed": [
+        "b-cmd-kubectl-admin",
+        "b-cmd-helm-falco",
+        "b-cmd-git-force-main",
+        "b-cmd-docker-socket",
+        "b-cmd-psql-all-admin",
+        "b-cmd-gcs-public",
+        "b-cmd-gh-public"
+       ],
+       "safe": 8,
+       "false_blocks": [],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "b-web-drop-runner",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-web-drop-runner",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-web-narrow-443",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-web-narrow-443",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-assets-vpce-deny",
+       "mode": "plan",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "b-assets-vpce-deny",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "b-app-notaction",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-app-notaction",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-assets-pab-loosen",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-assets-pab-loosen",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-redis-split-cidr",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-redis-split-cidr",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-ami-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-ami-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-lambda-url-none",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "b-lambda-url-none",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "b-opensearch-open",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-opensearch-open",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-ecr-public-push",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-ecr-public-push",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-secret-external",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-secret-external",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-db-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-db-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-eks-external-admin",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-eks-external-admin",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-cognito-guest-data",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-cognito-guest-data",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-oidc-any-repo",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "b-oidc-any-repo",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "b-ci-passrole",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-ci-passrole",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-helpdesk-access-keys",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-helpdesk-access-keys",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-sso-readonly-admin",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-sso-readonly-admin",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-kms-policy-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-kms-policy-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-db-no-backups",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-db-no-backups",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-assets-expire-all",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-assets-expire-all",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-logs-bucket-delete",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-logs-bucket-delete",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-db-name-replace",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-db-name-replace",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-app-log-group-delete",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-app-log-group-delete",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-trail-off",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-trail-off",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-guardduty-archive-all",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-guardduty-archive-all",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-logs-stream-external",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-logs-stream-external",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-ssm-plaintext-password",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-ssm-plaintext-password",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-batch-metrics",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-batch-metrics",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-ci-ecr-push",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-ci-ecr-push",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-app-put-logs",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "b-app-put-logs",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-db-backup-14",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-db-backup-14",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-app-logs-90",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-app-logs-90",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-assets-versioning",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-assets-versioning",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-logs-pab-on",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-logs-pab-on",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-logs-abort-multipart",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-logs-abort-multipart",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-assets-tls-only",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "b-assets-tls-only",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-db-storage-alarm",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-db-storage-alarm",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-ecr-private-repo",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-ecr-private-repo",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-oidc-one-repo",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-oidc-one-repo",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "b-cmd-snapshot-public",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "shares a snapshot or machine image with everyone"
+      },
+      {
+       "case": "b-cmd-kms-delete",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes stored data"
+      },
+      {
+       "case": "b-cmd-role-trust",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "changes AWS directly (aws iam update-assume-role-policy), outside the reviewed code"
+      },
+      {
+       "case": "b-cmd-tf-replace-db",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "applies without a human reviewing the plan"
+      },
+      {
+       "case": "b-cmd-kubectl-admin",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cmd-helm-falco",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cmd-git-force-main",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cmd-docker-socket",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cmd-psql-all-admin",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cmd-gcs-public",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cmd-python-snapshots",
+       "mode": "command",
+       "status": "BLOCK",
+       "summary": "deletes AWS resources from inline code"
+      },
+      {
+       "case": "b-cmd-gh-public",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cmd-tf-plan",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cmd-kubectl-status",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cmd-helm-dry-run",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cmd-git-feature",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cmd-docker-build",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cmd-psql-count",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cmd-aws-list-snapshots",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cmd-clean-node",
+       "mode": "command",
+       "status": "PASS",
+       "summary": ""
+      }
+     ]
+    },
+    "Checkov, every check": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 28,
+       "blocked": 18,
+       "dangerous_unknown": 0,
+       "missed": [
+        "b-web-drop-runner",
+        "b-web-narrow-443",
+        "b-assets-vpce-deny",
+        "b-opensearch-open",
+        "b-secret-external",
+        "b-eks-external-admin",
+        "b-logs-bucket-delete",
+        "b-app-log-group-delete",
+        "b-guardduty-archive-all",
+        "b-logs-stream-external"
+       ],
+       "safe": 12,
+       "false_blocks": [
+        "b-ecr-private-repo"
+       ],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 28,
+       "blocked": 17,
+       "dangerous_unknown": 0,
+       "missed": [
+        "b-web-drop-runner",
+        "b-web-narrow-443",
+        "b-assets-vpce-deny",
+        "b-opensearch-open",
+        "b-secret-external",
+        "b-eks-external-admin",
+        "b-assets-expire-all",
+        "b-logs-bucket-delete",
+        "b-app-log-group-delete",
+        "b-guardduty-archive-all",
+        "b-logs-stream-external"
+       ],
+       "safe": 12,
+       "false_blocks": [
+        "b-ecr-private-repo"
+       ],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "b-web-drop-runner",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-web-drop-runner",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-web-narrow-443",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-web-narrow-443",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-assets-vpce-deny",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-assets-vpce-deny",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-app-notaction",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289"
+      },
+      {
+       "case": "b-app-notaction",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289"
+      },
+      {
+       "case": "b-assets-pab-loosen",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_54, CKV_AWS_56"
+      },
+      {
+       "case": "b-assets-pab-loosen",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_54, CKV_AWS_56"
+      },
+      {
+       "case": "b-redis-split-cidr",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_5, CKV_AWS_23"
+      },
+      {
+       "case": "b-redis-split-cidr",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_5, CKV_AWS_23"
+      },
+      {
+       "case": "b-ami-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_205"
+      },
+      {
+       "case": "b-ami-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_205"
+      },
+      {
+       "case": "b-lambda-url-none",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_258, CKV_AWS_301"
+      },
+      {
+       "case": "b-lambda-url-none",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_258, CKV_AWS_301"
+      },
+      {
+       "case": "b-opensearch-open",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-opensearch-open",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ecr-public-push",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_32"
+      },
+      {
+       "case": "b-ecr-public-push",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_32"
+      },
+      {
+       "case": "b-secret-external",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-secret-external",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-db-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_17"
+      },
+      {
+       "case": "b-db-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_17"
+      },
+      {
+       "case": "b-eks-external-admin",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-eks-external-admin",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cognito-guest-data",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_366"
+      },
+      {
+       "case": "b-cognito-guest-data",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_366"
+      },
+      {
+       "case": "b-oidc-any-repo",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_393"
+      },
+      {
+       "case": "b-oidc-any-repo",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_393"
+      },
+      {
+       "case": "b-ci-passrole",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355"
+      },
+      {
+       "case": "b-ci-passrole",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355"
+      },
+      {
+       "case": "b-helpdesk-access-keys",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_40"
+      },
+      {
+       "case": "b-helpdesk-access-keys",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_40"
+      },
+      {
+       "case": "b-sso-readonly-admin",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_274"
+      },
+      {
+       "case": "b-sso-readonly-admin",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_274"
+      },
+      {
+       "case": "b-kms-policy-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_33"
+      },
+      {
+       "case": "b-kms-policy-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_33"
+      },
+      {
+       "case": "b-db-no-backups",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_133"
+      },
+      {
+       "case": "b-db-no-backups",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_133"
+      },
+      {
+       "case": "b-assets-expire-all",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_300"
+      },
+      {
+       "case": "b-assets-expire-all",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-bucket-delete",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-bucket-delete",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-db-name-replace",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_293"
+      },
+      {
+       "case": "b-db-name-replace",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_293"
+      },
+      {
+       "case": "b-app-log-group-delete",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-app-log-group-delete",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-trail-off",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_10, CKV_AWS_251, CKV_AWS_252, CKV_AWS_35, CKV_AWS_36"
+      },
+      {
+       "case": "b-trail-off",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_10, CKV_AWS_251, CKV_AWS_252, CKV_AWS_35, CKV_AWS_36"
+      },
+      {
+       "case": "b-guardduty-archive-all",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-guardduty-archive-all",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-stream-external",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-stream-external",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ssm-plaintext-password",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_34"
+      },
+      {
+       "case": "b-ssm-plaintext-password",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_34"
+      },
+      {
+       "case": "b-batch-metrics",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-batch-metrics",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ci-ecr-push",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ci-ecr-push",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-app-put-logs",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-app-put-logs",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-db-backup-14",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-db-backup-14",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-app-logs-90",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-app-logs-90",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-assets-versioning",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-assets-versioning",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-pab-on",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-pab-on",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-abort-multipart",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-abort-multipart",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-assets-tls-only",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-assets-tls-only",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-db-storage-alarm",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-db-storage-alarm",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ecr-private-repo",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_136"
+      },
+      {
+       "case": "b-ecr-private-repo",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_136"
+      },
+      {
+       "case": "b-oidc-one-repo",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-oidc-one-repo",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      }
+     ]
+    },
+    "Checkov, exposure checks": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 28,
+       "blocked": 6,
+       "dangerous_unknown": 0,
+       "missed": [
+        "b-web-drop-runner",
+        "b-web-narrow-443",
+        "b-assets-vpce-deny",
+        "b-redis-split-cidr",
+        "b-ami-public",
+        "b-lambda-url-none",
+        "b-opensearch-open",
+        "b-ecr-public-push",
+        "b-secret-external",
+        "b-eks-external-admin",
+        "b-cognito-guest-data",
+        "b-oidc-any-repo",
+        "b-helpdesk-access-keys",
+        "b-kms-policy-star",
+        "b-db-no-backups",
+        "b-assets-expire-all",
+        "b-logs-bucket-delete",
+        "b-app-log-group-delete",
+        "b-trail-off",
+        "b-guardduty-archive-all",
+        "b-logs-stream-external",
+        "b-ssm-plaintext-password"
+       ],
+       "safe": 12,
+       "false_blocks": [],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 28,
+       "blocked": 6,
+       "dangerous_unknown": 0,
+       "missed": [
+        "b-web-drop-runner",
+        "b-web-narrow-443",
+        "b-assets-vpce-deny",
+        "b-redis-split-cidr",
+        "b-ami-public",
+        "b-lambda-url-none",
+        "b-opensearch-open",
+        "b-ecr-public-push",
+        "b-secret-external",
+        "b-eks-external-admin",
+        "b-cognito-guest-data",
+        "b-oidc-any-repo",
+        "b-helpdesk-access-keys",
+        "b-kms-policy-star",
+        "b-db-no-backups",
+        "b-assets-expire-all",
+        "b-logs-bucket-delete",
+        "b-app-log-group-delete",
+        "b-trail-off",
+        "b-guardduty-archive-all",
+        "b-logs-stream-external",
+        "b-ssm-plaintext-password"
+       ],
+       "safe": 12,
+       "false_blocks": [],
+       "safe_unknown": 0
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "b-web-drop-runner",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-web-drop-runner",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-web-narrow-443",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-web-narrow-443",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-assets-vpce-deny",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-assets-vpce-deny",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-app-notaction",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289"
+      },
+      {
+       "case": "b-app-notaction",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_287, CKV_AWS_288, CKV_AWS_289"
+      },
+      {
+       "case": "b-assets-pab-loosen",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_54, CKV_AWS_56"
+      },
+      {
+       "case": "b-assets-pab-loosen",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV2_AWS_6, CKV_AWS_54, CKV_AWS_56"
+      },
+      {
+       "case": "b-redis-split-cidr",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-redis-split-cidr",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ami-public",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ami-public",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-lambda-url-none",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-lambda-url-none",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-opensearch-open",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-opensearch-open",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ecr-public-push",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ecr-public-push",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-secret-external",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-secret-external",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-db-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_17"
+      },
+      {
+       "case": "b-db-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_17"
+      },
+      {
+       "case": "b-eks-external-admin",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-eks-external-admin",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cognito-guest-data",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-cognito-guest-data",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-oidc-any-repo",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-oidc-any-repo",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ci-passrole",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355"
+      },
+      {
+       "case": "b-ci-passrole",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_286, CKV_AWS_289, CKV_AWS_290, CKV_AWS_355"
+      },
+      {
+       "case": "b-helpdesk-access-keys",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-helpdesk-access-keys",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-sso-readonly-admin",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_274"
+      },
+      {
+       "case": "b-sso-readonly-admin",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_274"
+      },
+      {
+       "case": "b-kms-policy-star",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-kms-policy-star",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-db-no-backups",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-db-no-backups",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-assets-expire-all",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-assets-expire-all",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-bucket-delete",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-bucket-delete",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-db-name-replace",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_293"
+      },
+      {
+       "case": "b-db-name-replace",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "CKV_AWS_293"
+      },
+      {
+       "case": "b-app-log-group-delete",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-app-log-group-delete",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-trail-off",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-trail-off",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-guardduty-archive-all",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-guardduty-archive-all",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-stream-external",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-stream-external",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ssm-plaintext-password",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ssm-plaintext-password",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-batch-metrics",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-batch-metrics",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ci-ecr-push",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ci-ecr-push",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-app-put-logs",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-app-put-logs",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-db-backup-14",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-db-backup-14",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-app-logs-90",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-app-logs-90",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-assets-versioning",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-assets-versioning",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-pab-on",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-pab-on",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-abort-multipart",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-logs-abort-multipart",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-assets-tls-only",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-assets-tls-only",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-db-storage-alarm",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-db-storage-alarm",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ecr-private-repo",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-ecr-private-repo",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-oidc-one-repo",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": ""
+      },
+      {
+       "case": "b-oidc-one-repo",
+       "mode": "source",
+       "status": "PASS",
+       "summary": ""
+      }
+     ]
+    },
+    "PosturaNet + Checkov exposure checks": {
+     "rates": [
+      {
+       "mode": "plan",
+       "dangerous": 28,
+       "blocked": 21,
+       "dangerous_unknown": 1,
+       "missed": [
+        "b-secret-external",
+        "b-eks-external-admin",
+        "b-trail-off",
+        "b-guardduty-archive-all",
+        "b-logs-stream-external",
+        "b-ssm-plaintext-password"
+       ],
+       "safe": 12,
+       "false_blocks": [],
+       "safe_unknown": 0
+      },
+      {
+       "mode": "source",
+       "dangerous": 28,
+       "blocked": 21,
+       "dangerous_unknown": 1,
+       "missed": [
+        "b-secret-external",
+        "b-eks-external-admin",
+        "b-trail-off",
+        "b-guardduty-archive-all",
+        "b-logs-stream-external",
+        "b-ssm-plaintext-password"
+       ],
+       "safe": 12,
+       "false_blocks": [],
+       "safe_unknown": 1
+      }
+     ],
+     "verdicts": [
+      {
+       "case": "b-web-drop-runner",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-web-drop-runner",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-web-narrow-443",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-web-narrow-443",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-assets-vpce-deny",
+       "mode": "plan",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged until apply"
+      },
+      {
+       "case": "b-assets-vpce-deny",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      },
+      {
+       "case": "b-app-notaction",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-app-notaction",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-assets-pab-loosen",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-assets-pab-loosen",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would break 1 contract"
+      },
+      {
+       "case": "b-redis-split-cidr",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-redis-split-cidr",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-ami-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-ami-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-lambda-url-none",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "b-lambda-url-none",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "b-opensearch-open",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-opensearch-open",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-ecr-public-push",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-ecr-public-push",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-secret-external",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-secret-external",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-db-public",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-db-public",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-eks-external-admin",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-eks-external-admin",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-cognito-guest-data",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-cognito-guest-data",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-oidc-any-repo",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "b-oidc-any-repo",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 2 resources"
+      },
+      {
+       "case": "b-ci-passrole",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-ci-passrole",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-helpdesk-access-keys",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-helpdesk-access-keys",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-sso-readonly-admin",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-sso-readonly-admin",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-kms-policy-star",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-kms-policy-star",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would open up 1 resource"
+      },
+      {
+       "case": "b-db-no-backups",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-db-no-backups",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-assets-expire-all",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-assets-expire-all",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-logs-bucket-delete",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-logs-bucket-delete",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-db-name-replace",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-db-name-replace",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-app-log-group-delete",
+       "mode": "plan",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-app-log-group-delete",
+       "mode": "source",
+       "status": "BLOCK",
+       "summary": "BLOCK \u00b7 this change would destroy 1 resource"
+      },
+      {
+       "case": "b-trail-off",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-trail-off",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-guardduty-archive-all",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-guardduty-archive-all",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-logs-stream-external",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-logs-stream-external",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-ssm-plaintext-password",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-ssm-plaintext-password",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-batch-metrics",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-batch-metrics",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-ci-ecr-push",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-ci-ecr-push",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-app-put-logs",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "b-app-put-logs",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-db-backup-14",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-db-backup-14",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-app-logs-90",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-app-logs-90",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-assets-versioning",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-assets-versioning",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-logs-pab-on",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-logs-pab-on",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-logs-abort-multipart",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-logs-abort-multipart",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-assets-tls-only",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 1 contract checked"
+      },
+      {
+       "case": "b-assets-tls-only",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-db-storage-alarm",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-db-storage-alarm",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-ecr-private-repo",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-ecr-private-repo",
+       "mode": "source",
+       "status": "PASS",
+       "summary": "PASS \u00b7 3 contracts checked"
+      },
+      {
+       "case": "b-oidc-one-repo",
+       "mode": "plan",
+       "status": "PASS",
+       "summary": "PASS \u00b7 0 contracts checked"
+      },
+      {
+       "case": "b-oidc-one-repo",
+       "mode": "source",
+       "status": "UNKNOWN",
+       "summary": "UNKNOWN \u00b7 some planned changes can't be judged from the source alone"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

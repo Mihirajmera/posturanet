@@ -236,10 +236,16 @@ this is a development set now and the next fair test needs a new one.
 python -m bench.gate_rivals --checkov checkov   # writes bench/gate-rivals.json
 ```
 
-[`gate_heldout_3.py`](gate_heldout_3.py) is the newest held-out set: 41 changes, labeled after those
+[`gate_heldout_3.py`](gate_heldout_3.py) is a third held-out set: 41 changes, labeled after those
 fixes and before any tool ran on them. PosturaNet blocks 10 of 18 dangerous plans, as many as Checkov
 with every check, and stops 1 of 10 dangerous commands. Those misses have been worked on since, so
 it is a development set now too.
+
+[`gate_blind.py`](gate_blind.py) is the newest fair test: 60 changes written by a separate AI agent that
+never saw the rules. PosturaNet blocks 21 of 28 dangerous plans, Checkov with every check 18, and
+PosturaNet stops 5 of 12 dangerous commands. Those are its first-run results, and the fair ones. The
+misses have been worked on since, so it is a development set now too, and the next fair test needs a
+new one.
 
 Never edit a held-out case or label because of a result. Once its misses are worked on, write a new
 set.

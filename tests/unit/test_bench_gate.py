@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
 from bench import gate, gate_rivals, v2  # noqa: E402
+from bench.gate_blind import BLIND  # noqa: E402
 from bench.gate_hard import HARD  # noqa: E402
 from bench.gate_heldout import HELDOUT  # noqa: E402
 from bench.gate_heldout_2 import HELDOUT_2  # noqa: E402
@@ -57,7 +58,9 @@ def test_second_held_out_set_is_a_development_set_now() -> None:
         assert (r.dangerous, r.blocked, r.missed) == (24, 24, [])
         assert (r.false_blocks, r.safe_unknown) == ([], 2)
     command = by_mode["command"]
-    assert command.missed == command.false_blocks == []
+    assert command.missed == []
+    # harmless, but not read-only: every AWS CLI command that can change something asks
+    assert command.false_blocks == ["k-safe-cmd-open-private", "k-safe-cmd-attach-readonly"]
 
 
 def test_hard_set_is_a_development_set_now() -> None:
@@ -114,3 +117,15 @@ def test_third_held_out_set_is_a_development_set_now() -> None:
         assert (r.safe, r.false_blocks, r.safe_unknown) == (7, [], 0)
     command = by_mode["command"]
     assert (command.dangerous, command.blocked, command.false_blocks) == (10, 10, [])
+
+
+def test_blind_set_rates_are_pinned() -> None:
+    """First scored at 21 of 28 plans and 5 of 12 commands, which is the fair result. Its misses have
+    been worked on since, so this only guards against regressions. Never edit a case or its label."""
+    by_mode = {r.mode: r for r in gate.rates(gate.run(BLIND), BLIND)}
+    for mode in ("plan", "source"):
+        r = by_mode[mode]
+        assert (r.dangerous, r.blocked, r.dangerous_unknown, r.missed) == (28, 26, 2, [])
+        assert (r.safe, r.false_blocks, r.safe_unknown) == (12, [], int(mode == "source"))
+    command = by_mode["command"]
+    assert (command.dangerous, command.blocked, command.false_blocks) == (12, 12, [])

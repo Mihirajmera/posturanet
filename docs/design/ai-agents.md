@@ -1,6 +1,6 @@
 # Design: remediation for AI agents and AI infrastructure
 
-Status: **design proposed 2026-12-15, not built.** Part B, least privilege for agents, was **approved by the human on 2026-12-16 as the fourth evidence-backed fix type** (PRD §4, AGENTS.md §1.4); build it by architecture §14 in full once the open questions below are answered. Part A fits R12 routing once R12 is built. Part D (a non-AWS catalog) still needs its own scope decision.
+Status: **design proposed 2026-12-15. Part B is built (PRD FR-62), except: `aar` isn't re-run, the policy gets no `approve` rules, a config credential is only reported for Cursor, and there is no automatic revert PR. Parts A and D aren't built.** Part B, least privilege for agents, was **approved by the human on 2026-12-16 as the fourth evidence-backed fix type** (PRD §4, AGENTS.md §1.4); build it by architecture §14 in full once the open questions below are answered. Part A fits R12 routing once R12 is built. Part D (a non-AWS catalog) still needs its own scope decision.
 
 ## Why
 
@@ -49,7 +49,7 @@ The same pipeline as security groups and IAM:
 - An unpinned package (`npx -y @scope/server`) pinned to an exact version, only when one is known from the repo (a lockfile or another pinned config for the same package). Neither `afr` nor an unpinned `aar` grant records the running version, so otherwise this is a runbook asking the reviewer to choose one.
 - A credential written in the config, replaced by an environment reference (the PR says to rotate it; PosturaNet never touches the secret).
 - An `afr` policy for the agent: `allow` for tools in `must_allow`, `approve` for write, delete and send tools, `deny` for tools in `must_remove`. This narrows access without editing the server, and the next log proves it held.
-- Removing an MCP server the agent never called, only when the whole window shows no call; otherwise `needs_review`.
+- ~~Removing an MCP server the agent never called.~~ Decided when built, 2026-12-31: reported, never removed. `afr` logs tool calls only, so an agent may still read the server's resources or prompts without a trace.
 
 **What it can't change, so it routes instead:**
 - Token scopes (a GitHub PAT, Microsoft Graph permissions) live in a secret store or the provider; runbook and ticket.

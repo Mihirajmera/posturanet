@@ -116,6 +116,33 @@ def test_other_sources_in_the_list_stay(tmp_path: Path, form: str) -> None:
     assert '["10.0.8.0/24"]' in new and '["10.0.4.12/32"]' in new
 
 
+NETWORK = 'resource "aws_vpc" "main" {{\n  cidr_block = {}\n}}\n'
+
+
+@BOTH
+@pytest.mark.parametrize("block", ['"10.0.0.0/16"', '"${local.prefix}.0.0/16"'])
+def test_a_network_range_written_in_the_code_is_read(tmp_path: Path, form: str, block: str) -> None:
+    _write(tmp_path, {"vpc.tf": NETWORK.format(block)})
+    new = _fixed(tmp_path, form, "22", '[aws_vpc.main.cidr_block, "0.0.0.0/0"]')
+    assert '= ["10.0.0.0/16"]' in new  # the observed source is inside the network
+
+
+@pytest.mark.parametrize(
+    ("block", "raw"),
+    [
+        ("var.none", "[aws_vpc.main.cidr_block]"),
+        ('"10.0.0.0/16"', "[aws_vpc.other.cidr_block]"),
+        ('"10.0.0.0/16"', "aws_vpc.main.cidr_block_associations"),
+        ('"10.0.0.0/16"', "[data.aws_vpc.main.cidr_block]"),
+    ],
+)
+def test_a_network_range_the_code_does_not_show_stops(tmp_path: Path, block: str, raw: str) -> None:
+    main = SG.format(port="22", cidrs=raw)
+    _write(tmp_path, {"vars.tf": VARS, "vpc.tf": NETWORK.format(block), "main.tf": main})
+    with pytest.raises(StageStop, match="not a literal value"):
+        read_group(tmp_path, tmp_path, "aws_security_group.web", tmp_path / "main.tf", 1)
+
+
 OUTSIDE = {
     "tfvars": {"env/prod.tfvars": 'cidrs = ["10.1.0.0/16"]\n'},
     "tfvars-json": {"prod.tfvars.json": '{"port": 1, "cidrs": ["10.1.0.0/16"]}\n'},
