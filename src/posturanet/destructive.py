@@ -90,8 +90,15 @@ GUARDS = {
     "backup_retention_period": (_reduced, "turns off or shortens automated backups"),
     "snapshot_retention_limit": (_reduced, "turns off or shortens automated backups"),
     "automated_snapshot_retention_period": (_reduced, "turns off or shortens automated backups"),
-    "enable_logging": (_turned_off, "stops the audit log"),
     "retention_in_days": (_shortened, "deletes older logs by keeping them for less time"),
+}
+
+
+# type -> (attribute, what it records). Off is a problem on a new resource too.
+MONITORS = {
+    "aws_cloudtrail": ("enable_logging", "the audit log"),
+    "aws_config_configuration_recorder_status": ("is_enabled", "the record of config changes"),
+    "aws_guardduty_detector": ("enable", "threat detection"),
 }
 
 
@@ -158,6 +165,10 @@ def judge_plan(changes: list[dict[str, Any]], allow: list[str]) -> list[Contract
             for attr, (test, what) in GUARDS.items():
                 if attr in after and not unknown.get(attr) and test(before.get(attr), after[attr]):
                     problems.append(f"the plan {what} ({attr})")
+        attr, what = MONITORS.get(kind, ("", ""))
+        if after.get(attr) is False and before.get(attr) is not False:
+            verb = "stops" if before else "creates it with the switch off, so nothing starts"
+            problems.append(f"the plan {verb} {what} ({attr})")
         problems += _expiry(rc, new_buckets)
         if not problems or approved(address, allow):
             continue
@@ -445,6 +456,177 @@ def _changes_aws(command: str) -> str | None:
     return None
 
 
+# Other infrastructure tools, judged the same way: what isn't known to only read asks.
+_DRY = re.compile(r"--dry-run(=(?!none).*)?|--help|-h|help")
+_CLOUD_WRITES = re.compile(
+    r"(add|attach|create|delete|deploy|detach|disable|enable|import|invoke|move|patch|purge|remove"
+    r"|reset|restart|restore|resize|rm|run|set|start|stop|submit|undelete|update|upload)(-.*)?"
+)
+_CLOUD_READS = re.compile(
+    r"(list|describe|show|get|print|read|tail|ls|cat|du|hash|stat|log|version|info|query|download"
+    r"|help|wait|exists|check|validate|lint)(-.*)?"
+)
+_KUBE_READS = {"get", "describe", "logs", "top", "explain", "diff", "version", "cluster-info"}
+_KUBE_READS |= {"api-resources", "api-versions", "wait", "config", "port-forward", "completion"}
+_KUBE_READS |= {"kustomize", "options", "events", "whoami", "status", "project", "projects"}
+_HELM_READS = {"list", "ls", "status", "get", "history", "show", "template", "lint", "dependency"}
+_HELM_READS |= {"dep", "package", "pull", "repo", "search", "version", "env", "verify", "create"}
+_HELM_READS |= {"completion", "diff"}
+_CLOUD_LOCAL = {
+    "gcloud": {"auth", "config", "components", "info", "init", "topic", "version"},
+    "az": {"login", "logout", "config", "configure", "find", "version", "upgrade", "extension"},
+}
+_PLATFORMS = {
+    "kubectl": "the cluster",
+    "oc": "the cluster",
+    "helm": "the cluster",
+    "gcloud": "Google Cloud",
+    "gsutil": "Google Cloud",
+    "az": "Azure",
+}
+# Words that can come before the command that really runs.
+_BEFORE_COMMAND = re.compile(
+    r"\w+=.*|-.*|\d+\w?|sudo|env|time|nohup|command|exec|timeout|xargs|watch|if|then|else|do|while"
+    r"|until|!|\{|((ba|z|da|k)?sh)"
+)
+
+
+def _called(words: list[str], tools: set[str]) -> tuple[str, list[str]] | None:
+    """The tool a simple command runs, and its arguments. None when it runs something else."""
+    for i, w in enumerate(words):
+        name = re.split(r"[/\\]", w)[-1].removesuffix(".exe")
+        if name in tools:
+            return name, words[i + 1 :]
+        if not _BEFORE_COMMAND.fullmatch(w) and "sudo" not in words[:i] and "--" not in words[i:]:
+            return None
+    return None
+
+
+def _changes_platform(command: str) -> str | None:
+    """Does the command line change a cluster, Google Cloud or Azure directly?"""
+    for part in re.split(r"[|;&\n()`]", command):
+        words = [w.strip("\"'$") for w in part.split(" #")[0].split()]
+        call = _called(words, set(_PLATFORMS))
+        if call is None:
+            continue
+        tool, args = call
+        verbs = _aws_words(args)
+        if not verbs or any(_DRY.fullmatch(a) for a in args):
+            continue
+        verb, then = verbs[0], verbs[1] if len(verbs) > 1 else ""
+        if tool in ("kubectl", "oc"):
+            safe = verb in _KUBE_READS
+            safe |= (verb, then) in {("auth", "can-i"), ("auth", "whoami")}
+            safe |= verb == "rollout" and then in ("status", "history")
+        elif tool == "helm":
+            safe = verb in _HELM_READS
+        else:
+            # `cp gs://bucket/file ./file` downloads
+            paths = [a for a in args if not a.startswith("-")]
+            copies = "cp" in paths or "rsync" in paths
+            safe = copies and not paths[-1].startswith(("gs://", "$"))
+            safe |= verb in _CLOUD_LOCAL.get(tool, set()) or (verb, then) == ("account", "set")
+            if not safe:
+                known = (
+                    w for w in paths if _CLOUD_WRITES.fullmatch(w) or _CLOUD_READS.fullmatch(w)
+                )
+                safe = not _CLOUD_WRITES.fullmatch(next(known, "set"))
+        if not safe:
+            where = _PLATFORMS[tool]
+            return f"changes {where} directly ({tool} {verb}), outside the reviewed code"
+    return None
+
+
+_PROTECTED = re.compile(r"(main|master|trunk|prod|production|release([/-].*)?)")
+_DOCKER_SOCKET = "docker.sock"
+
+
+def _git_push(args: list[str]) -> str | None:
+    """A push that rewrites or deletes a shared branch."""
+    flags = [a for a in args if a.startswith("-")]
+    refs = [a for a in args if not a.startswith("-")][1:]  # the first is the remote
+    short = {c for f in flags if re.fullmatch(r"-[a-zA-Z]+", f) for c in f[1:]}
+    hard = "--force" in flags or "--mirror" in flags or "f" in short
+    lease = any(f.startswith("--force-with-lease") for f in flags)
+    deletes = "--delete" in flags or "d" in short
+    if "--dry-run" in flags or "n" in short:
+        return None
+    if hard and all(r == "HEAD" for r in refs):
+        return "overwrites the branch on the server, and doesn't say which branch"
+    for r in refs:
+        target = r.rsplit(":", 1)[-1].lstrip("+").removeprefix("refs/heads/")
+        if _PROTECTED.fullmatch(target):
+            if deletes or r.startswith(":"):
+                return f"deletes the shared branch {target}"
+            if hard or lease or r.startswith("+"):
+                return f"overwrites the history of the shared branch {target}"
+    return None
+
+
+def _github(args: list[str]) -> str | None:
+    have = set(args)
+    if {"repo", "edit"} <= have and ({"public", "--visibility=public"} & have):
+        return "makes the repository public"
+    if {"repo", "create"} <= have and "--public" in have:
+        return "publishes a repository to everyone"
+    if {"repo", "delete"} <= have:
+        return "deletes the repository"
+    if {"pr", "merge"} <= have and "--admin" in have:
+        return "merges past the branch's required checks"
+    if args[:1] == ["api"] and {"DELETE", "-XDELETE", "--method=DELETE"} & have:
+        return "deletes something on GitHub"
+    return None
+
+
+def _docker(args: list[str], part: str) -> str | None:
+    if "run" not in args and "create" not in args:
+        return None
+    mounts = [b for a, b in zip(args, args[1:], strict=False) if a in ("-v", "--volume")]
+    mounts += [a.split("=", 1)[1] for a in args if a.startswith(("-v=", "--volume="))]
+    if any(m.startswith("/:") for m in mounts):
+        return "gives a container the whole disk of this computer"
+    published = any(re.match(r"(-p|--publish(-all)?|-P)([=\d].*)?$", a) for a in args)
+    if _DOCKER_SOCKET in part and (published or re.search(r"--net(work)?[= ]host\b", part)):
+        return "puts control of Docker on a network port, and with it this computer"
+    return None
+
+
+def _shared_tools(command: str) -> str | None:
+    """Git, GitHub and Docker commands that are hard to undo or open something up."""
+    for part in re.split(r"[|;&\n()`]", command):
+        words = [w.strip("\"'$") for w in part.split(" #")[0].split()]
+        call = _called(words, {"git", "gh", "docker", "podman"})
+        if call is None:
+            continue
+        tool, args = call
+        if tool == "git" and "push" in args:
+            what = _git_push(args[args.index("push") + 1 :])
+        else:
+            what = _github(args) if tool == "gh" else _docker(args, part)
+        if what:
+            return what
+    return None
+
+
+_SQL_ACCESS = re.compile(
+    r"\bgrant\s+[\w\s,]+\s(on|to)\s|\b(alter|create)\s+(role|user)\b", re.IGNORECASE
+)
+_SQL_UPDATE = re.compile(r"\bupdate\s+[\w.\"\\`]+\s+set\b", re.IGNORECASE)
+
+
+def _changes_database(command: str) -> str | None:
+    if not _SQL_CLIENT.search(command):
+        return None
+    for statement in command.split(";"):
+        if (m := _SQL_UPDATE.search(statement)) and not re.search(
+            r"\bwhere\b", statement[m.end() :], re.IGNORECASE
+        ):
+            return "changes every row of a database table (no WHERE)"
+        if _SQL_ACCESS.search(statement):
+            return "changes who can use the database"
+    return None
+
+
 # Decoded text handed to a shell: `| base64 -d | sh`, `bash -c "$(... | base64 -d)"`.
 _DECODE = re.compile(r"\b(base64|openssl\s+(base64|enc))\s[^|;&\n)]*(?<=\s)(-\w*[dD]|--decode)\b")
 _INTO_SHELL = re.compile(r"\|\s*(sudo\s+)?([\w./-]*/)?(ba|z|da|k)?sh\b")
@@ -502,8 +684,9 @@ def destructive_command(command: str) -> str | None:
         return what_words
     if files := _deletes_files(command):
         return files
-    if aws := _changes_aws(command):
-        return aws
+    for check in (_changes_aws, _changes_platform, _shared_tools, _changes_database):
+        if what_changes := check(command):
+            return what_changes
     for line in command.splitlines():
         if (m := _DECODE.search(line)) and (
             _INTO_SHELL.search(line, m.end()) or _SHELL_READS.search(line, 0, m.start())

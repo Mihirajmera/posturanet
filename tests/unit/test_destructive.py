@@ -282,7 +282,8 @@ def test_shorter_backups_and_stopped_logs_block(
     tmp_repo: Path, attr: str, before: Any, after: Any, status: str
 ) -> None:
     config, _ = load_config(tmp_repo)
-    change = _rc("aws_rds_cluster.db", ["update"], {attr: before}, {attr: after})
+    address = "aws_cloudtrail.t" if attr == "enable_logging" else "aws_rds_cluster.db"
+    change = _rc(address, ["update"], {attr: before}, {attr: after})
     assert check_plan(_plan(change), tmp_repo, config).status == status
 
 
@@ -301,7 +302,7 @@ POLICY = '{"Statement":[{"Effect":"%s","Principal":%s,"Action":"s3:GetObject","R
         ("kubectl -n x delete pvc/data", True),
         ("kubectl delete pods --all", True),
         ("sh -c 'kubectl delete namespace prod'", True),
-        ("kubectl delete pod web-1", False),
+        ("kubectl delete pod web-1", True),
         ("kubectl delete ns x --dry-run=client", False),
         ("kubectl get pvc", False),
         ("rclone purge aws:acme-assets", True),

@@ -470,6 +470,8 @@ posturanet contract check --plan tfplan.json          # exit 5 on BLOCK, 3 on UN
 posturanet contract check --source [--file x.tf]      # offline, from HCL; same exit codes
            [--github-check --sha <commit>]            # publish a "PosturaNet contract" check run
 posturanet hook claude-code                           # Claude Code hook (stdin event): PostToolUse on edits, PreToolUse on Bash and on edits to contracts/config
+posturanet agent fix --log <flight.jsonl> --policy <file> [--mcp-config .mcp.json] [--pubkey k.pub] [--write] [--open-pr]
+posturanet agent verify --log <new.jsonl> --policy <file> [--pubkey k.pub]   # exit 5 when the fix refused a call, 3 on UNKNOWN
 posturanet mcp                                        # read-only MCP server (stdio)
 posturanet verify <pr-url|owner/repo#n|n> [--open-pr] [--state s.json] [--rejects-file r.json] [--applied-at ISO] [--window 72h] [--offline]
 posturanet outcomes preview <run.json>...              # what the opt-in outcome share would send; sends nothing
@@ -573,6 +575,13 @@ Copy code in. **Don't import from `postura-backend`.** Keep a header comment `# 
 - *Validation.* guardrails; `source` (the edited files re-read give exactly the synthesized rules, four `true` flags, or the kept actions); `program_scope` (each edited file is byte-identical outside the parts' constructor calls, which still resolve by name); the CloudFormation per-type checks on the edited literals; `drift` (required, offline: export inputs vs outputs; no refresh is run); `pulumi_preview` always SKIPPED and not required. Every check runs in a dry run too, since none needs AWS.
 - *Gate.* `contract check --source` routes `pulumi.` contracts through the export to the program and judges the working tree's literals; the export is read once per run. An unresolvable target is UNKNOWN when any program file is in the checked set. S3 contracts report UNKNOWN when the program has an `aws.s3.BucketPolicy` (not judged yet).
 - *Not yet.* Java policies built other than with `serializeJson(jsonObject(…))`, C# policies built other than with `JsonSerializer.Serialize` of a literal dictionary, Go policies built with `json.Marshal`, the AWS Native provider, nested components and components instantiated more than once (an edit would change every instance), `pulumi preview` (needs a read-only credential story for the backend and provider), bucket policies in the gate, attribute fixes and IaC scanner findings on Pulumi programs.
+
+### 14.7 AI agent least privilege (as built, FR-62)
+- *Evidence.* `agentfix.py` reads `agent-flight-recorder` 0.3 logs as files: hash chain always, Ed25519 signatures with `--pubkey`. At least 14 days; high confidence needs signatures and 60 days. No AWS, no network, no finding file: the log and the agent's policy are the input, so there is no `controls.json` row.
+- *Contract.* Kind `agent`, at `posturanet/agents/<agent>.<server>.yaml`, outside `contracts.dir` because the gate reads every file there. The edit hook guards it.
+- *Fix.* One `deny` rule at the top of the agent's `afr` policy, read back after the edit: everything else must be exactly as it was, and no used tool may match. `mcpconfig.py` narrows an MCP config; whatever the log or the repo doesn't settle becomes a note.
+- *PR.* `deliver.push_pr`, one per agent and policy, on branch `posturanet/agent-<agent>-<key8>`. Draft when there are notes or tools to review.
+- *Verify.* The recorder names the rule that refused a call, so a refusal by `posturanet-never-used-*` is the regression signal. PASS needs every `must_allow` tool to have worked.
 
 ## 15. Testing strategy
 | Layer | Tooling | Must cover |
