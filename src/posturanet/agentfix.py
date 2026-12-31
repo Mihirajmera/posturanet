@@ -20,14 +20,19 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
+from posturanet import mcpconfig
 from posturanet.errors import StageStop
 from posturanet.models.common import Confidence
+
+if TYPE_CHECKING:  # the edit hook imports this module, and must start quickly
+    from posturanet.deliver.github import Delivery, GitHub
+    from posturanet.deliver.gitlab import GitLab
 
 AGENTS_DIR = "posturanet/agents"  # not contracts.dir: the gate reads every file there
 RULE_ID = "posturanet-never-used"
@@ -76,6 +81,7 @@ class _Seen:
     sessions: int = 0
     listed: list[dict[str, tuple[str, str]]] = field(default_factory=list)  # one per session
     calls: dict[str, ToolUse] = field(default_factory=dict)
+    arguments: mcpconfig.Calls = field(default_factory=list)
     last_session: dict[str, int] = field(default_factory=dict)
     first: datetime | None = None
     last: datetime | None = None
@@ -89,6 +95,8 @@ class AgentFix:
     policy: Path
     before: str
     after: str  # the same as `before` when there is nothing to remove
+    mcp: tuple[Path, str, str] | None = None  # the MCP config: where, before, after
+    notes: list[str] = field(default_factory=list)  # what a person must look at
 
 
 def _stop(reason: str, *steps: str, unknown: bool = True) -> StageStop:
@@ -191,6 +199,7 @@ def _observe(logs: list[list[dict[str, Any]]]) -> dict[tuple[str, str], _Seen]:
                 tool = _name(e.get("tool"), "a tool")
                 use = s.calls.setdefault(tool, ToolUse(tool=tool))
                 use.calls += 1
+                s.arguments.append((tool, e.get("arguments")))
                 use.sessions += s.last_session.get(tool) != s.sessions
                 s.last_session[tool] = s.sessions
                 use.last_seen = max(use.last_seen or "", at.date().isoformat())
@@ -336,12 +345,23 @@ def _narrow(text: str, name: str, contracts: list[AgentContract]) -> str:
     return out
 
 
-def plan(repo: Path, logs: list[Path], policy: Path, pubkey: Path | None = None) -> AgentFix:
+def _in_repo(repo: Path, file: Path, option: str) -> Path:
+    path = (repo / file).resolve()
+    if not path.is_relative_to(repo) or not path.is_file():
+        raise _stop(f"{file.name} isn't a file in the repo", f"give {option} a file in the repo")
+    return path
+
+
+def plan(
+    repo: Path,
+    logs: list[Path],
+    policy: Path,
+    pubkey: Path | None = None,
+    mcp_config: Path | None = None,
+) -> AgentFix:
     """What to change so the agent keeps the tools it used and loses the ones it never called."""
     repo = repo.resolve()
-    policy = (repo / policy).resolve()
-    if not policy.is_relative_to(repo) or not policy.is_file():
-        raise _stop(f"{policy.name} isn't a file in the repo", "give --policy a file in the repo")
+    policy = _in_repo(repo, policy, "--policy")
     if len({p.resolve() for p in logs}) != len(logs):
         raise _stop("the same log is given twice")
     key = _public_key(pubkey) if pubkey else None
@@ -371,18 +391,157 @@ def plan(repo: Path, logs: list[Path], policy: Path, pubkey: Path | None = None)
     after = _narrow(before, policy.name, [c for _, c, _ in found])
     if "\r\n" in raw:
         before, after = raw, after.replace("\n", "\r\n")
-    return AgentFix(found, policy, before, after)
+    mcp: tuple[Path, str, str] | None = None
+    notes: list[str] = []
+    if mcp_config:
+        path = _in_repo(repo, mcp_config, "--mcp-config")
+        old_text = path.read_bytes().decode("utf-8", "replace")
+        calls = {server: s.arguments for (_, server), s in mine.items()}
+        new_text, notes = mcpconfig.narrow(old_text.replace("\r\n", "\n"), path, repo, calls)
+        if "\r\n" in old_text:
+            new_text = new_text.replace("\n", "\r\n")
+        mcp = (path, old_text, new_text)
+    return AgentFix(found, policy, before, after, mcp, notes)
+
+
+def edits(fix: AgentFix) -> list[tuple[Path, str | None, str]]:
+    """Every file to change: where, before, after. An approved contract is never overwritten."""
+    out: list[tuple[Path, str | None, str]] = []
+    for path, contract, may in fix.contracts:
+        if may:
+            old = path.read_text(encoding="utf-8") if path.is_file() else None
+            out.append((path, old, dump(contract)))
+    out.append((fix.policy, fix.before, fix.after))
+    if fix.mcp:
+        out.append(fix.mcp)
+    return [e for e in out if e[1] != e[2]]
 
 
 def write(fix: AgentFix) -> list[Path]:
-    """Write the drafts and the policy. An approved contract is never overwritten."""
-    written = []
-    for path, contract, may in fix.contracts:
-        if may:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(dump(contract), encoding="utf-8", newline="\n")
-            written.append(path)
-    if fix.after != fix.before:
-        fix.policy.write_bytes(fix.after.encode("utf-8"))
-        written.append(fix.policy)
-    return written
+    changed = edits(fix)
+    for path, _, new in changed:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(new.encode("utf-8"))
+    return [path for path, _, _ in changed]
+
+
+def pr_body(fix: AgentFix, repo: Path) -> str:
+    lines = ["Narrows what this agent can do to what its recorded sessions show it does.", ""]
+    for _, c, _ in fix.contracts:
+        signed = "signatures checked" if c.signed else "signatures not checked"
+        lines += [
+            f"### `{c.server}`",
+            f"Evidence: {c.days} days, {c.sessions} sessions, {signed}. "
+            f"Confidence: {c.confidence.value}.",
+        ]
+        for label, tools in (
+            ("Keeps", c.must_allow),
+            ("Keeps, but check: used once or in one session", c.needs_review),
+            ("Refuses, never called", c.must_remove),
+        ):
+            lines.append(f"- {label}: {', '.join(f'`{t.tool}`' for t in tools) or 'none'}")
+        lines.append("")
+    if fix.notes:
+        lines += ["### For a person to check", *(f"- {n}" for n in fix.notes), ""]
+    policy = fix.policy.relative_to(repo.resolve()).as_posix()
+    lines += [
+        "**Risk:** a tool or folder used less often than the log covers will be refused.",
+        "",
+        "After merging, record new sessions and run "
+        f"`posturanet agent verify --log <new log> --policy {policy}`. If something the agent "
+        "needs is refused, revert this pull request.",
+    ]
+    return "\n".join(lines)
+
+
+def open_pr(
+    fix: AgentFix, repo: Path, gh: GitHub | GitLab, *, base: str, labels: list[str], max_open: int
+) -> Delivery:
+    from posturanet.deliver.github import PullRequest, push_pr
+    from posturanet.deliver.idempotency import markers
+
+    root = repo.resolve()
+    changed = [(p.relative_to(root).as_posix(), old, new) for p, old, new in edits(fix)]
+    agent = fix.contracts[0][1].agent
+    finding = f"agent:{agent}:{fix.policy.relative_to(root).as_posix()}"
+    key = hashlib.sha256(json.dumps([[p, new] for p, _, new in changed]).encode()).hexdigest()
+    title = f"fix(agent): least privilege for {agent}"
+    slug = re.sub(r"[^a-z0-9]+", "-", agent.lower()).strip("-")[:40]
+    pr = PullRequest(
+        finding_id=finding,
+        key=key,
+        branch=f"posturanet/agent-{slug}-{key[:8]}",
+        title=title,
+        body=f"{pr_body(fix, repo)}\n\n{markers(key, finding)}",
+        labels=labels,
+        writes=[(path, new, f"{title} [posturanet]") for path, _, new in changed],
+        # a person must look at the notes and the tools called once before this is ready
+        draft=bool(fix.notes) or any(c.needs_review for _, c, _ in fix.contracts),
+    )
+    originals = {path: old for path, old, _ in changed}
+    return push_pr(gh, pr, base=base, max_open=max_open, local_originals=originals)
+
+
+# --- after the merge
+
+
+@dataclass(frozen=True)
+class Verified:
+    status: Literal["PASS", "FAIL", "UNKNOWN"]
+    reasons: list[str]
+
+
+def verify(repo: Path, logs: list[Path], policy: Path, pubkey: Path | None = None) -> Verified:
+    """Did the fix refuse anything the agent needed? Only sessions under the current policy count.
+
+    PASS needs every kept tool to have worked since; silence is UNKNOWN."""
+    repo = repo.resolve()
+    policy = _in_repo(repo, policy, "--policy")
+    text = policy.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n")
+    rules = _policy(text, policy.name)
+    if not any(str(r.get("id", "")).startswith(RULE_ID) for r in rules["rules"]):
+        raise _stop(f"{policy.name} doesn't have PosturaNet's rule, so there is no fix to check")
+    agent, sha = str(rules.get("agent")), hashlib.sha256(text.encode("utf-8")).hexdigest()
+    key = _public_key(pubkey) if pubkey else None
+    refused: set[str] = set()
+    worked: set[tuple[str, str]] = set()
+    failed: set[tuple[str, str]] = set()
+    sessions = 0
+    for log in logs:
+        current: dict[str, bool] = {}  # server -> is this session under the policy?
+        for e in read_log(log, key):
+            server, tool, kind = str(e.get("server")), str(e.get("tool")), e.get("type")
+            if kind == "session-start":
+                current[server] = e.get("agent") == agent and e.get("policy_sha256") == sha
+                sessions += current[server]
+            elif not current.get(server):
+                continue
+            elif kind == "tool-call" and e.get("decision") == "deny":
+                if str(e.get("rule")).startswith(RULE_ID):
+                    refused.add(f"{_name(tool, 'a tool')} on {_name(server, 'a server')}")
+            elif kind == "tool-result":
+                (failed if e.get("is_error") else worked).add((server, tool))
+    if not sessions:
+        raise _stop(
+            f"the log has no session of {agent} under the current {policy.name}",
+            "record sessions after the merge, then run this again",
+        )
+    if refused:
+        return Verified(
+            "FAIL",
+            [f"the agent tried {r}, which the fix refuses" for r in sorted(refused)]
+            + ["if it needs that, revert the fix, or move the tool to must_allow with an owner"],
+        )
+    contracts = [
+        c for f in sorted((repo / AGENTS_DIR).glob("*.yaml")) if (c := _existing(f)) is not None
+    ]
+    kept = {(c.server, t.tool) for c in contracts if c.agent == agent for t in c.must_allow}
+    if not kept:
+        return Verified("UNKNOWN", [f"no contract in {AGENTS_DIR} lists what {agent} needs"])
+    reasons = [
+        f"{t} on {s} " + ("only returned errors" if (s, t) in failed else "hasn't been used yet")
+        for s, t in sorted(kept - worked)
+    ]
+    if reasons:
+        return Verified("UNKNOWN", reasons)
+    return Verified("PASS", [f"every kept tool worked, in {sessions} sessions"])

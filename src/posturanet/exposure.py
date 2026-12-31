@@ -113,8 +113,8 @@ _ACCOUNT = re.compile(r"(?<!\d)\d{12}(?!\d)")
 _CLUSTER_ADMIN = re.compile(
     r"^arn:aws[a-z-]*:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy$"
 )
-_SECRET_NAME = re.compile(
-    r"(^|[/_.-])(password|passwd|secret|token|api[_-]?key|private[_-]?key|credentials?)$", re.I
+SECRET_NAME = re.compile(
+    r"(^|[/_.-])(password|passwd|secret|token|(api|private|access)[_-]?key|credentials?)$", re.I
 )
 # Arguments that limit `principal = "*"` on a permission resource.
 _PRINCIPAL_LIMITS = (
@@ -478,7 +478,7 @@ def _plain_secret(values: dict[str, Any]) -> bool:
     value = values.get("value") or values.get("insecure_value")
     return (
         values.get("type") in ("String", "StringList")
-        and bool(_SECRET_NAME.search(str(values.get("name"))))
+        and bool(SECRET_NAME.search(str(values.get("name"))))
         and not str(value or "").startswith(("arn:", "/"))
     )
 
