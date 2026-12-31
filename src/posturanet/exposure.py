@@ -132,10 +132,14 @@ Found = tuple[list[str], list[str]]  # (problems, what can't be judged)
 
 
 def judge_plan(
-    changes: list[dict[str, Any]], allow: list[str], contracts: dict[str, AnyContract]
+    changes: list[dict[str, Any]],
+    allow: list[str],
+    contracts: dict[str, AnyContract],
+    accounts: set[str] | None = None,
 ) -> list[ContractResult]:
     """One result per resource the change would open up. `contracts` maps an address (of the
-    resource, or of a separate rule on a contracted group) to the contract that covers it."""
+    resource, or of a separate rule on a contracted group) to the contract that covers it.
+    `accounts`: the AWS accounts known to be this configuration's own."""
     from posturanet.gate import ContractResult, Violation
 
     deleted_buckets = {
@@ -146,7 +150,7 @@ def judge_plan(
     opened = {
         str(rc.get("address")): _opened(rc, contracts.get(str(rc.get("address")))) for rc in changes
     }
-    own = {a for rc in changes for v in _sides(rc) for a in _own_accounts(v)}
+    own = {a for rc in changes for v in _sides(rc) for a in _own_accounts(v)} | (accounts or set())
     internet = _internet([r for rules in opened.values() for r in rules])
     results: list[ContractResult] = []
     for rc in sorted(changes, key=lambda r: str(r.get("address"))):
@@ -417,10 +421,75 @@ def _resource_policy(rc: dict[str, Any]) -> Found:
 
 # Sharing these gives an account data or more access. Topics and queues are shared routinely.
 _SENSITIVE = ("aws_iam_role", "aws_kms_key", "aws_s3_bucket", "aws_secretsmanager_secret")
+# AWS's own accounts that write load balancer logs to a bucket, one per region.
+_LOAD_BALANCER_LOGS = frozenset(
+    [
+        "009996457667",
+        "027434742980",
+        "033677994240",
+        "037604701340",
+        "048591011584",
+        "054676820928",
+        "076674570225",
+        "098369216593",
+        "114774131450",
+        "127311923021",
+        "156460612806",
+        "190560391635",
+        "383597477331",
+        "507241528517",
+        "582318560864",
+        "589379963580",
+        "600734575887",
+        "635631232127",
+        "638102146993",
+        "652711504416",
+        "718504428378",
+        "754344448648",
+        "783225319266",
+        "797873946194",
+        "897822967062",
+        "985666609251",
+    ]
+)
 
 
 def _own_accounts(values: dict[str, Any]) -> set[str]:
     return {a for k in _OWN for a in _ACCOUNT.findall(str(values.get(k) or ""))}
+
+
+def _key_owner(values: dict[str, Any]) -> set[str]:
+    """The accounts a key policy gives full control. AWS wants the key's own account to keep it,
+    so when a new key names one account only, that is most likely the owner."""
+    return {
+        a
+        for s in statements(_doc(values.get("policy")))
+        if s.get("Effect") == "Allow" and "kms:*" in as_list(s.get("Action"))
+        for p in principals(s) or []
+        if p.endswith(":root")
+        for a in _ACCOUNT.findall(p)
+    }
+
+
+def plan_accounts(plan: dict[str, Any]) -> set[str]:
+    """The accounts the rest of a plan shows to be its own: the ARNs of what it manages, and
+    `aws_caller_identity`. Other data sources may read another account's resources."""
+    found: set[str] = set()
+    for rc in plan.get("resource_changes") or []:
+        if rc.get("mode") != "data":
+            found |= {a for v in _sides(rc) for a in _own_accounts(v)}
+    prior = (plan.get("prior_state") or {}).get("values") or {}
+    modules = [prior.get("root_module") or {}]
+    while modules:
+        module = modules.pop()
+        modules += module.get("child_modules") or []
+        for r in module.get("resources") or []:
+            values = r.get("values") or {}
+            if r.get("mode") != "data":
+                found |= _own_accounts(values)
+            elif r.get("type") == "aws_caller_identity":
+                found |= set(_ACCOUNT.findall(str(values.get("account_id"))))
+    return found
 
 
 def _trusted(values: dict[str, Any]) -> set[str]:
@@ -435,14 +504,21 @@ def _trusted(values: dict[str, Any]) -> set[str]:
 
 
 def _other_accounts(rc: dict[str, Any], own: set[str]) -> Found:
-    """Access or data newly given to an AWS account that isn't this configuration's. A policy is
-    judged only when the change shows which account is its own; most don't."""
+    """Access or data newly given to an AWS account that isn't this configuration's. When nothing
+    shows which account is its own, a person has to say."""
     before, after = _sides(rc)
-    problems = [
-        f"the change lets another AWS account in ({a})"
-        for a in sorted(_trusted(after) - _trusted(before) - own)
-        if own and str(rc.get("type")).startswith(_SENSITIVE)
-    ]
+    let_in: set[str] = set()
+    if str(rc.get("type")).startswith(_SENSITIVE):
+        let_in = _trusted(after) - _trusted(before) - own
+        if str(rc.get("type")).startswith("aws_s3_bucket"):
+            let_in -= _LOAD_BALANCER_LOGS
+    if not own and not before and _key_owner(after) == let_in:
+        let_in = set()
+    if let_in and not own:
+        return [], [
+            f"the change lets AWS account {a} in; check that it is yours" for a in sorted(let_in)
+        ]
+    problems = [f"the change lets another AWS account in ({a})" for a in sorted(let_in)]
     if rc.get("type") != "aws_cloudwatch_log_subscription_filter":
         return problems, []
     arn = str(after.get("destination_arn"))

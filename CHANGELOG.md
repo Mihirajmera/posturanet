@@ -4,6 +4,21 @@ All notable changes to PosturaNet. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+**Before you upgrade:** some changes that used to PASS are now BLOCK or UNKNOWN (value files, module arguments, sharing with an account PosturaNet can't place), and the Claude Code hook asks before more Python commands.
+
+### Added
+- The source check and the Claude Code hook read `.tfvars` and `.tfvars.json` files. Files Terraform loads by itself always count; each other one, such as `env/prod.tfvars`, is judged as an environment of its own. A value that reaches a local module through its arguments is followed into it. A changed value file that no module can be found for is UNKNOWN.
+- The hook asks before inline Python that creates or changes anything in AWS through boto3, not only deletes. It also reads a script the agent is about to run, and asks when the script changes AWS and isn't committed as it is.
+- `posturanet agent fix --approve-writes` also asks a person before each call of a tool the agent uses to change something. Off by default, because an agent that runs alone would wait there.
+- `posturanet agent verify --open-pr`: when the fix refused something, opens a draft pull request that gives back only that.
+
+### Changed
+- The source check knows many more of the arguments that make AWS provider v5 replace a resource holding data, on 26 resource types instead of 8. Renaming an `aws_db_instance` follows the locked provider version: before 5 the database is replaced (BLOCK), from 5 it is renamed, and without a lock file the result is UNKNOWN.
+- Sharing a role, key, bucket or secret with another AWS account is judged even when the change doesn't show its own account. PosturaNet looks it up in the rest of the plan, in `allowed_account_ids` and in the contracts; if nothing shows it, the result is UNKNOWN instead of PASS.
+
+### Fixed
+- Letting AWS's load balancer accounts write logs to a bucket no longer counts as sharing it with another account.
+
 ## [0.5.9] - 2026-12-31
 
 The contract gate and the Claude Code hook stop more dangerous changes, and AI agents get their own least-privilege fix.

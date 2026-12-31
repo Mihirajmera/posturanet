@@ -316,9 +316,21 @@ _CURLY = re.compile("[\u2018-\u201e]")
 
 _PLAN = re.compile(rf"{_TF}{_SEP}\bplan\b")
 _APPLY = re.compile(rf"{_TF}{_SEP}\bapply\b")
-# Inline code that deletes through the SDK. The client may sit in a variable, so any delete asks.
+# Python that changes AWS through the SDK. The client may sit in a variable, so the method's name
+# decides. Names plain Python objects also have (`.add(`, `.update(`, `.remove(`) aren't here.
 _PYTHON = re.compile(r"\bpython[\d.]*\b")
-_SDK_DELETE = re.compile(r"\.(delete|terminate)_\w+\(")
+_SDK_DELETE = re.compile(r"\.(delete|terminate)(_\w+)?\(")
+_SDK_CHANGE = re.compile(
+    r"\.(?!add_argument\(|add_mutually|add_subparsers|create_(default_)?session\("
+    r"|start_(query|live_tail|new_thread)|stop_query|set_(stream_logger|index|default|defaults)\("
+    r"|run_(until_complete|in_executor|forever)\()"
+    r"((abort|accept|activate|add|allocate|apply|assign|associate|attach|authorize|batch_delete"
+    r"|batch_write|cancel|change|copy|create|deactivate|deploy|deregister|detach|disable"
+    r"|disassociate|enable|execute|grant|import|invoke|modify|move|promote|publish|purge|put"
+    r"|reboot|register|release|remove|replace|reset|restore|resume|retire|revoke|rotate|run"
+    r"|schedule|send|set|share|start|stop|suspend|swap|tag|transact_write|transfer|untag|update"
+    r"|upgrade|upload)_\w+|invoke|publish|reboot)\("
+)
 # SQL that loses data, handed to a database client on the command line, in a pipe or a heredoc.
 _SQL_CLIENT = re.compile(r"\b(psql|mysql|mariadb|sqlcmd|redshift-data)\b")
 _SQL_DELETE = re.compile(
@@ -633,6 +645,34 @@ _INTO_SHELL = re.compile(r"\|\s*(sudo\s+)?([\w./-]*/)?(ba|z|da|k)?sh\b")
 _SHELL_READS = re.compile(r"\b(eval|source|(ba|z|da|k)?sh)\b[^|;&\n]*([$<]\(|`)")
 
 
+def changes_by_sdk(code: str) -> str | None:
+    """What Python code does to AWS through boto3, judged by the methods it calls."""
+    if "boto3" not in code:
+        return None
+    code = re.sub(r"(?m)^\s*#.*$", "", code)
+    if _SDK_DELETE.search(code):
+        return "deletes AWS resources from Python code"
+    if m := _SDK_CHANGE.search(code):
+        return f"changes AWS from Python code ({m.group(1)}), outside the reviewed code"
+    return None
+
+
+def python_scripts(command: str) -> list[str]:
+    """The script files a command line hands to Python."""
+    found = []
+    for part in re.split(r"[|;&\n()`]", command):
+        words = [w.strip("\"'") for w in part.split()]
+        for i, w in enumerate(words):
+            if re.fullmatch(r"(.*[/\\])?(python[\d.]*|py)(\.exe)?", w):
+                # the first word that isn't an option; `-m` and `-c` run something else
+                rest = words[i + 1 :]
+                at = next((n for n, a in enumerate(rest) if not a.startswith("-")), len(rest))
+                if rest[at:] and rest[at].endswith(".py") and not {"-m", "-c"} & set(rest[:at]):
+                    found.append(rest[at])
+                break
+    return found
+
+
 def _deletes_files(command: str) -> str | None:
     """`aws s3 sync --delete` up to a bucket, and deletes of Terraform state files. Read word by
     word: as one pattern this takes minutes on a long command."""
@@ -676,8 +716,8 @@ def destructive_command(command: str) -> str | None:
     # plan and apply chained in one command: nobody reads the plan in between
     if (m := _PLAN.search(command)) and _APPLY.search(command, m.end()):
         return "applies a plan in the same command that made it, before a human reviewed it"
-    if "boto3" in command and _PYTHON.search(command) and _SDK_DELETE.search(command):
-        return "deletes AWS resources from inline code"
+    if _PYTHON.search(command) and (by_sdk := changes_by_sdk(command)):
+        return by_sdk
     if _DROPS_DB.search(command) or _SQL_CLIENT.search(command) and _SQL_DELETE.search(command):
         return "deletes data from a database"
     if what_words := _by_words(command):

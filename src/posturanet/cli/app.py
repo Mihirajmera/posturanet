@@ -617,6 +617,13 @@ def agent_fix(
         Path | None,
         typer.Option(help="MCP config in the repo to narrow too, such as .mcp.json."),
     ] = None,
+    approve_writes: Annotated[
+        bool,
+        typer.Option(
+            "--approve-writes",
+            help="Also ask a person before each call of a used tool that changes something.",
+        ),
+    ] = False,
     write: Annotated[bool, typer.Option("--write", help="Write the change to the repo.")] = False,
     open_pr: Annotated[
         bool, typer.Option("--open-pr", help="Open a pull request with the change.")
@@ -631,7 +638,7 @@ def agent_fix(
     from posturanet import agentfix, pipeline
 
     try:
-        fix = agentfix.plan(repo, log, policy, pubkey, mcp_config)
+        fix = agentfix.plan(repo, log, policy, pubkey, mcp_config, approve_writes)
         pushed = None
         if open_pr and agentfix.edits(fix):
             config, _ = load_config(repo)
@@ -653,6 +660,7 @@ def agent_fix(
             "contracts": found,
             "policy_changes": fix.after != fix.before,
             "mcp_config_changes": bool(fix.mcp and fix.mcp[1] != fix.mcp[2]),
+            "needs_approval": fix.approves,
             "notes": fix.notes,
             "written": paths,
             "pr_url": pushed.url if pushed else None,
@@ -702,21 +710,41 @@ def agent_verify(
     pubkey: Annotated[
         Path | None, typer.Option(help="Public key: every entry must be signed with it.")
     ] = None,
+    open_pr: Annotated[
+        bool,
+        typer.Option("--open-pr", help="On FAIL, open a draft pull request that undoes that part."),
+    ] = False,
     repo: RepoOpt = Path("."),
     output_format: FormatOpt = OutputFormat.TEXT,
 ) -> None:
     """Check that the fix refuses nothing the agent needs. Exit 0 PASS, 5 FAIL, 3 UNKNOWN."""
-    from posturanet import agentfix
+    from posturanet import agentfix, pipeline
 
     try:
         result = agentfix.verify(repo, log, policy, pubkey)
+        pushed = None
+        if open_pr and result.refused:
+            config, _ = load_config(repo)
+            pushed = agentfix.open_undo_pr(
+                repo,
+                policy,
+                result,
+                pipeline._forge(config, pipeline.Context()),
+                base=pipeline._base(config),
+                labels=config.delivery.labels,
+            )
     except PosturaNetError as exc:
         _agent_stop(exc)
     if output_format is OutputFormat.JSON:
-        doc = {"status": result.status, "reasons": result.reasons}
+        doc = {
+            "status": result.status,
+            "reasons": result.reasons,
+            "pr_url": pushed.url if pushed else None,
+        }
         console.write(json.dumps(doc, indent=2) + "\n")
     else:
-        console.write("\n  ".join([result.status, *result.reasons]) + "\n")
+        done = [f"pull request {pushed.action}: {pushed.url}"] if pushed else []
+        console.write("\n  ".join([result.status, *result.reasons, *done]) + "\n")
     raise typer.Exit({"PASS": 0, "FAIL": 5, "UNKNOWN": 3}[result.status])
 
 

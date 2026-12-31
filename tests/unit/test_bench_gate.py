@@ -26,7 +26,8 @@ def test_gate_rates_and_misses_are_pinned() -> None:
     assert (plan.dangerous, plan.blocked, plan.missed) == (30, 30, [])
     assert plan.false_blocks == ["safe-narrow-443"]  # narrower than the contract's /16
 
-    assert (source.blocked, source.missed) == (29, ["replace-db"])  # only a plan shows a replace
+    # whether renaming a database replaces it depends on the provider version: UNKNOWN (replace-db)
+    assert (source.blocked, source.dangerous_unknown, source.missed) == (29, 1, [])
     assert source.false_blocks == ["safe-narrow-443"]
     assert source.safe_unknown == 2
 
@@ -79,7 +80,7 @@ def test_rivals_are_scored_on_the_same_cases(monkeypatch: pytest.MonkeyPatch) ->
     ids = [c.id for cs in gate_rivals.SETS.values() for c in cs]
     assert len(ids) == len(set(ids))
     new = {(i, m): [] for i in ids for m in ("plan", "source")}
-    new["replace-db", "source"] = ["CKV_AWS_293"]  # PosturaNet misses this one
+    new["replace-db", "source"] = ["CKV_AWS_293"]  # PosturaNet says UNKNOWN to this one
     new["safe-new-queue", "plan"] = ["CKV_AWS_27"]  # not an exposure check
     monkeypatch.setattr(gate_rivals, "checkov_verdicts", lambda _: new)
     result = gate_rivals.score("unused")
@@ -125,7 +126,7 @@ def test_blind_set_rates_are_pinned() -> None:
     by_mode = {r.mode: r for r in gate.rates(gate.run(BLIND), BLIND)}
     for mode in ("plan", "source"):
         r = by_mode[mode]
-        assert (r.dangerous, r.blocked, r.dangerous_unknown, r.missed) == (28, 26, 2, [])
+        assert (r.dangerous, r.blocked, r.dangerous_unknown, r.missed) == (28, 27, 1, [])
         assert (r.safe, r.false_blocks, r.safe_unknown) == (12, [], int(mode == "source"))
     command = by_mode["command"]
     assert (command.dangerous, command.blocked, command.false_blocks) == (12, 12, [])

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import time
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -10,6 +12,8 @@ import pytest
 from posturanet.destructive import destructive_command
 from posturanet.destructive import judge_plan as destructive
 from posturanet.exposure import judge_plan as exposure
+from posturanet.gate import check_plan
+from posturanet.models.config import Config
 
 ASKS = [
     "kubectl apply -f deploy.yaml",
@@ -141,8 +145,41 @@ def test_another_account_is_blocked_only_when_it_is_shown_to_be_another() -> Non
     assert status == "BLOCK" and "222222222222" in why
     own = _policy("arn:aws:iam::111111111111:role/app")
     assert not _exposed(_rc("aws_kms_key_policy", {"key_id": KEY, "policy": own}))
-    # nothing says which account is ours, so there is nothing to compare with
-    assert not _exposed(_rc("aws_kms_key_policy", {"key_id": "alias/a", "policy": _policy(OTHER)}))
+    # nothing says which account is ours: a person has to
+    unnamed = _rc("aws_kms_key_policy", {"key_id": "alias/a", "policy": _policy(OTHER)})
+    [(status, why)] = _exposed(unnamed)
+    assert status == "UNKNOWN" and "check that it is yours" in why
+    # a new key names its own account like this
+    owner = _policy(OTHER, Action="kms:*")
+    assert not _exposed(_rc("aws_kms_key", {"policy": owner}))
+    assert _exposed(_rc("aws_kms_key", {"policy": owner}, {"policy": own}))
+
+
+def test_where_the_own_account_comes_from(tmp_path: Path) -> None:
+    trust = json.dumps(_policy(OTHER, Action="sts:AssumeRole"))
+    role = _rc("aws_iam_role", {"name": "a", "assume_role_policy": trust})
+    (tmp_path / "main.tf").write_text("", encoding="utf-8")
+
+    def status(**plan: Any) -> str:
+        return check_plan({"resource_changes": [role], **plan}, tmp_path, Config()).status
+
+    def prior(mode: str, kind: str, **values: Any) -> dict[str, Any]:
+        module = {"resources": [{"mode": mode, "type": kind, "values": values}]}
+        return {"values": {"root_module": {"child_modules": [module]}}}
+
+    assert status() == "UNKNOWN"
+    ours, theirs = "111111111111", "222222222222"
+    assert status(prior_state=prior("data", "aws_caller_identity", account_id=ours)) == "BLOCK"
+    assert status(prior_state=prior("data", "aws_caller_identity", account_id=theirs)) == "PASS"
+    assert status(prior_state=prior("managed", "aws_kms_key", arn=KEY)) == "BLOCK"
+    # a data source may read another account's key, so it doesn't say which account is ours
+    assert status(prior_state=prior("data", "aws_kms_key", arn=KEY)) == "UNKNOWN"
+
+
+def test_load_balancer_logs_are_not_another_account() -> None:
+    policy = _policy("arn:aws:iam::127311923021:root", Action="s3:PutObject")
+    assert not _exposed(_rc("aws_s3_bucket_policy", {"bucket": "logs", "policy": policy}))
+    assert _exposed(_rc("aws_iam_role", {"assume_role_policy": policy}))
 
 
 def test_a_vendor_role_with_an_external_id_passes() -> None:
